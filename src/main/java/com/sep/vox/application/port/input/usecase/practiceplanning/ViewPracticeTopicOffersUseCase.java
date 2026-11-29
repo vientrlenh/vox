@@ -16,7 +16,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 import com.sep.vox.application.port.input.query.practiceplanning.ViewPracticeTopicOffersQuery;
 import com.sep.vox.application.port.input.service.PracticeTopicOfferEnrichmentService;
-import com.sep.vox.application.port.input.service.TopicSuggestionService;
 import com.sep.vox.application.port.input.usecase.IUseCase;
 import com.sep.vox.application.port.output.UserContextPort;
 import com.sep.vox.application.query.dto.QuestionTopicInfo;
@@ -28,6 +27,7 @@ import com.sep.vox.domain.repository.PracticePaperRepository;
 import com.sep.vox.domain.repository.PracticeTopicRepository;
 import com.sep.vox.domain.repository.SchoolClassUserRepository;
 import com.sep.vox.domain.repository.SchoolUserRepository;
+import com.sep.vox.domain.service.personalization.TopicNameMatcher;
 
 @Service
 @RequiredArgsConstructor
@@ -228,7 +228,7 @@ public class ViewPracticeTopicOffersUseCase implements IUseCase<ViewPracticeTopi
             .orElseGet(() -> practiceTopicRepository.save(PracticeTopic.fromAssessmentQuestionTopic(
                 row.getId(),
                 row.getName(),
-                TopicSuggestionService.normalize(row.getName()),
+                TopicNameMatcher.normalize(row.getName()),
                 row.getDescription(),
                 ASSESSMENT_TOPIC_INTEREST_DIMENSION,
                 ASSESSMENT_TOPIC_CURRICULUM_GROUP,

@@ -1,10 +1,8 @@
-package com.sep.vox.application.port.input.service;
+package com.sep.vox.domain.service.assessment;
 
 import java.util.LinkedHashSet;
 import java.util.List;
-
 import java.util.Set;
-import org.springframework.stereotype.Service;
 
 import com.sep.vox.domain.model.assessment.AssessmentRequiredStreamType;
 import com.sep.vox.domain.model.assessment.AssessmentStreamTypePermission;
@@ -17,12 +15,14 @@ import com.sep.vox.domain.model.assessment.AssessmentStreamTypePermission;
  * result. If each side validated by itself they could easily diverge and create an assessment with a half-baked stream config for which
  * IssueStudentStreamTokenUseCase cannot issue a token.
  */
-@Service
-public class AssessmentStreamConfigResolver {
+public final class AssessmentStreamConfigResolver {
 
     private static final List<String> PERMITTED_STREAM_TYPES = List.of("CAMERA", "SCREEN");
 
-    public StreamConfig resolve(List<String> rawTypes, AssessmentStreamTypePermission rawPermission) {
+    private AssessmentStreamConfigResolver() {
+    }
+
+    public static StreamConfig resolve(List<String> rawTypes, AssessmentStreamTypePermission rawPermission) {
         if (rawTypes == null || rawTypes.isEmpty()) {
             if (rawPermission != null) {
                 throw new IllegalArgumentException("Stream permission cannot be set when no stream is requested");
@@ -48,7 +48,7 @@ public class AssessmentStreamConfigResolver {
         );
     }
 
-    private StreamConfig resolveSingleType(String type, AssessmentStreamTypePermission rawPermission) {
+    private static StreamConfig resolveSingleType(String type, AssessmentStreamTypePermission rawPermission) {
         if (rawPermission != null) {
             throw new IllegalArgumentException("Stream permission only applies when both stream types are requested together");
         }

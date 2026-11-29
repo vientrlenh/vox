@@ -49,7 +49,6 @@ import com.sep.vox.application.port.input.service.AssessmentPolicyValidator;
 import com.sep.vox.application.port.input.service.AssessmentScheduleCandidateConflictValidator;
 import com.sep.vox.application.port.input.service.AssessmentScheduleProctorConflictValidator;
 import com.sep.vox.application.port.input.service.AssessmentScheduleRoomValidator;
-import com.sep.vox.application.port.input.service.AssessmentStreamConfigResolver;
 import com.sep.vox.domain.repository.AssessmentPolicyRepository;
 import com.sep.vox.domain.repository.AssessmentCandidateRepository;
 import com.sep.vox.domain.repository.AssessmentCandidateRepository.StudentScheduleConflict;
@@ -98,7 +97,6 @@ class UpdateAssessmentUseCaseTests {
             assessmentRepository, assessmentMemberRepository, assessmentScheduleRepository,
             schoolUserRepository, userRoleQueryRepository,
             new AssessmentPolicyValidator(mock(AssessmentPolicyRepository.class)),
-            new AssessmentStreamConfigResolver(),
             userContextPort,
             classTestTokenQuotaGuardService,
             // Three real validators on a mocked repository: editing the time of a class test writes straight down to the session

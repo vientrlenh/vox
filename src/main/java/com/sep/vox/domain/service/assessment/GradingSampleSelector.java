@@ -1,8 +1,9 @@
-package com.sep.vox.application.port.input.service;
+package com.sep.vox.domain.service.assessment;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.Comparator;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -13,9 +14,7 @@ import java.util.UUID;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
-import org.springframework.stereotype.Service;
-
-import com.sep.vox.application.query.dto.GradingRiskInfo;
+import com.sep.vox.domain.valueobject.GradingRiskInfo;
 import com.sep.vox.domain.model.assessment.GradingSampleSelectionMode;
 
 /**
@@ -25,21 +24,12 @@ import com.sep.vox.domain.model.assessment.GradingSampleSelectionMode;
  * random draws must be repeatable given a seed, and risk ranking must be explainable
  * to the school ("why was this assessment picked for post-review").
  */
-@Service
-public class GradingSampleSelector {
+public final class GradingSampleSelector {
 
     /** Half the score band around the passing threshold counts as "near the threshold". */
     private static final BigDecimal BORDERLINE_BAND = new BigDecimal("0.50");
 
-    private final Random random;
-
-    public GradingSampleSelector() {
-        this(new Random());
-    }
-
-    /** Lets a test inject a fixed seed — random draws must be verifiable. */
-    public GradingSampleSelector(Random random) {
-        this.random = random;
+    private GradingSampleSelector() {
     }
 
     /**
@@ -48,15 +38,16 @@ public class GradingSampleSelector {
      * @param manualIds    only used for {@code MANUAL_LIST}; must be a subset of
      *                     {@code candidates} — an unknown id is rejected rather than silently ignored
      * @param riskInfos    only used for {@code RISK_BASED}
+     * @param random       only used for {@code RANDOM_PERCENT}; pass a seeded instance to make a draw repeatable
      */
-    public List<UUID> select(GradingSampleSelectionMode mode, List<UUID> candidates, Integer percent,
-            List<UUID> manualIds, List<GradingRiskInfo> riskInfos) {
+    public static List<UUID> select(GradingSampleSelectionMode mode, List<UUID> candidates, Integer percent,
+            List<UUID> manualIds, List<GradingRiskInfo> riskInfos, Random random) {
         if (candidates == null || candidates.isEmpty()) {
             return List.of();
         }
         return switch (mode) {
             case ALL -> List.copyOf(candidates);
-            case RANDOM_PERCENT -> randomPercent(candidates, percent);
+            case RANDOM_PERCENT -> randomPercent(candidates, percent, random);
             case RISK_BASED -> riskBased(candidates, percent, riskInfos);
             case MANUAL_LIST -> manualList(candidates, manualIds);
         };
@@ -66,10 +57,10 @@ public class GradingSampleSelector {
      * Draws {@code percent}% of the assessments, rounded UP: choosing 10% of 5 assessments must give 1,
      * not 0 — a post-review that returns empty would make the admin think the system is broken.
      */
-    private List<UUID> randomPercent(List<UUID> candidates, Integer percent) {
+    private static List<UUID> randomPercent(List<UUID> candidates, Integer percent, Random random) {
         int size = sampleSize(candidates.size(), percent);
         List<UUID> shuffled = new ArrayList<>(candidates);
-        java.util.Collections.shuffle(shuffled, random);
+        Collections.shuffle(shuffled, random);
         return List.copyOf(shuffled.subList(0, size));
     }
 
@@ -84,8 +75,8 @@ public class GradingSampleSelector {
      *       {@code passingScore} an extra amount is added, because this is where a wrong grade has the heaviest consequences.
      * </ul>
      */
-    private List<UUID> riskBased(List<UUID> candidates, Integer percent, List<GradingRiskInfo> riskInfos) {
-        Map<UUID, GradingRiskInfo> infoById = riskInfos == null ? java.util.Map.<UUID, GradingRiskInfo>of()
+    private static List<UUID> riskBased(List<UUID> candidates, Integer percent, List<GradingRiskInfo> riskInfos) {
+        Map<UUID, GradingRiskInfo> infoById = riskInfos == null ? Map.<UUID, GradingRiskInfo>of()
             : riskInfos.stream().collect(Collectors.toMap(
                 riskInfo -> riskInfo.candidateResultId(), Function.identity(), (left, right) -> left));
 
@@ -100,7 +91,7 @@ public class GradingSampleSelector {
     }
 
     /** Risk score in [0, 2]; higher = more worth a look. */
-    private BigDecimal riskScore(GradingRiskInfo info) {
+    private static BigDecimal riskScore(GradingRiskInfo info) {
         if (info == null) {
             return BigDecimal.ZERO;
         }
@@ -119,7 +110,7 @@ public class GradingSampleSelector {
         return score;
     }
 
-    private List<UUID> manualList(List<UUID> candidates, List<UUID> manualIds) {
+    private static List<UUID> manualList(List<UUID> candidates, List<UUID> manualIds) {
         if (manualIds == null || manualIds.isEmpty()) {
             throw new IllegalArgumentException("At least one assessment must be chosen for assignment.");
         }
@@ -135,7 +126,7 @@ public class GradingSampleSelector {
         return List.copyOf(picked);
     }
 
-    private int sampleSize(int total, Integer percent) {
+    private static int sampleSize(int total, Integer percent) {
         if (percent == null || percent < 1 || percent > 100) {
             throw new IllegalArgumentException("The sampling percentage must be within the range 1 - 100.");
         }

@@ -393,7 +393,7 @@ public class OrderSettlementService {
      * the old plan it just paid to leave.
      *
      * <p>The quotas of the closed periods are NOT carried to the new period: the unused part has already been converted to
-     * money and deducted from this very upgrade order (see SubscriptionUpgradePolicyService), and adding it
+     * money and deducted from this very upgrade order (see SubscriptionUpgradePolicy), and adding it
      * again would compensate twice for the same thing.
      */
     private Instant cutOverToUpgrade(UUID schoolId, Instant now) {

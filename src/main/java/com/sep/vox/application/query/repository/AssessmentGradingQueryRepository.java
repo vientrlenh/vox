@@ -13,7 +13,7 @@ import com.sep.vox.application.query.dto.AssessmentScoreRowInfo;
 import com.sep.vox.application.query.dto.GradingAssignmentFilter;
 import com.sep.vox.application.query.dto.GradingAssignmentRowInfo;
 import com.sep.vox.application.query.dto.GradingAssessmentOptionInfo;
-import com.sep.vox.application.query.dto.GradingRiskInfo;
+import com.sep.vox.domain.valueobject.GradingRiskInfo;
 import com.sep.vox.application.query.dto.GradingStatsInfo;
 import com.sep.vox.application.query.dto.GradingTaskDetailInfo;
 import com.sep.vox.application.query.dto.GradingTaskInfo;

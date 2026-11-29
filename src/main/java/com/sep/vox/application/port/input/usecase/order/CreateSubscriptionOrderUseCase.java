@@ -11,7 +11,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 import com.sep.vox.application.exception.ResourceNotFoundException;
 import com.sep.vox.application.port.input.command.order.CreateSubscriptionOrderCommand;
-import com.sep.vox.application.port.input.service.SubscriptionUpgradePolicyService;
 import com.sep.vox.application.port.input.usecase.IUseCase;
 import com.sep.vox.application.port.output.ServiceFeePort;
 import com.sep.vox.application.port.output.UserContextPort;
@@ -26,6 +25,7 @@ import com.sep.vox.domain.repository.OrderItemRepository;
 import com.sep.vox.domain.repository.OrderRepository;
 import com.sep.vox.domain.repository.SchoolSubscriptionRepository;
 import com.sep.vox.domain.repository.SubscriptionPlanRepository;
+import com.sep.vox.domain.service.subscription.SubscriptionUpgradePolicy;
 
 /**
  * Places an order to buy ONE BILLING PERIOD of a plan for a school. Replaces the old SubmitRequestUseCase.
@@ -43,7 +43,6 @@ public class CreateSubscriptionOrderUseCase implements IUseCase<CreateSubscripti
     private final OrderItemRepository orderItemRepository;
     private final SubscriptionPlanRepository subscriptionPlanRepository;
     private final SchoolSubscriptionRepository schoolSubscriptionRepository;
-    private final SubscriptionUpgradePolicyService upgradePolicyService;
     private final ServiceFeePort serviceFeePort;
     private final UserContextPort userContextPort;
 
@@ -145,7 +144,7 @@ public class CreateSubscriptionOrderUseCase implements IUseCase<CreateSubscripti
      * An UPGRADE only when the new plan is MORE EXPENSIVE than the running one. A cheaper or equally priced plan
      * takes the chained path -- and that is not a naming matter.
      *
-     * <p>The credit is capped above by the new plan's price (see SubscriptionUpgradePolicyService), so
+     * <p>The credit is capped above by the new plan's price (see SubscriptionUpgradePolicy), so
      * "upgrading" to a cheaper plan would silently burn the difference: on a 12 million plan, switching to a
      * 3 million plan on the second day only gets at most 3 million credited, losing almost 9 million with nothing
      * to tell the school. On the chained path the school uses up the expensive period it already paid for before
@@ -165,7 +164,7 @@ public class CreateSubscriptionOrderUseCase implements IUseCase<CreateSubscripti
     }
 
     private Order upgradeOrder(UUID schoolId, SubscriptionPlan plan, Instant now, SchoolSubscription inForce) {
-        upgradePolicyService.requireUpgradeEligible(inForce, now);
+        SubscriptionUpgradePolicy.requireUpgradeEligible(inForce, now);
 
         // Credit EVERY period that has not finished, because settlement will close them all -- including a paid period waiting in
         // the queue.
@@ -175,7 +174,7 @@ public class CreateSubscriptionOrderUseCase implements IUseCase<CreateSubscripti
         // generous the credit is compared with the moment of the plan change (off by at most one day, per Order.PENDING_TTL) --
         // accepted as a deviation in the school's favour, because recomputing at settlement would make the money already collected
         // no longer match the order, and that is the thing that cannot be fixed.
-        BigDecimal unusedCredit = upgradePolicyService.calculateUnusedCredit(
+        BigDecimal unusedCredit = SubscriptionUpgradePolicy.calculateUnusedCredit(
             schoolSubscriptionRepository.findUnfinishedBySchoolId(schoolId, now), plan.getPriceVnd(), now);
 
         // Service fee added on top (of the amount after the credit)

@@ -1,4 +1,4 @@
-package com.sep.vox.application.port.input.service;
+package com.sep.vox.domain.service.subscription;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
@@ -6,8 +6,6 @@ import java.time.Duration;
 import java.time.Instant;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
-
-import org.springframework.stereotype.Service;
 
 import com.sep.vox.domain.common.ZoneConstant;
 import com.sep.vox.domain.model.subscription.SchoolSubscription;
@@ -30,8 +28,7 @@ import com.sep.vox.domain.model.subscription.SchoolSubscription;
  * it is what brings continuous plan switching back to the normal charge rate. 20% is chosen because the specific number only
  * decides how noisy it is (5 switches per period), not the revenue.
  */
-@Service
-public class SubscriptionUpgradePolicyService {
+public final class SubscriptionUpgradePolicy {
 
     /** At least 20% of the current period must be used before upgrading is allowed -- see the class Javadoc. */
     private static final BigDecimal MIN_ELAPSED_RATIO = new BigDecimal("0.20");
@@ -47,13 +44,16 @@ public class SubscriptionUpgradePolicyService {
     private static final DateTimeFormatter DISPLAY_DATE =
         DateTimeFormatter.ofPattern("dd/MM/yyyy").withZone(ZoneConstant.BUSINESS_ZONE);
 
+    private SubscriptionUpgradePolicy() {
+    }
+
     /**
      * Blocks the upgrade when the current period is still too new.
      *
      * <p>Looks at the RUNNING period, not the furthest one: a queued period has not started so its "how much used"
      * is always 0, and taking it as the reference would never allow an upgrade.
      */
-    public void requireUpgradeEligible(SchoolSubscription inForce, Instant at) {
+    public static void requireUpgradeEligible(SchoolSubscription inForce, Instant at) {
         long total = Duration.between(inForce.getStartDate(), inForce.getEndDate()).toSeconds();
         if (total <= 0) {
             return;
@@ -95,7 +95,7 @@ public class SubscriptionUpgradePolicyService {
      *            chk_orders_discount_amount_vnd_lower_or_equals_than_subtotal_and_charged_fee does not
      *            allow a discount greater than the goods total, and every gateway rejects a negative order.
      */
-    public BigDecimal calculateUnusedCredit(List<SchoolSubscription> unfinished, BigDecimal cap, Instant at) {
+    public static BigDecimal calculateUnusedCredit(List<SchoolSubscription> unfinished, BigDecimal cap, Instant at) {
         BigDecimal total = unfinished.stream()
             .map(subscription -> unusedValueOf(subscription, at))
             .reduce(BigDecimal.ZERO, (a, b) -> a.add(b));
@@ -105,7 +105,7 @@ public class SubscriptionUpgradePolicyService {
         return total.min(payableCap);
     }
 
-    private BigDecimal unusedValueOf(SchoolSubscription subscription, Instant at) {
+    private static BigDecimal unusedValueOf(SchoolSubscription subscription, Instant at) {
         if (subscription.getPricePaidSnapshot() == null) {
             return BigDecimal.ZERO;
         }

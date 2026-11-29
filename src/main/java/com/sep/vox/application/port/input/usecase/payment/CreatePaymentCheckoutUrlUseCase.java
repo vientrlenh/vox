@@ -260,7 +260,7 @@ public class CreatePaymentCheckoutUrlUseCase
 
         // Never send an amount <= 0 to the gateway. No gateway accepts it, so if it got through the school would receive
         // an unreadable provider error while the order sits PENDING until it expires. The path that produced 0 VND
-        // orders was closed in SubscriptionUpgradePolicyService.calculateUnusedCredit; this guard is here so that
+        // orders was closed in SubscriptionUpgradePolicy.calculateUnusedCredit; this guard is here so that
         // every FUTURE path leading to the same place stops with a message the reader understands, not to fix
         // the same bug again.
         if (order.getTotalAmountVnd() == null || order.getTotalAmountVnd().signum() <= 0) {

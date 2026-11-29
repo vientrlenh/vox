@@ -44,7 +44,7 @@ import com.sep.vox.domain.model.rubric.RubricCriterion;
 import com.sep.vox.domain.model.rubric.RubricTotalScoreMethod;
 import com.sep.vox.domain.service.assessment.RubricItemScoreFormula;
 import com.sep.vox.application.port.input.service.ClassTestGradingAssignmentService;
-import com.sep.vox.application.port.input.service.ConfidenceReviewCalculator;
+import com.sep.vox.domain.service.assessment.ConfidenceReviewCalculator;
 import com.sep.vox.domain.valueobject.ConfidenceCaseSignals;
 import com.sep.vox.domain.repository.AssessmentPolicyRepository;
 import com.sep.vox.domain.repository.AssessmentItemCriterionScoreRepository;
@@ -77,7 +77,6 @@ public class RecordAssessmentAttemptEvaluationUseCase implements IUseCase<Record
     private final CompleteAssessmentSessionGradingUseCase completeAssessmentSessionGradingUseCase;
     private final RequiresNewTransactionPort requiresNewTransactionPort;
     private final JsonSerializationPort jsonSerializationPort;
-    private final ConfidenceReviewCalculator confidenceReviewCalculator;
     private final ClassTestGradingAssignmentService classTestGradingAssignmentService;
     private final AssessmentProctoringAlertRepository assessmentProctoringAlertRepository;
 
@@ -161,7 +160,7 @@ public class RecordAssessmentAttemptEvaluationUseCase implements IUseCase<Record
         EvaluationSignals signals = AssessmentEvaluationSignalMapper.toDomain(input.payload() == null ? null : input.payload().signals());
         BigDecimal overallConfidence = overallConfidenceOf(input, signals.confidenceCase());
         boolean isShortAnswer = signals.wordCount() < 35;
-        ConfidenceReviewCalculator.Decision confidenceDecision = confidenceReviewCalculator.compute(
+        ConfidenceReviewCalculator.Decision confidenceDecision = ConfidenceReviewCalculator.compute(
             signals.confidenceCase(),
             signals.audioQuality(),
             evaluationContext.assessmentKind(),

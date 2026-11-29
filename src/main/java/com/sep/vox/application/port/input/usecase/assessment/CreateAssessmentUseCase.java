@@ -13,7 +13,7 @@ import com.sep.vox.application.exception.ForbiddenException;
 import com.sep.vox.application.exception.ResourceNotFoundException;
 import com.sep.vox.application.port.input.command.assessment.CreateAssessmentCommand;
 import com.sep.vox.application.port.input.service.AssessmentPolicyValidator;
-import com.sep.vox.application.port.input.service.AssessmentStreamConfigResolver;
+import com.sep.vox.domain.service.assessment.AssessmentStreamConfigResolver;
 import com.sep.vox.application.port.input.service.SubscriptionPeriodGuardService;
 import com.sep.vox.application.port.input.usecase.IUseCase;
 import com.sep.vox.application.port.output.UserContextPort;
@@ -34,7 +34,6 @@ public class CreateAssessmentUseCase implements IUseCase<CreateAssessmentCommand
     private final SchoolUserRepository schoolUserRepository;
     private final UserRoleQueryRepository userRoleQueryRepository;
     private final UserContextPort userContextPort;
-    private final AssessmentStreamConfigResolver assessmentStreamConfigResolver;
     private final AssessmentPolicyValidator assessmentPolicyValidator;
     private final SubscriptionPeriodGuardService subscriptionPeriodGuardService;
 
@@ -53,7 +52,7 @@ public class CreateAssessmentUseCase implements IUseCase<CreateAssessmentCommand
         // can be generated for grading.
         assessmentPolicyValidator.validateIfPresent(command.assessmentPolicyId(), currentSchoolId);
 
-        AssessmentStreamConfigResolver.StreamConfig streamConfig = assessmentStreamConfigResolver.resolve(
+        AssessmentStreamConfigResolver.StreamConfig streamConfig = AssessmentStreamConfigResolver.resolve(
             command.requiredStreamTypes(), command.streamTypePermission());
 
         validateOpenClose(command.openAt(), command.closeAt(), currentSchoolId);

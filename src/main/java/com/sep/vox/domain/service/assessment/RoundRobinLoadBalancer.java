@@ -1,11 +1,9 @@
-package com.sep.vox.application.port.input.service;
+package com.sep.vox.domain.service.assessment;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
-
-import org.springframework.stereotype.Service;
 
 /**
  * Distributes a set of jobs among a group of people by their <em>real load</em>, not round-robin
@@ -15,8 +13,10 @@ import org.springframework.stereotype.Service;
  * onto the first person in the list -- that is the whole reason this class exists and the part of the
  * old extension most worth keeping.
  */
-@Service
-public class RoundRobinLoadBalancer {
+public final class RoundRobinLoadBalancer {
+
+    private RoundRobinLoadBalancer() {
+    }
 
     /**
      * Returns the teacher chosen for each job, in the same order the jobs were passed in.
@@ -24,7 +24,7 @@ public class RoundRobinLoadBalancer {
      * @param currentLoads the current loads; anyone missing counts as 0
      * @throws IllegalArgumentException when there is nobody to distribute to
      */
-    public List<UUID> distribute(List<UUID> workItems, List<UUID> assigneeIds, Map<UUID, Long> currentLoads) {
+    public static List<UUID> distribute(List<UUID> workItems, List<UUID> assigneeIds, Map<UUID, Long> currentLoads) {
         if (assigneeIds == null || assigneeIds.isEmpty()) {
             throw new IllegalArgumentException("At least one teacher must be selected for assignment.");
         }
@@ -47,7 +47,7 @@ public class RoundRobinLoadBalancer {
     }
 
     /** On a tie the earlier person wins — the leftover jobs are spread in sequence in the chosen order. */
-    private int leastLoadedIndex(long[] loads) {
+    private static int leastLoadedIndex(long[] loads) {
         int best = 0;
         for (int index = 1; index < loads.length; index++) {
             if (loads[index] < loads[best]) {

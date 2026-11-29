@@ -1,12 +1,9 @@
 package com.sep.vox.application.port.input.service;
 
 import com.sep.vox.application.response.input.practiceplanning.PracticePlanningResponses;
-import java.text.Normalizer;
 import java.time.Instant;
 import java.util.ArrayList;
-import java.util.HashSet;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
@@ -26,6 +23,7 @@ import com.sep.vox.domain.repository.InterestDimensionRepository;
 import com.sep.vox.domain.repository.LearnerProfileRepository;
 import com.sep.vox.domain.repository.PracticeTopicRepository;
 import com.sep.vox.domain.repository.TopicSuggestionRepository;
+import com.sep.vox.domain.service.personalization.TopicNameMatcher;
 
 /**
  * Suggests / creates / matches practice topics -- merged from TopicSuggestionRepositoryImpl because this is a
@@ -72,7 +70,7 @@ public class TopicSuggestionService {
      * pocket of money twice, by an unrelated unit.
      */
     public TopicFromKeywordResult generateFromKeyword(UUID studentId, String keyword) {
-        String normalized = normalize(keyword);
+        String normalized = TopicNameMatcher.normalize(keyword);
         if (normalized.isBlank()) {
             return new TopicFromKeywordResult(null, "REJECTED_UNSUITABLE");
         }
@@ -121,7 +119,7 @@ public class TopicSuggestionService {
             return new TopicFromKeywordResult(null, "REJECTED_UNSUITABLE");
         }
         TopicGenerationPort.TopicProposal proposal = proposals.get(0);
-        TopicNameCard duplicateTopic = findNearExistingTopic(normalize(proposal.name()));
+        TopicNameCard duplicateTopic = findNearExistingTopic(TopicNameMatcher.normalize(proposal.name()));
         if (duplicateTopic != null) {
             return matchedExisting(studentId, keyword, duplicateTopic);
         }
@@ -196,7 +194,7 @@ public class TopicSuggestionService {
                 skippedOverQuota++;
                 continue;
             }
-            TopicNameCard duplicate = findNearExistingTopic(normalize(proposal.name()), candidates);
+            TopicNameCard duplicate = findNearExistingTopic(TopicNameMatcher.normalize(proposal.name()), candidates);
             if (duplicate != null) {
                 collidedWith.add(proposal.name() + " ~ " + duplicate.name());
                 continue;
@@ -298,33 +296,6 @@ public class TopicSuggestionService {
     // caps (ungrounded 0.4; INTEREST 0.6; EXHAUSTED 0.7; SEARCH 0.95). The old Java version here was
     // a copy that nobody called, and two copies would drift apart on the very first edit.
 
-    public static String normalize(String value) {
-        if (value == null) {
-            return "";
-        }
-        String decomposed = Normalizer.normalize(
-            value.toLowerCase(Locale.ROOT).strip().replace('đ', 'd'),
-            Normalizer.Form.NFD
-        );
-        return decomposed.replaceAll("\\p{M}", "")
-            .replaceAll("[^a-z0-9 ]", " ")
-            .replaceAll("\\s+", " ")
-            .strip();
-    }
-
-    static double tokenSimilarity(String left, String right) {
-        Set<String> leftTokens = new HashSet<>(List.of(normalize(left).split(" ")));
-        Set<String> rightTokens = new HashSet<>(List.of(normalize(right).split(" ")));
-        if (leftTokens.isEmpty() || rightTokens.isEmpty()) {
-            return 0;
-        }
-        Set<String> intersection = new HashSet<>(leftTokens);
-        intersection.retainAll(rightTokens);
-        Set<String> union = new HashSet<>(leftTokens);
-        union.addAll(rightTokens);
-        return (double) intersection.size() / union.size();
-    }
-
     /** Loads the candidates and then compares -- for the two SINGLE call sites (not inside a loop). */
     private TopicNameCard findNearExistingTopic(String normalized) {
         return findNearExistingTopic(normalized, activeNameCards());
@@ -339,8 +310,8 @@ public class TopicSuggestionService {
      */
     private TopicNameCard findNearExistingTopic(String normalized, List<TopicNameCard> candidates) {
         return candidates.stream()
-            .filter(topic -> normalize(topic.name()).equals(normalized)
-                || tokenSimilarity(topic.name(), normalized) >= 0.90)
+            .filter(topic -> TopicNameMatcher.normalize(topic.name()).equals(normalized)
+                || TopicNameMatcher.tokenSimilarity(topic.name(), normalized) >= 0.90)
             .findFirst()
             .orElse(null);
     }
@@ -380,7 +351,7 @@ public class TopicSuggestionService {
         PracticeTopic saved = practiceTopicRepository.save(PracticeTopic.generatedFromName(
                 source,
                 name,
-                normalize(name),
+                TopicNameMatcher.normalize(name),
                 dimension,
                 curriculumGroup,
                 temporalAffordance,

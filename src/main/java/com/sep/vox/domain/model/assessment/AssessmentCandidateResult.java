@@ -137,6 +137,39 @@ public class AssessmentCandidateResult extends BaseModel {
         this.rubricResultBandId = rubricResultBandId;
     }
 
+    /**
+     * G.3: finalizes this result at the moment the assessment is RESULTS_PUBLISHED. Returns true if there is a change that
+     * needs saving (the caller saves, so everything joins one shared transaction).
+     *
+     * INVALID always jumps to FAILED automatically (score forced to 0) whether or not there is a passingScore -
+     * a result that has been invalidated (violation/system error) cannot "pass".
+     *
+     * RELEASED/FINAL: if the policy HAS a passingScore, PASSED/FAILED is decided automatically from the score as before. If it has
+     * NO passingScore (no threshold to compare against automatically), it is parked at FINAL - the school
+     * decides PASSED/FAILED manually afterwards through DecideAssessmentCandidateResultOutcomeUseCase.
+     */
+    public boolean finalizeForPublish(BigDecimal passingScore) {
+        if (status == AssessmentCandidateResultStatus.INVALID) {
+            totalScore = BigDecimal.ZERO.setScale(2);
+            status = AssessmentCandidateResultStatus.FAILED;
+            return true;
+        }
+        if (status == AssessmentCandidateResultStatus.RELEASED || status == AssessmentCandidateResultStatus.FINAL) {
+            if (passingScore == null) {
+                if (status == AssessmentCandidateResultStatus.FINAL) {
+                    return false;
+                }
+                status = AssessmentCandidateResultStatus.FINAL;
+                return true;
+            }
+            boolean passed = totalScore != null && totalScore.compareTo(passingScore) >= 0;
+            status = passed ? AssessmentCandidateResultStatus.PASSED : AssessmentCandidateResultStatus.FAILED;
+            return true;
+        }
+        // APPEALED, RE_GRADING, RETAKE_REQUIRED, PASSED/FAILED (already finalized earlier) - out of scope, left unchanged.
+        return false;
+    }
+
     public static Builder builder() {
         return new Builder();
     }

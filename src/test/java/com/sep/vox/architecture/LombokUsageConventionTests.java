@@ -54,11 +54,11 @@ class LombokUsageConventionTests {
         Pattern.compile("public\\s+\\w+\\s*\\([^)]*\\)\\s*\\{\\s*(?:this\\.\\w+\\s*=\\s*\\w+;\\s*)+\\}");
 
     /**
-     * Known debt, not a permission: the list may only shrink. GradingSampleSelector has two constructors and
-     * RefreshTokenSessionProvider takes a parameter it does not store, so Lombok cannot generate either one.
+     * Known debt, not a permission: the list may only shrink. RefreshTokenSessionProvider takes a parameter
+     * it does not store, so Lombok cannot generate its constructor.
      */
     private static final Set<String> ASSIGNMENT_ONLY_CONSTRUCTOR_EXEMPTIONS =
-        Set.of("GradingSampleSelector.java", "RefreshTokenSessionProvider.java");
+        Set.of("RefreshTokenSessionProvider.java");
 
     @Test
     @DisplayName("domain uses no Lombok")

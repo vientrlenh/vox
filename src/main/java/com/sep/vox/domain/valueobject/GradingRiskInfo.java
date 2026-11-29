@@ -1,4 +1,4 @@
-package com.sep.vox.application.query.dto;
+package com.sep.vox.domain.valueobject;
 
 import java.math.BigDecimal;
 import java.util.UUID;

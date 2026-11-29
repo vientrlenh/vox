@@ -11,6 +11,7 @@ import com.sep.vox.domain.repository.FrameworkVersionRepository;
 import com.sep.vox.domain.repository.LearnerProfileRepository;
 import com.sep.vox.domain.repository.SchoolSubscriptionRepository;
 import com.sep.vox.domain.model.framework.FrameworkResultBand;
+import com.sep.vox.domain.service.personalization.PracticeSessionBudgetPolicy;
 
 /**
  * Minutes and the duration cap for topic offers -- gathered in 1 place because there are many callers
@@ -162,28 +163,6 @@ public class PracticeTopicOfferEnrichmentService {
     private static final UUID NO_FRAMEWORK = new UUID(0L, 0L);
 
     /**
-     * The length cap of ONE session by the band BEING PRACTISED (package design 6 section 4.1: band 1-2 → 720s,
-     * band 3 → 900s, band 4+ → 1200s).
-     *
-     * Different in nature from the subscription quota ({@link #minutesForStudent}): that is a COMMERCIAL limit
-     * (how much the school bought), this is a PEDAGOGICAL limit (how long is reasonable to practise
-     * continuously at this band). BOTH must apply, taking the smaller -- with only the plan quota, a
-     * student who has just started could still be pushed into a 20-minute session.
-     *
-     * <p>The parameter is the band the student CHOSE for this session, not a band the system guessed -- that is
-     * the whole difference from the previous version.
-     */
-    public int sessionSecondsCapForBand(int bandOrder, int bandCount) {
-        // Divide by the PROPORTIONAL position on the scale, no hard cut at band 2/3: with 6 bands it gives exactly
-        // 720/720/900/1200/1200/1200 as before, and with another scale it stretches along.
-        double ratio = (double) bandOrder / Math.max(1, bandCount);
-        if (ratio <= 1.0 / 3) {
-            return 720;
-        }
-        return ratio <= 1.0 / 2 ? 900 : 1200;
-    }
-
-    /**
      * The REAL speaking budget of a session: the narrower of the plan quota and the band cap.
      *
      * This formula used to be written directly in {@code ResolveNextPracticeQuestionClaimService}
@@ -194,7 +173,7 @@ public class PracticeTopicOfferEnrichmentService {
     public int sessionBudgetSeconds(UUID studentId, int bandOrder) {
         return Math.min(
             minutesForStudent(studentId) * 60,
-            sessionSecondsCapForBand(bandOrder, frameworkBandCount())
+            PracticeSessionBudgetPolicy.sessionSecondsCapForBand(bandOrder, frameworkBandCount())
         );
     }
 

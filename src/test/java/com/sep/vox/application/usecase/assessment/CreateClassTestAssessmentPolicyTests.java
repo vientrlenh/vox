@@ -25,7 +25,6 @@ import com.sep.vox.application.port.input.command.assessment.CreateClassTestComm
 import com.sep.vox.application.port.input.service.AssessmentPolicyValidator;
 import com.sep.vox.application.port.input.service.AssessmentScheduleProctorConflictValidator;
 import com.sep.vox.application.port.input.service.AssessmentScheduleRoomValidator;
-import com.sep.vox.application.port.input.service.AssessmentStreamConfigResolver;
 import com.sep.vox.application.port.input.service.SchoolSubscriptionActiveGuardService;
 import com.sep.vox.application.port.input.usecase.assessment.CreateClassTestUseCase;
 import com.sep.vox.application.port.output.UserContextPort;
@@ -95,7 +94,6 @@ class CreateClassTestAssessmentPolicyTests {
             mock(AssessmentMemberRepository.class),
             assessmentCandidateRepository,
             new AssessmentPolicyValidator(assessmentPolicyRepository),
-            new AssessmentStreamConfigResolver(),
             mock(AssessmentScheduleRoomValidator.class),
             mock(AssessmentScheduleProctorConflictValidator.class),
             SubscriptionPeriodGuards.alwaysWithinPeriod(),

@@ -1,4 +1,4 @@
-package com.sep.vox.application.service;
+package com.sep.vox.domain.service.subscription;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -9,7 +9,6 @@ import java.util.List;
 
 import org.junit.jupiter.api.Test;
 
-import com.sep.vox.application.port.input.service.SubscriptionUpgradePolicyService;
 import com.sep.vox.domain.model.subscription.SchoolSubscription;
 
 /**
@@ -24,7 +23,6 @@ class SubscriptionUpgradeCreditTests {
 
     private static final BigDecimal MIN_PAYABLE_VND = new BigDecimal("1000");
 
-    private final SubscriptionUpgradePolicyService policy = new SubscriptionUpgradePolicyService();
     private final Instant now = Instant.parse("2026-06-01T00:00:00Z");
 
     /**
@@ -40,7 +38,7 @@ class SubscriptionUpgradeCreditTests {
             queuedPeriod(new BigDecimal("10000000"), now.plus(Duration.ofDays(364)))
         );
 
-        BigDecimal credit = policy.calculateUnusedCredit(unfinished, newPlanPrice, now);
+        BigDecimal credit = SubscriptionUpgradePolicy.calculateUnusedCredit(unfinished, newPlanPrice, now);
 
         assertThat(newPlanPrice.subtract(credit))
             .as("amount still to be paid")
@@ -60,7 +58,7 @@ class SubscriptionUpgradeCreditTests {
             period(new BigDecimal("6000000"), now.minus(Duration.ofDays(182)), now.plus(Duration.ofDays(183)))
         );
 
-        BigDecimal credit = policy.calculateUnusedCredit(unfinished, newPlanPrice, now);
+        BigDecimal credit = SubscriptionUpgradePolicy.calculateUnusedCredit(unfinished, newPlanPrice, now);
 
         assertThat(credit).isLessThan(newPlanPrice.subtract(MIN_PAYABLE_VND));
         assertThat(credit).isGreaterThan(BigDecimal.ZERO);
@@ -75,7 +73,7 @@ class SubscriptionUpgradeCreditTests {
         BigDecimal newPlanPrice = new BigDecimal("500");
         List<SchoolSubscription> unfinished = List.of(queuedPeriod(new BigDecimal("10000000"), now.plus(Duration.ofDays(300))));
 
-        BigDecimal credit = policy.calculateUnusedCredit(unfinished, newPlanPrice, now);
+        BigDecimal credit = SubscriptionUpgradePolicy.calculateUnusedCredit(unfinished, newPlanPrice, now);
 
         assertThat(credit).isEqualByComparingTo(BigDecimal.ZERO);
     }
@@ -83,7 +81,7 @@ class SubscriptionUpgradeCreditTests {
     /** No unfinished period means nothing to credit. */
     @Test
     void should_give_no_credit_when_there_is_nothing_unfinished() {
-        assertThat(policy.calculateUnusedCredit(List.of(), new BigDecimal("12000000"), now))
+        assertThat(SubscriptionUpgradePolicy.calculateUnusedCredit(List.of(), new BigDecimal("12000000"), now))
             .isEqualByComparingTo(BigDecimal.ZERO);
     }
 

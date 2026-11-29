@@ -27,7 +27,6 @@ import com.sep.vox.application.port.input.command.assessment.CreateClassTestComm
 import com.sep.vox.application.port.input.service.AssessmentPolicyValidator;
 import com.sep.vox.application.port.input.service.AssessmentScheduleProctorConflictValidator;
 import com.sep.vox.application.port.input.service.AssessmentScheduleRoomValidator;
-import com.sep.vox.application.port.input.service.AssessmentStreamConfigResolver;
 import com.sep.vox.application.port.input.service.SchoolSubscriptionActiveGuardService;
 import com.sep.vox.application.port.input.service.SubscriptionPeriodGuardService;
 import com.sep.vox.application.port.input.usecase.assessment.CreateClassTestUseCase;
@@ -104,7 +103,6 @@ class CreateClassTestSetupTests {
             mock(AssessmentMemberRepository.class),
             assessmentCandidateRepository,
             new AssessmentPolicyValidator(assessmentPolicyRepository),
-            new AssessmentStreamConfigResolver(),
             mock(AssessmentScheduleRoomValidator.class),
             // A real validator on a mocked proctor repo: the default is "the teacher is free", and
             // a dedicated test below switches on the schedule-conflict flag to check the rule.

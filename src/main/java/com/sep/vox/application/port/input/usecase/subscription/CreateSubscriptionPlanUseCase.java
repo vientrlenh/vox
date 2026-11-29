@@ -13,13 +13,13 @@ import org.springframework.transaction.annotation.Transactional;
 import com.sep.vox.application.common.StringNormalization;
 import com.sep.vox.application.port.input.command.subscription.CreateSubscriptionPlanCommand;
 import com.sep.vox.application.port.input.command.subscription.CreateSubscriptionPlanQuotaCommand;
-import com.sep.vox.application.port.input.service.SubscriptionPlanQuotaAmountValidator;
 import com.sep.vox.application.port.input.usecase.IUseCase;
 import com.sep.vox.domain.model.metering.QuotaType;
 import com.sep.vox.domain.model.subscription.SubscriptionPlan;
 import com.sep.vox.domain.model.subscription.SubscriptionPlanQuota;
 import com.sep.vox.domain.repository.SubscriptionPlanQuotaRepository;
 import com.sep.vox.domain.repository.SubscriptionPlanRepository;
+import com.sep.vox.domain.service.subscription.SubscriptionPlanQuotaAmountValidator;
 
 @Service
 @RequiredArgsConstructor
@@ -27,7 +27,6 @@ public class CreateSubscriptionPlanUseCase implements IUseCase<CreateSubscriptio
 
     private final SubscriptionPlanRepository subscriptionPlanRepository;
     private final SubscriptionPlanQuotaRepository subscriptionPlanQuotaRepository;
-    private final SubscriptionPlanQuotaAmountValidator quotaAmountValidator;
 
     @Override
     @Transactional
@@ -60,7 +59,7 @@ public class CreateSubscriptionPlanUseCase implements IUseCase<CreateSubscriptio
                 throw new IllegalArgumentException(
                     "Quota type \"" + quotaType + "\" is declared more than once in the same plan");
             }
-            quotaAmountValidator.requireValidIncludedAmount(quotaType, quota.includedAmountVnd());
+            SubscriptionPlanQuotaAmountValidator.requireValidIncludedAmount(quotaType, quota.includedAmountVnd());
             includedAmountByQuotaType.put(quotaType, quota.includedAmountVnd());
         }
         return includedAmountByQuotaType;

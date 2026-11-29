@@ -71,39 +71,4 @@ public class AssessmentCandidateResultFinalizationService {
             assessmentResultAppealRepository.save(appeal);
         }
     }
-
-    /**
-     * G.3: finalize at the moment the assessment is RESULTS_PUBLISHED. Returns true if there is a change that needs saving
-     * (the caller saves, so everything joins one shared transaction).
-     *
-     * INVALID always jumps to FAILED automatically (score forced to 0) whether or not there is a passingScore -
-     * a result that has been invalidated (violation/system error) cannot "pass".
-     *
-     * RELEASED/FINAL: if the policy HAS a passingScore, PASSED/FAILED is decided automatically from the score as before. If it has
-     * NO passingScore (no threshold to compare against automatically), it is parked at FINAL - the school
-     * decides PASSED/FAILED manually afterwards through DecideAssessmentCandidateResultOutcomeUseCase.
-     */
-    public boolean finalizeForPublish(AssessmentCandidateResult result, BigDecimal passingScore) {
-        if (result.getStatus() == AssessmentCandidateResultStatus.INVALID) {
-            result.setTotalScore(BigDecimal.ZERO.setScale(2));
-            result.setStatus(AssessmentCandidateResultStatus.FAILED);
-            return true;
-        }
-        if (result.getStatus() == AssessmentCandidateResultStatus.RELEASED
-                || result.getStatus() == AssessmentCandidateResultStatus.FINAL) {
-            if (passingScore == null) {
-                if (result.getStatus() == AssessmentCandidateResultStatus.FINAL) {
-                    return false;
-                }
-                result.setStatus(AssessmentCandidateResultStatus.FINAL);
-                return true;
-            }
-            boolean passed = result.getTotalScore() != null
-                && result.getTotalScore().compareTo(passingScore) >= 0;
-            result.setStatus(passed ? AssessmentCandidateResultStatus.PASSED : AssessmentCandidateResultStatus.FAILED);
-            return true;
-        }
-        // APPEALED, RE_GRADING, RETAKE_REQUIRED, PASSED/FAILED (already finalized earlier) - out of scope, left unchanged.
-        return false;
-    }
 }

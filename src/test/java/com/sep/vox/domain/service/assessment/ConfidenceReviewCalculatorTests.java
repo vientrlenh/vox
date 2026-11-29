@@ -1,4 +1,4 @@
-package com.sep.vox.application.port.input.service;
+package com.sep.vox.domain.service.assessment;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -11,11 +11,9 @@ import com.sep.vox.domain.valueobject.ConfidenceCaseSignals;
 
 class ConfidenceReviewCalculatorTests {
 
-    private final ConfidenceReviewCalculator calculator = new ConfidenceReviewCalculator();
-
     @Test
     void returnsNoReviewWhenSignalsAreMissing() {
-        ConfidenceReviewCalculator.Decision decision = calculator.compute(
+        ConfidenceReviewCalculator.Decision decision = ConfidenceReviewCalculator.compute(
             null,
             AssessmentKind.CLASS_TEST,
             null,
@@ -29,7 +27,7 @@ class ConfidenceReviewCalculatorTests {
 
     @Test
     void asrHardFailureRequiresMandatoryReview() {
-        ConfidenceReviewCalculator.Decision decision = calculator.compute(
+        ConfidenceReviewCalculator.Decision decision = ConfidenceReviewCalculator.compute(
             signals(decimal("0.54"), null, null, null, null, null, null, null, null, null),
             AssessmentKind.CLASS_TEST,
             null,
@@ -50,7 +48,7 @@ class ConfidenceReviewCalculatorTests {
         // but it does NOT push the submission into the manual grading queue: reviewSoftSignals =
         // false in all three profiles (PRACTICE/MOCK_TEST/HIGH_STAKES), so requiresHumanReview is
         // only switched on by "mandatory".
-        ConfidenceReviewCalculator.Decision decision = calculator.compute(
+        ConfidenceReviewCalculator.Decision decision = ConfidenceReviewCalculator.compute(
             signals(decimal("0.70"), null, null, null, null, null, null, null, null, null),
             AssessmentKind.CLASS_TEST,
             null,
@@ -63,7 +61,7 @@ class ConfidenceReviewCalculatorTests {
 
     @Test
     void twoUnstableLlmCriteriaRequireRecommendedReview() {
-        ConfidenceReviewCalculator.Decision decision = calculator.compute(
+        ConfidenceReviewCalculator.Decision decision = ConfidenceReviewCalculator.compute(
             signals(null, null, null, null, null, null, null, decimal("0.40"), decimal("0.40"), decimal("0.90")),
             AssessmentKind.CLASS_TEST,
             null,
@@ -77,13 +75,13 @@ class ConfidenceReviewCalculatorTests {
 
     @Test
     void centralizedModeTightensMinimumBound() {
-        ConfidenceReviewCalculator.Decision classTest = calculator.compute(
+        ConfidenceReviewCalculator.Decision classTest = ConfidenceReviewCalculator.compute(
             signals(decimal("0.78"), null, null, null, null, null, null, null, null, null),
             AssessmentKind.CLASS_TEST,
             null,
             false
         );
-        ConfidenceReviewCalculator.Decision centralized = calculator.compute(
+        ConfidenceReviewCalculator.Decision centralized = ConfidenceReviewCalculator.compute(
             signals(decimal("0.78"), null, null, null, null, null, null, null, null, null),
             AssessmentKind.CENTRALIZED,
             null,
@@ -99,7 +97,7 @@ class ConfidenceReviewCalculatorTests {
 
     @Test
     void moderateAudioDoesNotTriggerHardGate() {
-        ConfidenceReviewCalculator.Decision decision = calculator.compute(
+        ConfidenceReviewCalculator.Decision decision = ConfidenceReviewCalculator.compute(
             signals(null, decimal("0.50"), decimal("0.90"), null, null, null, null, null, null, null),
             AssessmentKind.CLASS_TEST,
             null,

@@ -11,6 +11,7 @@ import com.sep.vox.domain.model.personalization.PracticeTopic;
 import com.sep.vox.domain.model.personalization.TopicSuggestion;
 import com.sep.vox.domain.repository.PracticeTopicRepository;
 import com.sep.vox.domain.repository.TopicSuggestionRepository;
+import com.sep.vox.domain.service.personalization.TopicNameMatcher;
 
 /**
  * Writes a topic newly generated from a keyword + writes the request log row -- TWO writes TIED TOGETHER by
@@ -43,7 +44,7 @@ public class KeywordTopicPersistenceService {
         PracticeTopic saved = practiceTopicRepository.save(PracticeTopic.generatedFromName(
                 "USER_GENERATED",
                 topicName,
-                TopicSuggestionService.normalize(topicName),
+                TopicNameMatcher.normalize(topicName),
                 dimension,
                 curriculumGroup,
                 temporalAffordance,

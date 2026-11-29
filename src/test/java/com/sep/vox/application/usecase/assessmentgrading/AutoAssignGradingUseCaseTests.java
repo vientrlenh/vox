@@ -24,8 +24,6 @@ import com.sep.vox.application.port.input.service.GradingAssignmentNotificationS
 import com.sep.vox.application.exception.ResourceDuplicatedException;
 import com.sep.vox.application.port.input.command.assessmentgrading.AutoAssignGradingCommand;
 import com.sep.vox.application.port.input.service.AssessmentGradingAccessService;
-import com.sep.vox.application.port.input.service.GradingSampleSelector;
-import com.sep.vox.application.port.input.service.RoundRobinLoadBalancer;
 import com.sep.vox.application.port.input.usecase.assessmentgrading.AutoAssignGradingUseCase;
 import com.sep.vox.application.query.repository.AssessmentGradingQueryRepository;
 import com.sep.vox.domain.model.assessment.AssessmentGradingAssignment;
@@ -56,13 +54,9 @@ public class AutoAssignGradingUseCaseTests {
         assessmentGradingQueryRepository = mock(AssessmentGradingQueryRepository.class);
         assessmentGradingAccessService = mock(AssessmentGradingAccessService.class);
         assessmentCandidateResultRepository = mock(AssessmentCandidateResultRepository.class);
-        // The selector and the balancer are pure services, so the REAL ones are used: the
-        // load-balancing rule is exactly what the tests below check, and mocking them would leave
-        // nothing to check.
         useCase = new AutoAssignGradingUseCase(
             assessmentGradingAssignmentRepository, assessmentCandidateResultRepository, assessmentGradingQueryRepository,
-            assessmentGradingAccessService, new GradingSampleSelector(new java.util.Random(42)),
-            new RoundRobinLoadBalancer(),
+            assessmentGradingAccessService,
             mock(GradingAssignmentNotificationService.class));
 
         when(assessmentGradingAccessService.requireActiveUserId()).thenReturn(adminId);

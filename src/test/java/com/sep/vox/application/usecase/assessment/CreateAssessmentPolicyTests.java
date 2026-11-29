@@ -21,7 +21,6 @@ import com.sep.vox.application.exception.ForbiddenException;
 import com.sep.vox.application.exception.ResourceNotFoundException;
 import com.sep.vox.application.port.input.command.assessment.CreateAssessmentCommand;
 import com.sep.vox.application.port.input.service.AssessmentPolicyValidator;
-import com.sep.vox.application.port.input.service.AssessmentStreamConfigResolver;
 import com.sep.vox.application.port.input.service.SubscriptionPeriodGuardService;
 import com.sep.vox.application.port.input.usecase.assessment.CreateAssessmentUseCase;
 import com.sep.vox.application.port.output.UserContextPort;
@@ -70,7 +69,6 @@ class CreateAssessmentPolicyTests {
             schoolUserRepository,
             userRoleQueryRepository,
             userContextPort,
-            new AssessmentStreamConfigResolver(),
             new AssessmentPolicyValidator(assessmentPolicyRepository),
             subscriptionPeriodGuardService
         );

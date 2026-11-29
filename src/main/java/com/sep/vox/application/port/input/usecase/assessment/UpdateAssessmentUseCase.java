@@ -19,7 +19,7 @@ import com.sep.vox.application.port.input.service.AssessmentPolicyValidator;
 import com.sep.vox.application.port.input.service.AssessmentScheduleCandidateConflictValidator;
 import com.sep.vox.application.port.input.service.AssessmentScheduleProctorConflictValidator;
 import com.sep.vox.application.port.input.service.AssessmentScheduleRoomValidator;
-import com.sep.vox.application.port.input.service.AssessmentStreamConfigResolver;
+import com.sep.vox.domain.service.assessment.AssessmentStreamConfigResolver;
 import com.sep.vox.application.port.input.service.SubscriptionPeriodGuardService;
 import com.sep.vox.application.port.input.usecase.IUseCase;
 import com.sep.vox.application.port.output.UserContextPort;
@@ -47,7 +47,6 @@ public class UpdateAssessmentUseCase implements IUseCase<UpdateAssessmentCommand
     private final SchoolUserRepository schoolUserRepository;
     private final UserRoleQueryRepository userRoleQueryRepository;
     private final AssessmentPolicyValidator assessmentPolicyValidator;
-    private final AssessmentStreamConfigResolver assessmentStreamConfigResolver;
     private final UserContextPort userContextPort;
     private final ClassTestTokenQuotaGuardService classTestTokenQuotaGuardService;
     private final AssessmentScheduleRoomValidator assessmentScheduleRoomValidator;
@@ -165,7 +164,7 @@ public class UpdateAssessmentUseCase implements IUseCase<UpdateAssessmentCommand
         // The distinction is required: at creation null means "no proctoring", but here null must mean "do not touch",
         // otherwise renaming an assessment would silently wipe its proctoring configuration.
         if (command.requiredStreamTypes() != null) {
-            AssessmentStreamConfigResolver.StreamConfig streamConfig = assessmentStreamConfigResolver.resolve(
+            AssessmentStreamConfigResolver.StreamConfig streamConfig = AssessmentStreamConfigResolver.resolve(
                 command.requiredStreamTypes(), command.streamTypePermission());
             assessment.setRequiredStreamType(streamConfig.requiredStreamType());
             assessment.setStreamTypePermission(streamConfig.streamTypePermission());

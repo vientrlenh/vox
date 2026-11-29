@@ -18,7 +18,7 @@ import com.sep.vox.application.port.input.command.assessment.CreateClassTestComm
 import com.sep.vox.application.port.input.service.AssessmentPolicyValidator;
 import com.sep.vox.application.port.input.service.AssessmentScheduleProctorConflictValidator;
 import com.sep.vox.application.port.input.service.AssessmentScheduleRoomValidator;
-import com.sep.vox.application.port.input.service.AssessmentStreamConfigResolver;
+import com.sep.vox.domain.service.assessment.AssessmentStreamConfigResolver;
 import com.sep.vox.application.port.input.service.SchoolSubscriptionActiveGuardService;
 import com.sep.vox.application.port.input.service.SubscriptionPeriodGuardService;
 import com.sep.vox.application.port.input.usecase.IUseCase;
@@ -64,7 +64,6 @@ public class CreateClassTestUseCase implements IUseCase<CreateClassTestCommand, 
     private final AssessmentMemberRepository assessmentMemberRepository;
     private final AssessmentCandidateRepository assessmentCandidateRepository;
     private final AssessmentPolicyValidator assessmentPolicyValidator;
-    private final AssessmentStreamConfigResolver assessmentStreamConfigResolver;
     private final AssessmentScheduleRoomValidator assessmentScheduleRoomValidator;
     private final AssessmentScheduleProctorConflictValidator assessmentScheduleProctorConflictValidator;
     private final SubscriptionPeriodGuardService subscriptionPeriodGuardService;
@@ -164,7 +163,7 @@ public class CreateClassTestUseCase implements IUseCase<CreateClassTestCommand, 
             UUID currentUserId,
             Instant now) {
         String code = "CT-" + UUID.randomUUID().toString().replace("-", "").substring(0, 12).toUpperCase();
-        AssessmentStreamConfigResolver.StreamConfig streamConfig = assessmentStreamConfigResolver.resolve(
+        AssessmentStreamConfigResolver.StreamConfig streamConfig = AssessmentStreamConfigResolver.resolve(
             command.requiredStreamTypes(), command.streamTypePermission());
         // A class test is not attached to a blueprint when created: the teacher chooses how to compose each paper code
         // on the detail page. To use a shared blueprint later, attach it through ChangeClassTestBlueprintUseCase.

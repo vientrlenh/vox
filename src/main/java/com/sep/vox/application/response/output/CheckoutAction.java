@@ -30,7 +30,7 @@ public enum CheckoutAction {
 
     /**
      * Nothing more to pay -- the invoice was settled PAID immediately (amountDue = 0 after offsetting the
-     * unused days, see SubscriptionUpgradePolicyService), the FE does not need to go to any gateway.
+     * unused days, see SubscriptionUpgradePolicy), the FE does not need to go to any gateway.
      */
     NONE
 }

@@ -22,7 +22,6 @@ import org.junit.jupiter.api.Test;
 import com.sep.vox.application.port.input.command.assessment.UpdateAssessmentStatusCommand;
 import com.sep.vox.application.exception.ForbiddenException;
 import com.sep.vox.application.exception.BusinessRuleViolationException;
-import com.sep.vox.application.port.input.service.AssessmentCandidateResultFinalizationService;
 import com.sep.vox.application.port.input.service.AssessmentScheduleClosureService;
 import com.sep.vox.application.port.input.service.ClassTestGradingAssignmentService;
 import com.sep.vox.application.port.input.service.AssessmentHumanGradingNotificationService;
@@ -115,7 +114,6 @@ class UpdateAssessmentStatusUseCaseTests {
             assessmentSessionRepository,
             mock(AssessmentCandidateResultRepository.class),
             mock(AssessmentPolicyRepository.class),
-            mock(AssessmentCandidateResultFinalizationService.class),
             mock(ZeroScoreAssessmentResultService.class),
             schoolUserRepository,
             userRoleQueryRepository,

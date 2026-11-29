@@ -15,7 +15,6 @@ import org.springframework.transaction.annotation.Transactional;
 import com.sep.vox.application.exception.ResourceDuplicatedException;
 import com.sep.vox.application.port.input.command.assessmentgrading.ReclaimOverdueAssignmentsCommand;
 import com.sep.vox.application.port.input.service.AssessmentGradingAccessService;
-import com.sep.vox.application.port.input.service.RoundRobinLoadBalancer;
 import com.sep.vox.application.port.input.usecase.IUseCase;
 import com.sep.vox.application.query.repository.AssessmentGradingQueryRepository;
 import com.sep.vox.application.response.input.assessmentgrading.ReclaimOverdueResponse;
@@ -23,6 +22,7 @@ import com.sep.vox.domain.model.assessment.AssessmentAppealStatus;
 import com.sep.vox.domain.model.assessment.AssessmentGradingAssignment;
 import com.sep.vox.domain.model.assessment.GradingOutcome;
 import com.sep.vox.domain.model.assessment.GradingRoundType;
+import com.sep.vox.domain.service.assessment.RoundRobinLoadBalancer;
 import com.sep.vox.domain.repository.AssessmentGradingAssignmentRepository;
 import com.sep.vox.domain.repository.AssessmentResultAppealRepository;
 
@@ -55,7 +55,6 @@ public class ReclaimOverdueAssignmentsUseCase
     private final AssessmentResultAppealRepository assessmentResultAppealRepository;
     private final AssessmentGradingQueryRepository assessmentGradingQueryRepository;
     private final AssessmentGradingAccessService assessmentGradingAccessService;
-    private final RoundRobinLoadBalancer roundRobinLoadBalancer;
 
     @Override
     @Transactional
@@ -130,7 +129,7 @@ public class ReclaimOverdueAssignmentsUseCase
             ReclaimOverdueAssignmentsCommand command, UUID currentUserId, Instant now) {
         Map<UUID, Long> loads = assessmentGradingQueryRepository.assignedLoadByTeacherIds(teacherIds);
         List<UUID> workItems = overdue.stream().map(assignment -> assignment.getCandidateResultId()).toList();
-        List<UUID> picked = roundRobinLoadBalancer.distribute(workItems, teacherIds, loads);
+        List<UUID> picked = RoundRobinLoadBalancer.distribute(workItems, teacherIds, loads);
 
         List<AssessmentGradingAssignment> reopened = new ArrayList<AssessmentGradingAssignment>();
         for (int index = 0; index < overdue.size(); index++) {

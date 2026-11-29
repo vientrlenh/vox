@@ -21,7 +21,6 @@ import org.junit.jupiter.api.Test;
 
 import com.sep.vox.application.port.input.command.assessmentevaluation.RecordAssessmentAttemptEvaluationCommand;
 import com.sep.vox.application.port.input.service.ClassTestGradingAssignmentService;
-import com.sep.vox.application.port.input.service.ConfidenceReviewCalculator;
 import com.sep.vox.application.port.input.usecase.assessmentevaluation.RecordAssessmentAttemptEvaluationUseCase;
 import com.sep.vox.application.port.input.usecase.assessmentevaluation.UpsertAssessmentCandidateResultUseCase;
 import com.sep.vox.application.port.input.usecase.assessmentsession.CompleteAssessmentSessionGradingUseCase;
@@ -104,7 +103,7 @@ public class RecordAssessmentAttemptEvaluationHumanGuardTests {
             assessmentItemEvaluationTurnRepository, rubricCriterionRepository, assessmentSessionRepository, assessmentRepository,
             assessmentPolicyRepository, rubricVersionRepository, upsertAssessmentCandidateResultUseCase,
             completeAssessmentSessionGradingUseCase,
-            requiresNewTransactionPort, jsonSerializationPort, new ConfidenceReviewCalculator(),
+            requiresNewTransactionPort, jsonSerializationPort,
             mock(ClassTestGradingAssignmentService.class), assessmentProctoringAlertRepository);
 
         // Default: NO serious proctoring alert. The tests here check the override-blocking rule and

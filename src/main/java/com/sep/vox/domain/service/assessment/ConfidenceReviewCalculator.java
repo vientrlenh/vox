@@ -1,4 +1,4 @@
-package com.sep.vox.application.port.input.service;
+package com.sep.vox.domain.service.assessment;
 
 import java.math.BigDecimal;
 import java.util.ArrayList;
@@ -6,16 +6,13 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
-import org.springframework.stereotype.Service;
-
 import com.sep.vox.domain.model.assessment.AssessmentKind;
 import com.sep.vox.domain.valueobject.ConfidenceCaseSignals;
 
 /**
  * Combines confidence by severity, not a weighted average.
  */
-@Service
-public class ConfidenceReviewCalculator {
+public final class ConfidenceReviewCalculator {
 
     private static final BigDecimal C_REF_SOFT = decimal(0.90);
     private static final BigDecimal C_REF_SOFT_CODESWITCH = decimal(0.85);
@@ -38,6 +35,9 @@ public class ConfidenceReviewCalculator {
     // instead of sharing LLM_SOFT_LONG/SHORT with the other 2 criteria.
     private static final BigDecimal LLM_COHERENCE_SOFT_RELAXATION = decimal(0.10);
     private static final BigDecimal LLM_COHERENCE_DELTA_SOFT_RELAXATION = decimal(0.20);
+    private ConfidenceReviewCalculator() {
+    }
+
     public enum ConfidenceMode {
         PRACTICE,
         MOCK_TEST,
@@ -76,7 +76,7 @@ public class ConfidenceReviewCalculator {
     ) {
     }
 
-    public Decision compute(
+    public static Decision compute(
             ConfidenceCaseSignals signals,
             AssessmentKind assessmentKind,
             BigDecimal codeSwitchingRatio,
@@ -84,7 +84,7 @@ public class ConfidenceReviewCalculator {
         return compute(signals, null, ConfidenceMode.fromAssessmentKind(assessmentKind), codeSwitchingRatio, isShortAnswer);
     }
 
-    public Decision compute(
+    public static Decision compute(
             ConfidenceCaseSignals signals,
             BigDecimal audioQuality,
             AssessmentKind assessmentKind,
@@ -99,7 +99,7 @@ public class ConfidenceReviewCalculator {
         );
     }
 
-    public Decision compute(
+    public static Decision compute(
             ConfidenceCaseSignals signals,
             BigDecimal audioQuality,
             ConfidenceMode mode,

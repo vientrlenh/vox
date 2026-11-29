@@ -22,7 +22,6 @@ import com.sep.vox.application.exception.ResourceNotFoundException;
 import com.sep.vox.application.exception.BusinessRuleViolationException;
 import com.sep.vox.application.event.AssessmentResultsPublishedEvent;
 import com.sep.vox.application.port.input.command.assessment.UpdateAssessmentStatusCommand;
-import com.sep.vox.application.port.input.service.AssessmentCandidateResultFinalizationService;
 import com.sep.vox.application.port.input.service.AssessmentScheduleClosureService;
 import com.sep.vox.application.port.input.service.ClassTestGradingAssignmentService;
 import com.sep.vox.application.port.input.service.AssessmentHumanGradingNotificationService;
@@ -79,7 +78,6 @@ public class UpdateAssessmentStatusUseCase implements IUseCase<UpdateAssessmentS
     private final AssessmentSessionRepository assessmentSessionRepository;
     private final AssessmentCandidateResultRepository assessmentCandidateResultRepository;
     private final AssessmentPolicyRepository assessmentPolicyRepository;
-    private final AssessmentCandidateResultFinalizationService assessmentCandidateResultFinalizationService;
     private final ZeroScoreAssessmentResultService zeroScoreAssessmentResultService;
     private final SchoolUserRepository schoolUserRepository;
     private final UserRoleQueryRepository userRoleQueryRepository;
@@ -389,7 +387,7 @@ public class UpdateAssessmentStatusUseCase implements IUseCase<UpdateAssessmentS
      * A soft delete does not remove the row, it only changes status -- {@code findByCandidateId}/{@code findByAssessmentId}
      * do not filter by status on their own, so without an explicit exclusion a student who failed the attempt, had the session
      * deleted and then retook it (DeleteAssessmentSessionUseCase) would block publishing OF THE WHOLE ASSESSMENT
-     * forever: DELETED never turns into RELEASED/INVALID by itself (AssessmentCandidateResultFinalizationService.
+     * forever: DELETED never turns into RELEASED/INVALID by itself (AssessmentCandidateResult.
      * finalizeForPublish also deliberately skips DELETED, see "out of scope, kept as is" there),
      * and a deleted session obviously has no NEW result to fill in. Measured for real: blocked on exactly
      * the line "N results are still not in RELEASED or INVALID" even though the assessment has no result
@@ -436,7 +434,7 @@ public class UpdateAssessmentStatusUseCase implements IUseCase<UpdateAssessmentS
      * RESULTS_PUBLISHED - INVALID -> FAILED (score forced to 0), RELEASED/FINAL -> PASSED/FAILED
      * by passingScore if the policy has a threshold, or -> FINAL if there is no threshold (the school
      * chooses PASSED/FAILED later through decideAssessmentCandidateResultOutcome). See
-     * AssessmentCandidateResultFinalizationService.finalizeForPublish.
+     * AssessmentCandidateResult.finalizeForPublish.
      */
     private void finalizePassFailForAssessment(Assessment assessment) {
         BigDecimal passingScore = assessment.getAssessmentPolicyId() == null
@@ -446,7 +444,7 @@ public class UpdateAssessmentStatusUseCase implements IUseCase<UpdateAssessmentS
                 .orElse(null);
 
         for (AssessmentCandidateResult result : assessmentCandidateResultRepository.findByAssessmentId(assessment.getId())) {
-            if (assessmentCandidateResultFinalizationService.finalizeForPublish(result, passingScore)) {
+            if (result.finalizeForPublish(passingScore)) {
                 assessmentCandidateResultRepository.save(result);
             }
         }

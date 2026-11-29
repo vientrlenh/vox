@@ -17,7 +17,6 @@ import com.sep.vox.application.port.input.command.assessment.UpdateAssessmentSta
 import com.sep.vox.application.port.input.usecase.assessment.UpdateAssessmentStatusUseCase;
 import com.sep.vox.application.port.input.service.ClassTestGradingAssignmentService;
 import com.sep.vox.application.port.input.service.ClassTestTokenQuotaGuardService;
-import com.sep.vox.application.port.input.service.AssessmentCandidateResultFinalizationService;
 import com.sep.vox.application.port.input.service.AssessmentHumanGradingNotificationService;
 import com.sep.vox.application.port.input.service.AssessmentQuestionSecureLockService;
 import com.sep.vox.application.port.input.service.AssessmentScheduleClosureService;
@@ -97,7 +96,6 @@ class UpdateAssessmentStatusPublishReadinessTests {
             assessmentSessionRepository,
             assessmentCandidateResultRepository,
             mock(AssessmentPolicyRepository.class),
-            mock(AssessmentCandidateResultFinalizationService.class),
             mock(ZeroScoreAssessmentResultService.class),
             mock(SchoolUserRepository.class),
             mock(UserRoleQueryRepository.class),

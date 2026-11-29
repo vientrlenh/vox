@@ -1,6 +1,6 @@
 package com.sep.vox.application.port.input.usecase.assessmentgrading;
 
-import com.sep.vox.application.query.dto.GradingRiskInfo;
+import com.sep.vox.domain.valueobject.GradingRiskInfo;
 import com.sep.vox.domain.model.assessment.AssessmentCandidateResult;
 import java.time.Instant;
 import java.util.ArrayList;
@@ -9,6 +9,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.ThreadLocalRandom;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
@@ -21,13 +22,13 @@ import com.sep.vox.application.exception.ResourceDuplicatedException;
 import com.sep.vox.application.exception.ForbiddenException;
 import com.sep.vox.application.port.input.command.assessmentgrading.AutoAssignGradingCommand;
 import com.sep.vox.application.port.input.service.AssessmentGradingAccessService;
-import com.sep.vox.application.port.input.service.GradingSampleSelector;
-import com.sep.vox.application.port.input.service.RoundRobinLoadBalancer;
 import com.sep.vox.application.port.input.usecase.IUseCase;
 import com.sep.vox.application.query.repository.AssessmentGradingQueryRepository;
 import com.sep.vox.domain.model.assessment.AssessmentGradingAssignment;
 import com.sep.vox.domain.model.assessment.GradingRoundPolicy;
 import com.sep.vox.domain.model.assessment.GradingRoundType;
+import com.sep.vox.domain.service.assessment.GradingSampleSelector;
+import com.sep.vox.domain.service.assessment.RoundRobinLoadBalancer;
 import com.sep.vox.domain.model.assessment.GradingSampleSelectionMode;
 import com.sep.vox.domain.repository.AssessmentCandidateResultRepository;
 import com.sep.vox.domain.repository.AssessmentGradingAssignmentRepository;
@@ -50,8 +51,6 @@ public class AutoAssignGradingUseCase implements IUseCase<AutoAssignGradingComma
     private final AssessmentCandidateResultRepository assessmentCandidateResultRepository;
     private final AssessmentGradingQueryRepository assessmentGradingQueryRepository;
     private final AssessmentGradingAccessService assessmentGradingAccessService;
-    private final GradingSampleSelector gradingSampleSelector;
-    private final RoundRobinLoadBalancer roundRobinLoadBalancer;
     private final GradingAssignmentNotificationService gradingAssignmentNotificationService;
 
     @Override
@@ -127,14 +126,15 @@ public class AutoAssignGradingUseCase implements IUseCase<AutoAssignGradingComma
         List<GradingRiskInfo> riskInfos = selectionMode == GradingSampleSelectionMode.RISK_BASED
             ? assessmentGradingQueryRepository.findRiskInfos(candidates)
             : List.<GradingRiskInfo>of();
-        return gradingSampleSelector.select(
-            selectionMode, candidates, command.percent(), command.candidateResultIds(), riskInfos);
+        return GradingSampleSelector.select(
+            selectionMode, candidates, command.percent(), command.candidateResultIds(), riskInfos,
+            ThreadLocalRandom.current());
     }
 
     private List<AssessmentGradingAssignment> buildAssignments(List<UUID> selected, List<UUID> teacherIds,
             GradingRoundType roundType, Instant now, UUID currentUserId, Instant deadlineAt) {
         Map<UUID, Long> loads = assessmentGradingQueryRepository.assignedLoadByTeacherIds(teacherIds);
-        List<UUID> picked = roundRobinLoadBalancer.distribute(selected, teacherIds, loads);
+        List<UUID> picked = RoundRobinLoadBalancer.distribute(selected, teacherIds, loads);
         Map<UUID, AssessmentCandidateResult> scoreByResultId = scoreBeforeByResultId(selected);
 
         List<AssessmentGradingAssignment> assignments = new ArrayList<AssessmentGradingAssignment>();

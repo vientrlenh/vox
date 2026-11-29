@@ -25,7 +25,7 @@ import com.sep.vox.application.query.dto.GradingAssignmentRowInfo;
 import com.sep.vox.application.query.dto.GradingCriterionMetaInfo;
 import com.sep.vox.application.query.dto.GradingCriterionScoreInfo;
 import com.sep.vox.application.query.dto.GradingAssessmentOptionInfo;
-import com.sep.vox.application.query.dto.GradingRiskInfo;
+import com.sep.vox.domain.valueobject.GradingRiskInfo;
 import com.sep.vox.application.query.dto.GradingStatsInfo;
 import com.sep.vox.application.query.dto.GradingTaskDetailInfo;
 import com.sep.vox.application.query.dto.GradingTaskInfo;

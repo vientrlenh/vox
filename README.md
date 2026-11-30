@@ -3,7 +3,7 @@
 Vox is the backend for evaluating oral assessments of high school students. It runs centralized assessments and class tests,
 practice sessions, AI-assisted grading, appeals, and the school subscription, quota and billing system behind them.
 
-It is a Spring Boot 4.1 / Java 25 service that exposes REST, GraphQL and gRPC APIs, stores data in PostgreSQL,
+It is a Spring Boot 4.2 / Java 25 service that exposes REST, GraphQL and gRPC APIs, stores data in PostgreSQL,
 and exchanges events with the AI grading and streaming services over Kafka and gRPC.
 
 ## What it does
@@ -20,7 +20,7 @@ and exchanges events with the AI grading and streaming services over Kafka and g
 
 | Area | Technology |
 |---|---|
-| Runtime | Java 25, Spring Boot 4.1, Gradle (wrapper) |
+| Runtime | Java 25, Spring Boot 4.2, Gradle (wrapper) |
 | APIs | REST (springdoc OpenAPI), GraphQL (Spring for GraphQL), gRPC |
 | Data | PostgreSQL 18, Flyway migrations, Spring Data JPA |
 | Messaging | Kafka with a transactional outbox |

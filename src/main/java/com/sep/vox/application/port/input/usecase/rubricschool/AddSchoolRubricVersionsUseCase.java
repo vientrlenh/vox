@@ -26,6 +26,8 @@ import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
+import com.sep.vox.domain.message.RubricSchoolMessages;
+import com.sep.vox.domain.message.LocalizedIllegalArgumentException;
 
 @Service
 @RequiredArgsConstructor
@@ -61,17 +63,17 @@ public class AddSchoolRubricVersionsUseCase implements IUseCase<AddSchoolRubricV
 
     private void requireActiveSchoolMember(UUID schoolId) {
         UUID currentUserId = userContextPort.getCurrentAuthenticatedUserId();
-        User currentUser = userRepository.findById(currentUserId).orElseThrow(() -> new UnauthorizedException("The account does not exist."));
-        if (currentUser.getStatus() != UserStatus.ACTIVE) throw new UnauthorizedException("The account is locked.");
+        User currentUser = userRepository.findById(currentUserId).orElseThrow(() -> new UnauthorizedException(RubricSchoolMessages.ACCOUNT_DOES_NOT_EXIST));
+        if (currentUser.getStatus() != UserStatus.ACTIVE) throw new UnauthorizedException(RubricSchoolMessages.ACCOUNT_LOCKED);
 
-        SchoolUser schoolUser = schoolUserRepository.findByUserId(currentUserId).orElseThrow(() -> new ForbiddenException("Does not belong to any school."));
-        if (!schoolUser.getSchoolId().equals(schoolId)) throw new ForbiddenException("SECURITY: you are not allowed to operate on this school.");
+        SchoolUser schoolUser = schoolUserRepository.findByUserId(currentUserId).orElseThrow(() -> new ForbiddenException(RubricSchoolMessages.DOES_NOT_BELONG_ANY_SCHOOL));
+        if (!schoolUser.getSchoolId().equals(schoolId)) throw new ForbiddenException(RubricSchoolMessages.SECURITY_YOU_NOT_ALLOWED_OPERATE_ON);
     }
 
     private Rubric loadSchoolOwnedRubric(AddSchoolRubricVersionsCommand command) {
-        Rubric rubric = rubricRepository.findById(command.rubricId()).orElseThrow(() -> new ResourceNotFoundException("Parent Rubric not found."));
+        Rubric rubric = rubricRepository.findById(command.rubricId()).orElseThrow(() -> new ResourceNotFoundException(RubricSchoolMessages.PARENT_RUBRIC_NOT_FOUND));
         if (rubric.getOwnerType() != RubricOwnerType.SCHOOL || rubric.getSchoolId() == null || !rubric.getSchoolId().equals(command.schoolId())) {
-            throw new ForbiddenException("Security: this Rubric is not owned by your school.");
+            throw new ForbiddenException(RubricSchoolMessages.SECURITY_RUBRIC_NOT_OWNED_BY_YOUR);
         }
         return rubric;
     }
@@ -79,13 +81,13 @@ public class AddSchoolRubricVersionsUseCase implements IUseCase<AddSchoolRubricV
     private void requireNewVersionWithValidScale(AddSchoolRubricVersionsCommand.RubricVersionItemCommand vCmd,
                                                  Set<Integer> existingVersions, Set<Integer> incomingVersions) {
         if (!incomingVersions.add(vCmd.version())) {
-            throw new IllegalArgumentException("System error: you are sending several records with the same Version number (" + vCmd.version() + ").");
+            throw new LocalizedIllegalArgumentException(RubricSchoolMessages.SYSTEM_ERROR_YOU_SENDING_SEVERAL_RECORDS, String.valueOf(vCmd.version()));
         }
         if (existingVersions.contains(vCmd.version())) {
-            throw new IllegalArgumentException("System error: Version " + vCmd.version() + " already exists in this Rubric.");
+            throw new LocalizedIllegalArgumentException(RubricSchoolMessages.SYSTEM_ERROR_VERSION_ALREADY_EXISTS_RUBRIC, String.valueOf(vCmd.version()));
         }
         if (vCmd.scoringScaleMin().compareTo(vCmd.scoringScaleMax()) > 0) {
-            throw new IllegalArgumentException("Version " + vCmd.version() + ": the floor score must not be greater than the ceiling score.");
+            throw new LocalizedIllegalArgumentException(RubricSchoolMessages.VERSION_FLOOR_SCORE_MUST_NOT_GREATER, String.valueOf(vCmd.version()));
         }
     }
 
@@ -96,7 +98,7 @@ public class AddSchoolRubricVersionsUseCase implements IUseCase<AddSchoolRubricV
 
         Instant validFrom = vCmd.effectiveFrom() != null ? vCmd.effectiveFrom() : now;
         if (vCmd.effectiveTo() != null && vCmd.effectiveTo().isBefore(validFrom)) {
-            throw new IllegalArgumentException("Version " + vCmd.version() + ": the end date must not be before the start date.");
+            throw new LocalizedIllegalArgumentException(RubricSchoolMessages.VERSION_END_DATE_MUST_NOT_BEFORE, String.valueOf(vCmd.version()));
         }
 
         String safeCode = rubric.getCode() + "_V" + vCmd.version();

@@ -26,6 +26,8 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
 import java.util.UUID;
+import com.sep.vox.domain.message.RubricSchoolMessages;
+import com.sep.vox.domain.message.LocalizedIllegalArgumentException;
 
 @Service
 @RequiredArgsConstructor
@@ -44,9 +46,9 @@ public class ArchiveSchoolRubricVersionUseCase implements IUseCase<ArchiveSchool
     public UUID execute(ArchiveSchoolRubricVersionCommand command) {
         UUID currentUserId = userContextPort.getCurrentAuthenticatedUserId();
         User currentUser = userRepository.findById(currentUserId)
-                .orElseThrow(() -> new UnauthorizedException("Account not found."));
+                .orElseThrow(() -> new UnauthorizedException(RubricSchoolMessages.ACCOUNT_NOT_FOUND));
         if (currentUser.getStatus() != UserStatus.ACTIVE) {
-            throw new UnauthorizedException("The account has been locked.");
+            throw new UnauthorizedException(RubricSchoolMessages.ACCOUNT_HAS_BEEN_LOCKED);
         }
 
         RubricVersion version = loadVersionOwnedBySchool(command, currentUserId);
@@ -64,42 +66,40 @@ public class ArchiveSchoolRubricVersionUseCase implements IUseCase<ArchiveSchool
 
     private RubricVersion loadVersionOwnedBySchool(ArchiveSchoolRubricVersionCommand command, UUID currentUserId) {
         RubricVersion version = rubricVersionRepository.findById(command.versionId())
-                .orElseThrow(() -> new ResourceNotFoundException("This Rubric version was not found."));
+                .orElseThrow(() -> new ResourceNotFoundException(RubricSchoolMessages.RUBRIC_VERSION_NOT_FOUND));
 
         Rubric rubric = rubricRepository.findById(version.getRubricId())
-                .orElseThrow(() -> new ResourceNotFoundException("Parent Rubric not found."));
+                .orElseThrow(() -> new ResourceNotFoundException(RubricSchoolMessages.PARENT_RUBRIC_NOT_FOUND));
 
         SchoolUser schoolUser = schoolUserRepository.findByUserId(currentUserId)
-                .orElseThrow(() -> new ForbiddenException("Your account is not linked to any school."));
+                .orElseThrow(() -> new ForbiddenException(RubricSchoolMessages.YOUR_ACCOUNT_NOT_LINKED_ANY_SCHOOL));
 
         if (rubric.getOwnerType() != RubricOwnerType.SCHOOL ||
                 !rubric.getSchoolId().equals(command.schoolId()) ||
                 !schoolUser.getSchoolId().equals(rubric.getSchoolId())) {
-            throw new ForbiddenException("SECURITY: you are not allowed to interfere with a version of another school.");
+            throw new ForbiddenException(RubricSchoolMessages.SECURITY_YOU_NOT_ALLOWED_INTERFERE_WITH);
         }
         return version;
     }
 
     private void requireActiveSchool(UUID schoolId) {
         School school = schoolRepository.findById(schoolId)
-                .orElseThrow(() -> new ResourceNotFoundException("School not found."));
+                .orElseThrow(() -> new ResourceNotFoundException(RubricSchoolMessages.SCHOOL_NOT_FOUND));
         if (!school.isActive()) {
-            throw new ForbiddenException("Action denied: this school is disabled in the system.");
+            throw new ForbiddenException(RubricSchoolMessages.ACTION_DENIED_SCHOOL_DISABLED_SYSTEM);
         }
     }
 
     private void requireArchivable(RubricVersion version) {
         if (version.getStatus() != RubricStatus.PUBLISHED) {
-            throw new IllegalArgumentException("Only a version in PUBLISHED status can be archived (ARCHIVE).");
+            throw new LocalizedIllegalArgumentException(RubricSchoolMessages.ONLY_VERSION_PUBLISHED_STATUS_CAN_ARCHIVED);
         }
 
         // Block archiving while an Assessment Policy in DRAFT/PUBLISHED still uses this version: archiving
         // unconditionally would leave an effective Policy pointing at an ARCHIVED version. Mirrors
         // existsOtherActiveByRubricVersionId on the policy-archive side (ArchiveSchoolAssessmentPolicyUseCase).
         if (assessmentPolicyRepository.existsActiveByRubricVersionId(version.getId())) {
-            throw new IllegalArgumentException(
-                    "Cannot archive this version because a DRAFT/PUBLISHED Assessment Policy still uses it. "
-                            + "Archive those Assessment Policies first.");
+            throw new LocalizedIllegalArgumentException(RubricSchoolMessages.CANNOT_ARCHIVE_VERSION_BECAUSE_DRAFT_PUBLISHED);
         }
     }
 }

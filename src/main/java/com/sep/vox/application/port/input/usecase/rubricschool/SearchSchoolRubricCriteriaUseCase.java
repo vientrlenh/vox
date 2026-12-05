@@ -23,6 +23,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.UUID;
+import com.sep.vox.domain.message.RubricSchoolMessages;
 
 @Service
 @RequiredArgsConstructor
@@ -56,31 +57,31 @@ public class SearchSchoolRubricCriteriaUseCase implements IUseCase<SearchSchoolR
     private void requireActiveSchoolMember(UUID schoolId) {
         UUID currentUserId = userContextPort.getCurrentAuthenticatedUserId();
         User currentUser = userRepository.findById(currentUserId)
-                .orElseThrow(() -> new UnauthorizedException("Account not found."));
+                .orElseThrow(() -> new UnauthorizedException(RubricSchoolMessages.ACCOUNT_NOT_FOUND));
         if (currentUser.getStatus() != UserStatus.ACTIVE) {
-            throw new UnauthorizedException("The account has been locked.");
+            throw new UnauthorizedException(RubricSchoolMessages.ACCOUNT_HAS_BEEN_LOCKED);
         }
 
         SchoolUser schoolUser = schoolUserRepository.findByUserId(currentUserId)
-                .orElseThrow(() -> new ForbiddenException("The account is not linked to any school."));
+                .orElseThrow(() -> new ForbiddenException(RubricSchoolMessages.ACCOUNT_NOT_LINKED_ANY_SCHOOL));
         if (!schoolUser.getSchoolId().equals(schoolId)) {
-            throw new ForbiddenException("SECURITY: you are not allowed to interfere with the data of another school.");
+            throw new ForbiddenException(RubricSchoolMessages.SECURITY_YOU_NOT_ALLOWED_INTERFERE_WITH_2);
         }
 
         School school = schoolRepository.findById(schoolId)
-                .orElseThrow(() -> new ResourceNotFoundException("School not found."));
+                .orElseThrow(() -> new ResourceNotFoundException(RubricSchoolMessages.SCHOOL_NOT_FOUND));
         if (!school.isActive()) {
-            throw new ForbiddenException("Action denied: this school is disabled.");
+            throw new ForbiddenException(RubricSchoolMessages.ACTION_DENIED_SCHOOL_DISABLED);
         }
     }
 
     private void requireSchoolOwnedVersion(SearchSchoolRubricCriteriaQuery query) {
         RubricVersion version = rubricVersionRepository.findById(query.versionId())
-                .orElseThrow(() -> new ResourceNotFoundException("Rubric version not found."));
+                .orElseThrow(() -> new ResourceNotFoundException(RubricSchoolMessages.RUBRIC_VERSION_NOT_FOUND_2));
         Rubric rubric = rubricRepository.findById(version.getRubricId())
-                .orElseThrow(() -> new ResourceNotFoundException("Parent Rubric not found."));
+                .orElseThrow(() -> new ResourceNotFoundException(RubricSchoolMessages.PARENT_RUBRIC_NOT_FOUND));
         if (rubric.getOwnerType() != RubricOwnerType.SCHOOL || rubric.getSchoolId() == null || !rubric.getSchoolId().equals(query.schoolId())) {
-            throw new ForbiddenException("SECURITY: this Rubric is not owned by your school.");
+            throw new ForbiddenException(RubricSchoolMessages.SECURITY_RUBRIC_NOT_OWNED_BY_YOUR_2);
         }
     }
 }

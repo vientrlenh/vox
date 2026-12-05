@@ -34,6 +34,8 @@ import com.sep.vox.domain.repository.RubricRepository;
 import com.sep.vox.domain.repository.RubricVersionRepository;
 import com.sep.vox.domain.repository.SchoolUserRepository;
 import com.sep.vox.domain.repository.UserRepository;
+import com.sep.vox.domain.message.RubricSchoolMessages;
+import com.sep.vox.domain.message.LocalizedIllegalArgumentException;
 
 /**
  * A school copies a published system template into a rubric of its own, together with the template scoring
@@ -80,9 +82,9 @@ public class CloneSystemRubricToSchoolUseCase implements IUseCase<CloneSystemRub
         requireActiveMemberOfSchool(currentUserId, command.schoolId());
 
         RubricVersion sourceVersion = rubricVersionRepository.findById(command.sourceRubricVersionId())
-            .orElseThrow(() -> new ResourceNotFoundException("Template Rubric version not found."));
+            .orElseThrow(() -> new ResourceNotFoundException(RubricSchoolMessages.TEMPLATE_RUBRIC_VERSION_NOT_FOUND));
         Rubric sourceRubric = rubricRepository.findById(sourceVersion.getRubricId())
-            .orElseThrow(() -> new ResourceNotFoundException("Parent Rubric of the template not found."));
+            .orElseThrow(() -> new ResourceNotFoundException(RubricSchoolMessages.PARENT_RUBRIC_TEMPLATE_NOT_FOUND));
         requireClonableTemplate(sourceRubric, sourceVersion);
 
         // Same normalisation as CreateSchoolRubricUseCase: both paths write to one unique constraint, so
@@ -122,40 +124,40 @@ public class CloneSystemRubricToSchoolUseCase implements IUseCase<CloneSystemRub
 
     private void requireActiveMemberOfSchool(UUID currentUserId, UUID schoolId) {
         User currentUser = userRepository.findById(currentUserId)
-            .orElseThrow(() -> new UnauthorizedException("Account error."));
+            .orElseThrow(() -> new UnauthorizedException(RubricSchoolMessages.ACCOUNT_ERROR));
         if (currentUser.getStatus() != UserStatus.ACTIVE) {
-            throw new UnauthorizedException("The account is locked.");
+            throw new UnauthorizedException(RubricSchoolMessages.ACCOUNT_LOCKED);
         }
 
         SchoolUser schoolUser = schoolUserRepository.findByUserId(currentUserId)
-            .orElseThrow(() -> new ForbiddenException("Your account is not linked to any school."));
+            .orElseThrow(() -> new ForbiddenException(RubricSchoolMessages.YOUR_ACCOUNT_NOT_LINKED_ANY_SCHOOL));
         if (!schoolUser.getSchoolId().equals(schoolId)) {
-            throw new ForbiddenException("SECURITY: you are not allowed to copy into another school.");
+            throw new ForbiddenException(RubricSchoolMessages.SECURITY_YOU_NOT_ALLOWED_COPY_INTO);
         }
     }
 
     private void requireClonableTemplate(Rubric sourceRubric, RubricVersion sourceVersion) {
         if (sourceRubric.getOwnerType() != RubricOwnerType.SYSTEM) {
-            throw new ForbiddenException("You can only copy from a system template Rubric.");
+            throw new ForbiddenException(RubricSchoolMessages.YOU_CAN_ONLY_COPY_FROM_SYSTEM);
         }
         // Only published versions are accepted: a system draft is unfinished, unreviewed work and must not
         // leak outside the system admin's scope.
         if (sourceVersion.getStatus() != RubricStatus.PUBLISHED) {
-            throw new IllegalArgumentException("You can only copy from a template version that has been published (PUBLISHED).");
+            throw new LocalizedIllegalArgumentException(RubricSchoolMessages.YOU_CAN_ONLY_COPY_FROM_TEMPLATE);
         }
         // Cloning an empty template would create a version the school can never publish (the "must have
         // criteria" gate blocks it), and they would only find out at the last step.
         if (rubricCriterionRepository.findByRubricVersionId(sourceVersion.getId()).isEmpty()) {
-            throw new IllegalArgumentException("This template has no criterion yet, so it cannot be copied.");
+            throw new LocalizedIllegalArgumentException(RubricSchoolMessages.TEMPLATE_HAS_NO_CRITERION_YET_SO);
         }
     }
 
     private void requireCodeAndName(String safeCode, String safeName) {
         if (safeCode == null || safeCode.isBlank()) {
-            throw new IllegalArgumentException("The Rubric code must not be empty.");
+            throw new LocalizedIllegalArgumentException(RubricSchoolMessages.RUBRIC_CODE_MUST_NOT_EMPTY);
         }
         if (safeName == null || safeName.isBlank()) {
-            throw new IllegalArgumentException("The Rubric name must not be empty.");
+            throw new LocalizedIllegalArgumentException(RubricSchoolMessages.RUBRIC_NAME_MUST_NOT_EMPTY);
         }
     }
 
@@ -168,9 +170,7 @@ public class CloneSystemRubricToSchoolUseCase implements IUseCase<CloneSystemRub
             sourceRubric.getFrameworkId(),
             safeCode);
         if (isCodeTaken) {
-            throw new ResourceDuplicatedException("Your school already has a Rubric with code '" + safeCode
-                + "' for this language and framework. Use another code (for example named after the grade level:"
-                + " ENG-K10, ENG-K11).");
+            throw new ResourceDuplicatedException(RubricSchoolMessages.YOUR_SCHOOL_ALREADY_HAS_RUBRIC_WITH, safeCode);
         }
     }
 
@@ -234,7 +234,7 @@ public class CloneSystemRubricToSchoolUseCase implements IUseCase<CloneSystemRub
             List<AssessmentPolicy> templates, CloneSystemRubricToSchoolCommand.PolicyToClone choice) {
 
         if (choice.sourcePolicyId() == null) {
-            throw new IllegalArgumentException("The id of the template policy to copy is missing.");
+            throw new LocalizedIllegalArgumentException(RubricSchoolMessages.ID_TEMPLATE_POLICY_COPY_MISSING);
         }
 
         // Looking only in the list of the exact version being cloned already rejects the id of a template
@@ -242,10 +242,9 @@ public class CloneSystemRubricToSchoolUseCase implements IUseCase<CloneSystemRub
         AssessmentPolicy template = templates.stream()
                 .filter(candidate -> candidate.getId().equals(choice.sourcePolicyId()))
                 .findFirst()
-                .orElseThrow(() -> new ResourceNotFoundException(
-                        "No published template policy was found for this Rubric version."));
+                .orElseThrow(() -> new ResourceNotFoundException(RubricSchoolMessages.NO_PUBLISHED_TEMPLATE_POLICY_FOUND_RUBRIC));
         if (template.getStatus() != AssessmentPolicyStatus.PUBLISHED) {
-            throw new IllegalArgumentException("You can only copy from a template policy that has been published (PUBLISHED).");
+            throw new LocalizedIllegalArgumentException(RubricSchoolMessages.YOU_CAN_ONLY_COPY_FROM_TEMPLATE_2);
         }
         return template;
     }
@@ -261,9 +260,7 @@ public class CloneSystemRubricToSchoolUseCase implements IUseCase<CloneSystemRub
 
         if (template.getGradeLevelId() != null) {
             if (choice.gradeLevelId() != null || choice.schoolGradeId() != null || choice.schoolClassId() != null) {
-                throw new IllegalArgumentException(
-                        "This template policy is already tied to a specific grade level, so the copy keeps that grade level;"
-                                + " it does not accept another scope.");
+                throw new LocalizedIllegalArgumentException(RubricSchoolMessages.TEMPLATE_POLICY_ALREADY_TIED_SPECIFIC_GRADE);
             }
             return new TargetScope(template.getGradeLevelId(), null, null);
         }

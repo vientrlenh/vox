@@ -16,6 +16,7 @@ public record UserDto(
     String address, 
     String avatarUrl, 
     Instant createdAt, 
-    Instant updatedAt 
+    Instant updatedAt,
+    String preferredLanguage
 ) {
 }

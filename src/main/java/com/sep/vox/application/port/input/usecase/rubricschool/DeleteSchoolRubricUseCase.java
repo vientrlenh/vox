@@ -22,6 +22,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.UUID;
+import com.sep.vox.domain.message.RubricSchoolMessages;
+import com.sep.vox.domain.message.LocalizedIllegalArgumentException;
 
 @Service
 @RequiredArgsConstructor
@@ -39,13 +41,13 @@ public class DeleteSchoolRubricUseCase implements IUseCase<DeleteSchoolRubricCom
     public Void execute(DeleteSchoolRubricCommand command) {
         UUID currentUserId = userContextPort.getCurrentAuthenticatedUserId();
         User currentUser = userRepository.findById(currentUserId)
-                .orElseThrow(() -> new UnauthorizedException("Account not found."));
+                .orElseThrow(() -> new UnauthorizedException(RubricSchoolMessages.ACCOUNT_NOT_FOUND));
         if (currentUser.getStatus() != UserStatus.ACTIVE) {
-            throw new UnauthorizedException("The account has been locked.");
+            throw new UnauthorizedException(RubricSchoolMessages.ACCOUNT_HAS_BEEN_LOCKED);
         }
 
         Rubric rubric = rubricRepository.findById(command.rubricId())
-                .orElseThrow(() -> new ResourceNotFoundException("This Rubric was not found."));
+                .orElseThrow(() -> new ResourceNotFoundException(RubricSchoolMessages.RUBRIC_NOT_FOUND_2));
         requireOwnedBySchoolOfUser(rubric, command, currentUserId);
         requireActiveSchool(command.schoolId());
 
@@ -53,9 +55,7 @@ public class DeleteSchoolRubricUseCase implements IUseCase<DeleteSchoolRubricCom
         // always children of a RubricVersion (never attached directly to the Rubric), so having no version
         // already implies no criterion/result band, and the two tables need no extra query.
         if (!rubricVersionRepository.findByRubricId(rubric.getId()).isEmpty()) {
-            throw new IllegalArgumentException(
-                "Cannot delete this Rubric because it still contains versions. "
-                    + "Delete all DRAFT versions or archive the PUBLISHED versions first.");
+            throw new LocalizedIllegalArgumentException(RubricSchoolMessages.CANNOT_DELETE_RUBRIC_BECAUSE_STILL_CONTAINS);
         }
 
         rubricRepository.deleteById(rubric.getId());
@@ -65,19 +65,19 @@ public class DeleteSchoolRubricUseCase implements IUseCase<DeleteSchoolRubricCom
     // Security gate through SchoolUser, same pattern as UpdateSchoolRubricUseCase.
     private void requireOwnedBySchoolOfUser(Rubric rubric, DeleteSchoolRubricCommand command, UUID currentUserId) {
         SchoolUser schoolUser = schoolUserRepository.findByUserId(currentUserId)
-                .orElseThrow(() -> new ForbiddenException("Your account is not linked to any school."));
+                .orElseThrow(() -> new ForbiddenException(RubricSchoolMessages.YOUR_ACCOUNT_NOT_LINKED_ANY_SCHOOL));
         if (rubric.getOwnerType() != RubricOwnerType.SCHOOL ||
                 !rubric.getSchoolId().equals(command.schoolId()) ||
                 !schoolUser.getSchoolId().equals(rubric.getSchoolId())) {
-            throw new ForbiddenException("SECURITY: you are not allowed to delete a Rubric of another school.");
+            throw new ForbiddenException(RubricSchoolMessages.SECURITY_YOU_NOT_ALLOWED_DELETE_RUBRIC);
         }
     }
 
     private void requireActiveSchool(UUID schoolId) {
         School school = schoolRepository.findById(schoolId)
-                .orElseThrow(() -> new ResourceNotFoundException("School not found."));
+                .orElseThrow(() -> new ResourceNotFoundException(RubricSchoolMessages.SCHOOL_NOT_FOUND));
         if (!school.isActive()) {
-            throw new ForbiddenException("Action denied: this school is disabled in the system.");
+            throw new ForbiddenException(RubricSchoolMessages.ACTION_DENIED_SCHOOL_DISABLED_SYSTEM);
         }
     }
 }

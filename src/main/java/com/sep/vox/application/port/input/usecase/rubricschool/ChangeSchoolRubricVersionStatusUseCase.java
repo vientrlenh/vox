@@ -18,6 +18,8 @@ import org.springframework.transaction.annotation.Transactional;
 
 import com.sep.vox.domain.service.rubric.RubricScoringConsistencyValidator;
 import java.util.UUID;
+import com.sep.vox.domain.message.RubricSchoolMessages;
+import com.sep.vox.domain.message.LocalizedIllegalArgumentException;
 
 @Service
 @RequiredArgsConstructor
@@ -36,8 +38,8 @@ public class ChangeSchoolRubricVersionStatusUseCase implements IUseCase<ChangeSc
     @Transactional
     public UUID execute(ChangeSchoolRubricVersionStatusCommand command) {
         UUID currentUserId = userContextPort.getCurrentAuthenticatedUserId();
-        User currentUser = userRepository.findById(currentUserId).orElseThrow(() -> new UnauthorizedException("Account error."));
-        if (currentUser.getStatus() != UserStatus.ACTIVE) throw new UnauthorizedException("The account is locked.");
+        User currentUser = userRepository.findById(currentUserId).orElseThrow(() -> new UnauthorizedException(RubricSchoolMessages.ACCOUNT_ERROR));
+        if (currentUser.getStatus() != UserStatus.ACTIVE) throw new UnauthorizedException(RubricSchoolMessages.ACCOUNT_LOCKED);
 
         RubricVersion version = loadVersionToChange(command);
         Rubric rubric = loadRubricOwnedBySchool(version, command, currentUserId);
@@ -51,46 +53,46 @@ public class ChangeSchoolRubricVersionStatusUseCase implements IUseCase<ChangeSc
 
     private RubricVersion loadVersionToChange(ChangeSchoolRubricVersionStatusCommand command) {
         RubricVersion version = rubricVersionRepository.findById(command.versionId())
-                .orElseThrow(() -> new ResourceNotFoundException("Rubric version not found."));
+                .orElseThrow(() -> new ResourceNotFoundException(RubricSchoolMessages.RUBRIC_VERSION_NOT_FOUND_2));
 
         if (version.getStatus() == command.status()) {
-            throw new IllegalArgumentException("The version is already in status " + command.status() + ".");
+            throw new LocalizedIllegalArgumentException(RubricSchoolMessages.VERSION_ALREADY_STATUS, String.valueOf(command.status()));
         }
         return version;
     }
 
     private Rubric loadRubricOwnedBySchool(RubricVersion version, ChangeSchoolRubricVersionStatusCommand command, UUID currentUserId) {
         Rubric rubric = rubricRepository.findById(version.getRubricId())
-                .orElseThrow(() -> new ResourceNotFoundException("Parent Rubric not found."));
+                .orElseThrow(() -> new ResourceNotFoundException(RubricSchoolMessages.PARENT_RUBRIC_NOT_FOUND));
 
         SchoolUser schoolUser = schoolUserRepository.findByUserId(currentUserId)
-                .orElseThrow(() -> new ForbiddenException("Your account is not linked to any school."));
+                .orElseThrow(() -> new ForbiddenException(RubricSchoolMessages.YOUR_ACCOUNT_NOT_LINKED_ANY_SCHOOL));
 
         if (rubric.getOwnerType() != RubricOwnerType.SCHOOL ||
                 !rubric.getSchoolId().equals(command.schoolId()) ||
                 !schoolUser.getSchoolId().equals(rubric.getSchoolId())) {
-            throw new ForbiddenException("Action denied: cannot change the status of a Rubric of another school.");
+            throw new ForbiddenException(RubricSchoolMessages.ACTION_DENIED_CANNOT_CHANGE_STATUS_RUBRIC);
         }
         return rubric;
     }
 
     private void requireDraftWithCriteria(RubricVersion version) {
         if (version.getStatus() != RubricStatus.DRAFT) {
-            throw new IllegalArgumentException("Only a version in DRAFT status can be published (PUBLISH).");
+            throw new LocalizedIllegalArgumentException(RubricSchoolMessages.ONLY_VERSION_DRAFT_STATUS_CAN_PUBLISHED);
         }
 
         // A version without criteria or a scoring scale cannot grade anything: once published it would be
         // useless and could no longer be edited (only archived).
         if (rubricCriterionRepository.findByRubricVersionId(version.getId()).isEmpty()) {
-            throw new IllegalArgumentException("Cannot publish this version because it has no criterion yet.");
+            throw new LocalizedIllegalArgumentException(RubricSchoolMessages.CANNOT_PUBLISH_VERSION_BECAUSE_HAS_NO);
         }
     }
 
     private void requireActiveFramework(Rubric rubric) {
         Framework framework = frameworkRepository.findById(rubric.getFrameworkId())
-                .orElseThrow(() -> new ResourceNotFoundException("The linked Framework was not found."));
+                .orElseThrow(() -> new ResourceNotFoundException(RubricSchoolMessages.LINKED_FRAMEWORK_NOT_FOUND));
         if (!framework.isActive()) {
-            throw new IllegalArgumentException("Cannot publish this Rubric because its parent Framework is disabled.");
+            throw new LocalizedIllegalArgumentException(RubricSchoolMessages.CANNOT_PUBLISH_RUBRIC_BECAUSE_ITS_PARENT);
         }
     }
 
@@ -98,9 +100,9 @@ public class ChangeSchoolRubricVersionStatusUseCase implements IUseCase<ChangeSc
         if (targetStatus == RubricStatus.PUBLISHED) {
             requirePublishable(version, rubric);
         } else if (targetStatus == RubricStatus.ARCHIVED) {
-            throw new IllegalArgumentException("Action denied: use the separate Archive function to move a version to ARCHIVED.");
+            throw new LocalizedIllegalArgumentException(RubricSchoolMessages.ACTION_DENIED_USE_SEPARATE_ARCHIVE_FUNCTION);
         } else if (targetStatus == RubricStatus.DRAFT) {
-            throw new IllegalArgumentException("Action denied: a published/archived version cannot go back to DRAFT status. Please create a new version.");
+            throw new LocalizedIllegalArgumentException(RubricSchoolMessages.ACTION_DENIED_PUBLISHED_ARCHIVED_VERSION_CANNOT);
         }
     }
 
@@ -109,7 +111,7 @@ public class ChangeSchoolRubricVersionStatusUseCase implements IUseCase<ChangeSc
         requireActiveFramework(rubric);
 
         if (!assessmentPolicyRepository.existsPublishedByRubricVersionId(version.getId())) {
-            throw new IllegalArgumentException("Cannot publish this Rubric because no linked Assessment Policy is in PUBLISHED status.");
+            throw new LocalizedIllegalArgumentException(RubricSchoolMessages.CANNOT_PUBLISH_RUBRIC_BECAUSE_NO_LINKED);
         }
 
         RubricScoringConsistencyValidator.assertPublishable(

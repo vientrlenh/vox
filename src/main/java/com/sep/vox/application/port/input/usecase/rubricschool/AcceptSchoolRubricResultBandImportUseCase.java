@@ -27,6 +27,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.UUID;
+import com.sep.vox.domain.message.RubricSchoolMessages;
+import com.sep.vox.domain.message.LocalizedIllegalArgumentException;
 
 @Service
 @RequiredArgsConstructor
@@ -44,7 +46,7 @@ public class AcceptSchoolRubricResultBandImportUseCase implements IUseCase<Accep
     @Transactional
     public AcceptRubricResultBandImportResponse execute(AcceptRubricResultBandImportCommand command) {
         if (command.schoolId() == null) {
-            throw new IllegalArgumentException("Invalid request: the school id is missing.");
+            throw new LocalizedIllegalArgumentException(RubricSchoolMessages.INVALID_REQUEST_SCHOOL_ID_MISSING);
         }
 
         requireActiveSchoolMember(command.schoolId());
@@ -65,33 +67,33 @@ public class AcceptSchoolRubricResultBandImportUseCase implements IUseCase<Accep
 
     private void requireActiveSchoolMember(UUID schoolId) {
         UUID currentUserId = userContextPort.getCurrentAuthenticatedUserId();
-        User currentUser = userRepository.findById(currentUserId).orElseThrow(() -> new UnauthorizedException("The account does not exist."));
-        if (currentUser.getStatus() != UserStatus.ACTIVE) throw new UnauthorizedException("The account is locked.");
+        User currentUser = userRepository.findById(currentUserId).orElseThrow(() -> new UnauthorizedException(RubricSchoolMessages.ACCOUNT_DOES_NOT_EXIST));
+        if (currentUser.getStatus() != UserStatus.ACTIVE) throw new UnauthorizedException(RubricSchoolMessages.ACCOUNT_LOCKED);
 
-        SchoolUser schoolUser = schoolUserRepository.findByUserId(currentUserId).orElseThrow(() -> new ForbiddenException("Does not belong to any school."));
-        if (!schoolUser.getSchoolId().equals(schoolId)) throw new ForbiddenException("SECURITY: the school security id does not match.");
+        SchoolUser schoolUser = schoolUserRepository.findByUserId(currentUserId).orElseThrow(() -> new ForbiddenException(RubricSchoolMessages.DOES_NOT_BELONG_ANY_SCHOOL));
+        if (!schoolUser.getSchoolId().equals(schoolId)) throw new ForbiddenException(RubricSchoolMessages.SECURITY_SCHOOL_SECURITY_ID_DOES_NOT);
     }
 
     private ImportSession loadPreviewedSessionOfSchool(AcceptRubricResultBandImportCommand command) {
-        ImportSession session = importSessionRepository.findById(command.sessionId()).orElseThrow(() -> new ResourceNotFoundException("Import session not found."));
+        ImportSession session = importSessionRepository.findById(command.sessionId()).orElseThrow(() -> new ResourceNotFoundException(RubricSchoolMessages.IMPORT_SESSION_NOT_FOUND));
 
         // Cross-check that the session belongs to the caller's school.
         if (session.getType() != ImportType.RUBRIC_RESULT_BAND || session.getImportedEntityId() == null
                 || session.getSchoolId() == null || !session.getSchoolId().equals(command.schoolId())) {
-            throw new IllegalArgumentException("The session data is invalid or does not belong to your school.");
+            throw new LocalizedIllegalArgumentException(RubricSchoolMessages.SESSION_DATA_INVALID_OR_DOES_NOT);
         }
         if (session.getStatus() != ImportSessionStatus.PREVIEWED) {
-            throw new IllegalArgumentException("The session must be in PREVIEWED status before it can be confirmed.");
+            throw new LocalizedIllegalArgumentException(RubricSchoolMessages.SESSION_MUST_PREVIEWED_STATUS_BEFORE_CAN);
         }
         return session;
     }
 
     private void requireSchoolOwnedRubric(ImportSession session, UUID schoolId) {
-        RubricVersion version = rubricVersionRepository.findById(session.getImportedEntityId()).orElseThrow(() -> new ResourceNotFoundException("The matching Rubric version was not found."));
+        RubricVersion version = rubricVersionRepository.findById(session.getImportedEntityId()).orElseThrow(() -> new ResourceNotFoundException(RubricSchoolMessages.MATCHING_RUBRIC_VERSION_NOT_FOUND));
         Rubric rubric = rubricRepository.findById(version.getRubricId()).orElseThrow();
 
         if (rubric.getOwnerType() != RubricOwnerType.SCHOOL || !rubric.getSchoolId().equals(schoolId)) {
-            throw new ForbiddenException("Security: this Rubric is not owned by your school.");
+            throw new ForbiddenException(RubricSchoolMessages.SECURITY_RUBRIC_NOT_OWNED_BY_YOUR);
         }
     }
 }

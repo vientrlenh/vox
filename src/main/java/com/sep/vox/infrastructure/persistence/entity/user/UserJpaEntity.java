@@ -57,4 +57,7 @@ public class UserJpaEntity extends BaseEntity {
         )
     })
     private String status;
+
+    @Column(name = "preferred_language", length = 5)
+    private String preferredLanguage;
 }

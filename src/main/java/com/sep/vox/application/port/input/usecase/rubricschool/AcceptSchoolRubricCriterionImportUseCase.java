@@ -27,6 +27,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.UUID;
+import com.sep.vox.domain.message.RubricSchoolMessages;
+import com.sep.vox.domain.message.LocalizedIllegalArgumentException;
 
 @Service
 @RequiredArgsConstructor
@@ -44,7 +46,7 @@ public class AcceptSchoolRubricCriterionImportUseCase implements IUseCase<Accept
     @Transactional
     public AcceptRubricCriterionImportResponse execute(AcceptRubricCriterionImportCommand command) {
         if (command.schoolId() == null) {
-            throw new IllegalArgumentException("Invalid request: the school id is missing for the School Admin flow.");
+            throw new LocalizedIllegalArgumentException(RubricSchoolMessages.INVALID_REQUEST_SCHOOL_ID_MISSING_SCHOOL);
         }
 
         requireActiveSchoolMember(command.schoolId());
@@ -77,49 +79,49 @@ public class AcceptSchoolRubricCriterionImportUseCase implements IUseCase<Accept
     private void requireActiveSchoolMember(UUID schoolId) {
         UUID currentUserId = userContextPort.getCurrentAuthenticatedUserId();
         User currentUser = userRepository.findById(currentUserId)
-                .orElseThrow(() -> new UnauthorizedException("The account does not exist."));
+                .orElseThrow(() -> new UnauthorizedException(RubricSchoolMessages.ACCOUNT_DOES_NOT_EXIST));
         if (currentUser.getStatus() != UserStatus.ACTIVE) {
-            throw new UnauthorizedException("The account is locked.");
+            throw new UnauthorizedException(RubricSchoolMessages.ACCOUNT_LOCKED);
         }
 
         SchoolUser schoolUser = schoolUserRepository.findByUserId(currentUserId)
-                .orElseThrow(() -> new ForbiddenException("You do not belong to any school, so you cannot use this function."));
+                .orElseThrow(() -> new ForbiddenException(RubricSchoolMessages.YOU_DO_NOT_BELONG_ANY_SCHOOL));
 
         // Security: the school id in the URL must match the caller's real school.
         if (!schoolUser.getSchoolId().equals(schoolId)) {
-            throw new ForbiddenException("You are not allowed to operate on the data of another school.");
+            throw new ForbiddenException(RubricSchoolMessages.YOU_NOT_ALLOWED_OPERATE_ON_DATA);
         }
     }
 
     private ImportSession loadPreviewedSessionOfSchool(AcceptRubricCriterionImportCommand command) {
         ImportSession session = importSessionRepository.findById(command.sessionId())
-                .orElseThrow(() -> new ResourceNotFoundException("The matching import session was not found."));
+                .orElseThrow(() -> new ResourceNotFoundException(RubricSchoolMessages.MATCHING_IMPORT_SESSION_NOT_FOUND));
 
         if (session.getType() != ImportType.RUBRIC_CRITERION || session.getImportedEntityId() == null) {
-            throw new IllegalArgumentException("This import session is not valid.");
+            throw new LocalizedIllegalArgumentException(RubricSchoolMessages.IMPORT_SESSION_NOT_VALID);
         }
 
         // Confirmation is only allowed after the preview step succeeded.
         if (session.getStatus() != ImportSessionStatus.PREVIEWED) {
-            throw new IllegalArgumentException("The session status does not allow confirming.");
+            throw new LocalizedIllegalArgumentException(RubricSchoolMessages.SESSION_STATUS_DOES_NOT_ALLOW_CONFIRMING);
         }
 
         // Security: a session id of another school must not be accepted through this school's URL.
         if (!session.getSchoolId().equals(command.schoolId())) {
-            throw new ForbiddenException("This session does not belong to your school.");
+            throw new ForbiddenException(RubricSchoolMessages.SESSION_DOES_NOT_BELONG_YOUR_SCHOOL);
         }
         return session;
     }
 
     private void requireSchoolOwnedRubric(ImportSession session, UUID schoolId) {
         RubricVersion version = rubricVersionRepository.findById(session.getImportedEntityId())
-                .orElseThrow(() -> new ResourceNotFoundException("The target Rubric version was not found."));
+                .orElseThrow(() -> new ResourceNotFoundException(RubricSchoolMessages.TARGET_RUBRIC_VERSION_NOT_FOUND));
         Rubric rubric = rubricRepository.findById(version.getRubricId())
-                .orElseThrow(() -> new ResourceNotFoundException("The parent Rubric to add criteria to was not found."));
+                .orElseThrow(() -> new ResourceNotFoundException(RubricSchoolMessages.PARENT_RUBRIC_ADD_CRITERIA_NOT_FOUND));
 
         // Security: a school admin must never change system rubrics or another school's rubrics.
         if (rubric.getOwnerType() != RubricOwnerType.SCHOOL || !rubric.getSchoolId().equals(schoolId)) {
-            throw new ForbiddenException("Security: you may only operate on Rubrics owned by your school.");
+            throw new ForbiddenException(RubricSchoolMessages.SECURITY_YOU_MAY_ONLY_OPERATE_ON);
         }
     }
 }

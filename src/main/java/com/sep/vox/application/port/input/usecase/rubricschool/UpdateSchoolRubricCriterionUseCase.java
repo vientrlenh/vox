@@ -29,6 +29,8 @@ import java.util.HashSet;
 import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
+import com.sep.vox.domain.message.RubricSchoolMessages;
+import com.sep.vox.domain.message.LocalizedIllegalArgumentException;
 
 @Service
 @RequiredArgsConstructor
@@ -50,7 +52,7 @@ public class UpdateSchoolRubricCriterionUseCase implements IUseCase<UpdateSchool
         requireActiveSchoolMember(currentUserId, command.schoolId());
 
         RubricCriterion criterion = rubricCriterionRepository.findById(command.criterionId())
-                .orElseThrow(() -> new ResourceNotFoundException("Criterion not found."));
+                .orElseThrow(() -> new ResourceNotFoundException(RubricSchoolMessages.CRITERION_NOT_FOUND_2));
         RubricVersion version = loadDraftVersionOwnedBySchool(criterion, command.schoolId());
 
         // The code must not change after creation, so it is never updated.
@@ -71,33 +73,33 @@ public class UpdateSchoolRubricCriterionUseCase implements IUseCase<UpdateSchool
 
     private void requireActiveSchoolMember(UUID currentUserId, UUID schoolId) {
         if (!userRepository.existsByIdAndStatus(currentUserId, UserStatus.ACTIVE)) {
-            throw new UnauthorizedException("The account does not exist or is locked.");
+            throw new UnauthorizedException(RubricSchoolMessages.ACCOUNT_DOES_NOT_EXIST_OR_LOCKED);
         }
 
         SchoolUser schoolUser = schoolUserRepository.findByUserId(currentUserId)
-                .orElseThrow(() -> new ForbiddenException("The account is not linked to a school."));
+                .orElseThrow(() -> new ForbiddenException(RubricSchoolMessages.ACCOUNT_NOT_LINKED_SCHOOL));
         if (!schoolUser.getSchoolId().equals(schoolId)) {
-            throw new ForbiddenException("SECURITY: you are not allowed to edit data of another school.");
+            throw new ForbiddenException(RubricSchoolMessages.SECURITY_YOU_NOT_ALLOWED_EDIT_DATA);
         }
         School school = schoolRepository.findById(schoolId)
-                .orElseThrow(() -> new ResourceNotFoundException("School not found."));
+                .orElseThrow(() -> new ResourceNotFoundException(RubricSchoolMessages.SCHOOL_NOT_FOUND));
         if (!school.isActive()) {
-            throw new ForbiddenException("This school is disabled.");
+            throw new ForbiddenException(RubricSchoolMessages.SCHOOL_DISABLED);
         }
     }
 
     // The Criterion must belong to a Rubric of the caller's school.
     private RubricVersion loadDraftVersionOwnedBySchool(RubricCriterion criterion, UUID schoolId) {
         RubricVersion version = rubricVersionRepository.findById(criterion.getRubricVersionId())
-                .orElseThrow(() -> new ResourceNotFoundException("The Rubric Version containing this criterion was not found."));
+                .orElseThrow(() -> new ResourceNotFoundException(RubricSchoolMessages.RUBRIC_VERSION_CONTAINING_CRITERION_NOT_FOUND));
         if (version.getStatus() != RubricStatus.DRAFT) {
-            throw new IllegalArgumentException("Criteria can only be edited while the Rubric version is in DRAFT status.");
+            throw new LocalizedIllegalArgumentException(RubricSchoolMessages.CRITERIA_CAN_ONLY_EDITED_WHILE_RUBRIC);
         }
 
         Rubric rubric = rubricRepository.findById(version.getRubricId())
-                .orElseThrow(() -> new ResourceNotFoundException("Parent Rubric not found."));
+                .orElseThrow(() -> new ResourceNotFoundException(RubricSchoolMessages.PARENT_RUBRIC_NOT_FOUND));
         if (rubric.getOwnerType() != RubricOwnerType.SCHOOL || !rubric.getSchoolId().equals(schoolId)) {
-            throw new ForbiddenException("Action denied: this criterion does not belong to your school.");
+            throw new ForbiddenException(RubricSchoolMessages.ACTION_DENIED_CRITERION_DOES_NOT_BELONG);
         }
         return version;
     }
@@ -108,12 +110,10 @@ public class UpdateSchoolRubricCriterionUseCase implements IUseCase<UpdateSchool
         if (command.weight() != null
                 && (command.weight().compareTo(BigDecimal.ZERO) < 0
                         || command.weight().compareTo(BigDecimal.ONE) > 0)) {
-            throw new IllegalArgumentException(
-                    "The weight must be between 0 and 1 -- stored as a fraction,"
-                            + " (0.2 = 20%, 1 = 100%).");
+            throw new LocalizedIllegalArgumentException(RubricSchoolMessages.WEIGHT_MUST_BETWEEN_0_AND_1);
         }
         if (command.order() != null && command.order() <= 0) {
-            throw new IllegalArgumentException("The order must be greater than 0.");
+            throw new LocalizedIllegalArgumentException(RubricSchoolMessages.ORDER_MUST_GREATER_THAN_0);
         }
     }
 
@@ -122,7 +122,7 @@ public class UpdateSchoolRubricCriterionUseCase implements IUseCase<UpdateSchool
         BigDecimal finalMinScore = command.minScore() != null ? command.minScore() : criterion.getMinScore();
         BigDecimal finalMaxScore = command.maxScore() != null ? command.maxScore() : criterion.getMaxScore();
         if (finalMinScore.compareTo(finalMaxScore) > 0) {
-            throw new IllegalArgumentException("The minimum score (minScore) must not be greater than the maximum score (maxScore).");
+            throw new LocalizedIllegalArgumentException(RubricSchoolMessages.MINIMUM_SCORE_MINSCORE_MUST_NOT_GREATER);
         }
 
         String nameForError = safeName != null ? safeName : criterion.getName();
@@ -157,7 +157,7 @@ public class UpdateSchoolRubricCriterionUseCase implements IUseCase<UpdateSchool
                     command.isRequired()
             );
         } catch (DataConflictException e) {
-            throw new IllegalArgumentException("Cannot update the criterion because the data is duplicated or invalid.");
+            throw new LocalizedIllegalArgumentException(RubricSchoolMessages.CANNOT_UPDATE_CRITERION_BECAUSE_DATA_DUPLICATED);
         }
     }
 }

@@ -24,6 +24,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.UUID;
+import com.sep.vox.domain.message.RubricSchoolMessages;
 
 @Service
 @RequiredArgsConstructor
@@ -42,7 +43,7 @@ public class ViewSchoolRubricVersionDetailsUseCase implements IUseCase<ViewSchoo
         requireActiveSchoolMember(query.schoolId());
 
         RubricVersion version = rubricVersionRepository.findById(query.versionId())
-                .orElseThrow(() -> new ResourceNotFoundException("Rubric Version not found."));
+                .orElseThrow(() -> new ResourceNotFoundException(RubricSchoolMessages.RUBRIC_VERSION_NOT_FOUND_3));
         requireVersionBelongsToSchool(version, query.schoolId());
 
         return RubricVersionDtoMapper.toRubricVersionDto(version);
@@ -51,27 +52,27 @@ public class ViewSchoolRubricVersionDetailsUseCase implements IUseCase<ViewSchoo
     private void requireActiveSchoolMember(UUID schoolId) {
         UUID currentUserId = userContextPort.getCurrentAuthenticatedUserId();
         if (!userRepository.existsByIdAndStatus(currentUserId, UserStatus.ACTIVE)) {
-            throw new UnauthorizedException("The account does not exist or is locked.");
+            throw new UnauthorizedException(RubricSchoolMessages.ACCOUNT_DOES_NOT_EXIST_OR_LOCKED);
         }
 
         SchoolUser schoolUser = schoolUserRepository.findByUserId(currentUserId)
-                .orElseThrow(() -> new ForbiddenException("The account is not linked to a school."));
+                .orElseThrow(() -> new ForbiddenException(RubricSchoolMessages.ACCOUNT_NOT_LINKED_SCHOOL));
         if (!schoolUser.getSchoolId().equals(schoolId)) {
-            throw new ForbiddenException("SECURITY: you are not allowed to view data of another school.");
+            throw new ForbiddenException(RubricSchoolMessages.SECURITY_YOU_NOT_ALLOWED_VIEW_DATA);
         }
         School school = schoolRepository.findById(schoolId)
-                .orElseThrow(() -> new ResourceNotFoundException("School not found."));
+                .orElseThrow(() -> new ResourceNotFoundException(RubricSchoolMessages.SCHOOL_NOT_FOUND));
         if (!school.isActive()) {
-            throw new ForbiddenException("This school is disabled.");
+            throw new ForbiddenException(RubricSchoolMessages.SCHOOL_DISABLED);
         }
     }
 
     // Cross-check that the version belongs to this school.
     private void requireVersionBelongsToSchool(RubricVersion version, UUID schoolId) {
         Rubric rubric = rubricRepository.findById(version.getRubricId())
-                .orElseThrow(() -> new ResourceNotFoundException("Parent Rubric not found."));
+                .orElseThrow(() -> new ResourceNotFoundException(RubricSchoolMessages.PARENT_RUBRIC_NOT_FOUND));
         if (rubric.getOwnerType() != RubricOwnerType.SCHOOL || !rubric.getSchoolId().equals(schoolId)) {
-            throw new ForbiddenException("Action denied: this version does not belong to your school.");
+            throw new ForbiddenException(RubricSchoolMessages.ACTION_DENIED_VERSION_DOES_NOT_BELONG);
         }
     }
 }

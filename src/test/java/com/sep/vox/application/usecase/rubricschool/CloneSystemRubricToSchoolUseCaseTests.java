@@ -44,6 +44,8 @@ import com.sep.vox.domain.repository.RubricRepository;
 import com.sep.vox.domain.repository.RubricVersionRepository;
 import com.sep.vox.domain.repository.SchoolUserRepository;
 import com.sep.vox.domain.repository.UserRepository;
+import com.sep.vox.domain.message.RubricSchoolMessages;
+import com.sep.vox.support.MessageTestSupport;
 
 /**
  * Copying a template rubric together with its template scoring policies.
@@ -223,7 +225,9 @@ class CloneSystemRubricToSchoolUseCaseTests {
 
         assertThatThrownBy(() -> useCase.execute(command(List.of(choice(null, null, UUID.randomUUID())))))
                 .isInstanceOf(IllegalArgumentException.class)
-                .hasMessageContaining("keeps that grade level");
+                .hasMessage(RubricSchoolMessages.TEMPLATE_POLICY_ALREADY_TIED_SPECIFIC_GRADE.key());
+        assertThat(MessageTestSupport.text(RubricSchoolMessages.TEMPLATE_POLICY_ALREADY_TIED_SPECIFIC_GRADE, MessageTestSupport.ENGLISH)).contains("keeps that grade level");
+        assertThat(MessageTestSupport.text(RubricSchoolMessages.TEMPLATE_POLICY_ALREADY_TIED_SPECIFIC_GRADE, MessageTestSupport.VIETNAMESE)).isEqualTo("Ch\u00ednh s\u00e1ch m\u1eabu n\u00e0y \u0111\u00e3 g\u1eafn v\u1edbi m\u1ed9t kh\u1ed1i l\u1edbp c\u1ee5 th\u1ec3 n\u00ean b\u1ea3n sao gi\u1eef nguy\u00ean kh\u1ed1i l\u1edbp \u0111\u00f3; kh\u00f4ng ch\u1ea5p nh\u1eadn ph\u1ea1m vi kh\u00e1c.");
     }
 
     // A template of ANOTHER version carries parameters written for a different rubric, so attaching it to this

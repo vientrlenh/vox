@@ -1,7 +1,10 @@
 package com.sep.vox.interfaces.graphql.exception;
 
 import com.sep.vox.application.exception.ForbiddenException;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import com.sep.vox.interfaces.shared.error.ErrorCode;
+import com.sep.vox.interfaces.shared.locale.Messages;
 import org.springframework.graphql.execution.DataFetcherExceptionResolverAdapter;
 import org.springframework.graphql.execution.ErrorType;
 import org.springframework.security.access.AccessDeniedException;
@@ -23,7 +26,10 @@ import graphql.schema.DataFetchingEnvironment;
 
 @Component
 @Slf4j
+@RequiredArgsConstructor
 public class GlobalExceptionResolver extends DataFetcherExceptionResolverAdapter {
+
+    private final Messages messages;
 
     @Override
     protected GraphQLError resolveToSingleError(Throwable ex, DataFetchingEnvironment env) {
@@ -35,12 +41,10 @@ public class GlobalExceptionResolver extends DataFetcherExceptionResolverAdapter
         ErrorType errorType = errorTypeOf(ex);
         GraphQLError.Builder<?> error = GraphQLError.newError()
             .errorType(errorType)
-            .message(errorType == ErrorType.INTERNAL_ERROR ? "An error occurred" : ex.getMessage())
+            .message(messages.of(ex))
+            .extensions(Map.of("code", ErrorCode.of(ex).name()))
             .path(env.getExecutionStepInfo().getPath())
             .location(env.getField().getSourceLocation());
-        if (ex instanceof BusinessRuleViolationException) {
-            error.extensions(Map.of("code", "BUSINESS_RULE_VIOLATION"));
-        }
         return error.build();
     }
 

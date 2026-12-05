@@ -34,6 +34,9 @@ import com.sep.vox.domain.repository.RubricVersionRepository;
 import com.sep.vox.domain.repository.SchoolRepository;
 import com.sep.vox.domain.repository.SchoolUserRepository;
 import com.sep.vox.domain.repository.UserRepository;
+import com.sep.vox.domain.message.RubricSchoolMessages;
+import com.sep.vox.support.MessageTestSupport;
+import static org.assertj.core.api.Assertions.assertThat;
 
 @ExtendWith(MockitoExtension.class)
 class CreateSchoolRubricCriterionUseCaseTests {
@@ -87,6 +90,8 @@ class CreateSchoolRubricCriterionUseCaseTests {
 
         assertThatThrownBy(() -> useCase.execute(command))
             .isInstanceOf(IllegalArgumentException.class)
-            .hasMessage("Data save error: the criterion code, Framework or order already exists in this version.");
+            .hasMessage(RubricSchoolMessages.DATA_SAVE_ERROR_CRITERION_CODE_FRAMEWORK.key());
+        assertThat(MessageTestSupport.text(RubricSchoolMessages.DATA_SAVE_ERROR_CRITERION_CODE_FRAMEWORK, MessageTestSupport.ENGLISH)).isEqualTo("Data save error: the criterion code, Framework or order already exists in this version.");
+        assertThat(MessageTestSupport.text(RubricSchoolMessages.DATA_SAVE_ERROR_CRITERION_CODE_FRAMEWORK, MessageTestSupport.VIETNAMESE)).isEqualTo("L\u1ed7i l\u01b0u d\u1eef li\u1ec7u: m\u00e3 ti\u00eau ch\u00ed, khung \u0111\u00e1nh gi\u00e1 ho\u1eb7c th\u1ee9 t\u1ef1 \u0111\u00e3 t\u1ed3n t\u1ea1i trong phi\u00ean b\u1ea3n n\u00e0y.");
     }
 }

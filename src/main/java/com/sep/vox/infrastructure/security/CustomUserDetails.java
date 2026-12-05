@@ -10,6 +10,7 @@ import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.userdetails.UserDetails;
 
+import com.sep.vox.domain.model.user.PreferredLanguage;
 import com.sep.vox.domain.model.user.User;
 import com.sep.vox.domain.model.user.UserStatus;
 
@@ -22,6 +23,7 @@ public class CustomUserDetails implements UserDetails {
     private String password;
     private UUID schoolId;
     private UserStatus status;
+    private String preferredLanguage;
     private Collection<? extends GrantedAuthority> authorities;
 
     private static final String AUTHORITY_ROLE_PREFIX = "ROLE_";
@@ -31,12 +33,14 @@ public class CustomUserDetails implements UserDetails {
             .map(role -> new SimpleGrantedAuthority(AUTHORITY_ROLE_PREFIX + role))
             .collect(Collectors.toList());
         
+        PreferredLanguage language = user.getPreferredLanguage();
         return CustomUserDetails.builder()
             .id(user.getId())
             .email(user.getEmail().value())
             .password(user.getPasswordHash())
             .schoolId(schoolId)
             .status(user.getStatus())
+            .preferredLanguage(language == null ? null : language.code())
             .authorities(authorities)
             .build();
     }
@@ -56,6 +60,10 @@ public class CustomUserDetails implements UserDetails {
 
     public UUID getId() {
         return id;
+    }
+
+    public @Nullable String getPreferredLanguage() {
+        return preferredLanguage;
     }
 
     public UUID getSchoolId() {

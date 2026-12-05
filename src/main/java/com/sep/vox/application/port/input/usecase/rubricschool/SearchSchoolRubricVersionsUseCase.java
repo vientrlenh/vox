@@ -26,6 +26,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.UUID;
+import com.sep.vox.domain.message.RubricSchoolMessages;
 
 @Service
 @RequiredArgsConstructor
@@ -66,32 +67,32 @@ public class SearchSchoolRubricVersionsUseCase implements IUseCase<SearchSchoolR
     private void requireActiveSchoolMember(UUID schoolId) {
         UUID currentUserId = userContextPort.getCurrentAuthenticatedUserId();
         User currentUser = userRepository.findById(currentUserId)
-                .orElseThrow(() -> new UnauthorizedException("Account not found."));
+                .orElseThrow(() -> new UnauthorizedException(RubricSchoolMessages.ACCOUNT_NOT_FOUND));
         if (currentUser.getStatus() != UserStatus.ACTIVE) {
-            throw new UnauthorizedException("Your account has been locked.");
+            throw new UnauthorizedException(RubricSchoolMessages.YOUR_ACCOUNT_HAS_BEEN_LOCKED);
         }
 
         // Security checkpoint 1: the School Admin must belong to this school.
         SchoolUser schoolUser = schoolUserRepository.findByUserId(currentUserId)
-                .orElseThrow(() -> new ForbiddenException("Your account is not linked to any school."));
+                .orElseThrow(() -> new ForbiddenException(RubricSchoolMessages.YOUR_ACCOUNT_NOT_LINKED_ANY_SCHOOL));
         if (!schoolUser.getSchoolId().equals(schoolId)) {
-            throw new ForbiddenException("SECURITY: you are not allowed to search the Rubrics of another school.");
+            throw new ForbiddenException(RubricSchoolMessages.SECURITY_YOU_NOT_ALLOWED_SEARCH_RUBRICS);
         }
 
         // Security checkpoint 2: the school must be active.
         School school = schoolRepository.findById(schoolId)
-                .orElseThrow(() -> new ResourceNotFoundException("School not found."));
+                .orElseThrow(() -> new ResourceNotFoundException(RubricSchoolMessages.SCHOOL_NOT_FOUND));
         if (!school.isActive()) {
-            throw new ForbiddenException("Action denied: this school is disabled.");
+            throw new ForbiddenException(RubricSchoolMessages.ACTION_DENIED_SCHOOL_DISABLED);
         }
     }
 
     // Security checkpoint 3: the Rubric must belong to the school.
     private void requireSchoolOwnedRubric(SearchSchoolRubricVersionsQuery query) {
         Rubric rubric = rubricRepository.findById(query.rubricId())
-                .orElseThrow(() -> new ResourceNotFoundException("The requested Rubric was not found."));
+                .orElseThrow(() -> new ResourceNotFoundException(RubricSchoolMessages.REQUESTED_RUBRIC_NOT_FOUND));
         if (rubric.getOwnerType() != RubricOwnerType.SCHOOL || rubric.getSchoolId() == null || !rubric.getSchoolId().equals(query.schoolId())) {
-            throw new ForbiddenException("SECURITY: this Rubric does not belong to your school.");
+            throw new ForbiddenException(RubricSchoolMessages.SECURITY_RUBRIC_DOES_NOT_BELONG_YOUR);
         }
     }
 }

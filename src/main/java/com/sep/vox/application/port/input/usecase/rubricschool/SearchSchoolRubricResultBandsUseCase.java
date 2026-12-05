@@ -21,6 +21,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.UUID;
+import com.sep.vox.domain.message.RubricSchoolMessages;
 
 @Service
 @RequiredArgsConstructor
@@ -52,20 +53,20 @@ public class SearchSchoolRubricResultBandsUseCase implements IUseCase<SearchScho
 
     private void requireActiveSchoolMember(UUID schoolId) {
         UUID currentUserId = userContextPort.getCurrentAuthenticatedUserId();
-        User currentUser = userRepository.findById(currentUserId).orElseThrow(() -> new UnauthorizedException("The account does not exist."));
-        if (currentUser.getStatus() != UserStatus.ACTIVE) throw new UnauthorizedException("The account is locked.");
-        SchoolUser schoolUser = schoolUserRepository.findByUserId(currentUserId).orElseThrow(() -> new ForbiddenException("Does not belong to any school."));
+        User currentUser = userRepository.findById(currentUserId).orElseThrow(() -> new UnauthorizedException(RubricSchoolMessages.ACCOUNT_DOES_NOT_EXIST));
+        if (currentUser.getStatus() != UserStatus.ACTIVE) throw new UnauthorizedException(RubricSchoolMessages.ACCOUNT_LOCKED);
+        SchoolUser schoolUser = schoolUserRepository.findByUserId(currentUserId).orElseThrow(() -> new ForbiddenException(RubricSchoolMessages.DOES_NOT_BELONG_ANY_SCHOOL));
         if (!schoolUser.getSchoolId().equals(schoolId))
-            throw new ForbiddenException("SECURITY: violation of another school.");
-        School school = schoolRepository.findById(schoolId).orElseThrow(() -> new ResourceNotFoundException("School not found."));
-        if (!school.isActive()) throw new ForbiddenException("The school is locked.");
+            throw new ForbiddenException(RubricSchoolMessages.SECURITY_VIOLATION_ANOTHER_SCHOOL);
+        School school = schoolRepository.findById(schoolId).orElseThrow(() -> new ResourceNotFoundException(RubricSchoolMessages.SCHOOL_NOT_FOUND));
+        if (!school.isActive()) throw new ForbiddenException(RubricSchoolMessages.SCHOOL_LOCKED);
     }
 
     private void requireSchoolOwnedVersion(SearchSchoolRubricResultBandsQuery query) {
-        RubricVersion version = rubricVersionRepository.findById(query.versionId()).orElseThrow(() -> new ResourceNotFoundException("Version not found."));
-        Rubric rubric = rubricRepository.findById(version.getRubricId()).orElseThrow(() -> new ResourceNotFoundException("Rubric not found."));
+        RubricVersion version = rubricVersionRepository.findById(query.versionId()).orElseThrow(() -> new ResourceNotFoundException(RubricSchoolMessages.VERSION_NOT_FOUND));
+        Rubric rubric = rubricRepository.findById(version.getRubricId()).orElseThrow(() -> new ResourceNotFoundException(RubricSchoolMessages.RUBRIC_NOT_FOUND));
         if (rubric.getOwnerType() != RubricOwnerType.SCHOOL || rubric.getSchoolId() == null || !rubric.getSchoolId().equals(query.schoolId())) {
-            throw new ForbiddenException("SECURITY: this result band does not belong to your school.");
+            throw new ForbiddenException(RubricSchoolMessages.SECURITY_RESULT_BAND_DOES_NOT_BELONG);
         }
     }
 }

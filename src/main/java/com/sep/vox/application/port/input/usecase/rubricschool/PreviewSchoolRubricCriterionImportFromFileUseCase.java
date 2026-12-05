@@ -35,6 +35,8 @@ import com.sep.vox.domain.repository.RubricRepository;
 import com.sep.vox.domain.repository.RubricVersionRepository;
 import com.sep.vox.domain.repository.SchoolUserRepository;
 import com.sep.vox.domain.repository.UserRepository;
+import com.sep.vox.domain.message.RubricSchoolMessages;
+import com.sep.vox.domain.message.LocalizedIllegalArgumentException;
 
 @Service
 @RequiredArgsConstructor
@@ -54,7 +56,7 @@ public class PreviewSchoolRubricCriterionImportFromFileUseCase implements IUseCa
     @Transactional
     public PreviewRubricCriterionImportResponse execute(PreviewRubricCriterionImportCommand command) {
         if (command.schoolId() == null) {
-            throw new IllegalArgumentException("Invalid request: the school id is missing for the School Admin flow.");
+            throw new LocalizedIllegalArgumentException(RubricSchoolMessages.INVALID_REQUEST_SCHOOL_ID_MISSING_SCHOOL);
         }
 
         requireActiveSchoolMember(command.schoolId());
@@ -81,7 +83,7 @@ public class PreviewSchoolRubricCriterionImportFromFileUseCase implements IUseCa
     private ParseImportFileResult parseNonEmptyFile(PreviewRubricCriterionImportCommand command) {
         ParseImportFileResult parsedResult = fileProcessingPort.parse(command.file(), ImportType.RUBRIC_CRITERION);
         if (parsedResult.rows() == null || parsedResult.rows().isEmpty()) {
-            throw new IllegalArgumentException("The uploaded file is empty or has no valid data.");
+            throw new LocalizedIllegalArgumentException(RubricSchoolMessages.UPLOADED_FILE_EMPTY_OR_HAS_NO);
         }
         return parsedResult;
     }
@@ -89,29 +91,29 @@ public class PreviewSchoolRubricCriterionImportFromFileUseCase implements IUseCa
     private void requireActiveSchoolMember(UUID schoolId) {
         UUID currentUserId = userContextPort.getCurrentAuthenticatedUserId();
         User currentUser = userRepository.findById(currentUserId)
-                .orElseThrow(() -> new UnauthorizedException("The account does not exist."));
+                .orElseThrow(() -> new UnauthorizedException(RubricSchoolMessages.ACCOUNT_DOES_NOT_EXIST));
         if (currentUser.getStatus() != UserStatus.ACTIVE) {
-            throw new UnauthorizedException("The account is locked.");
+            throw new UnauthorizedException(RubricSchoolMessages.ACCOUNT_LOCKED);
         }
 
         SchoolUser schoolUser = schoolUserRepository.findByUserId(currentUserId)
-                .orElseThrow(() -> new ForbiddenException("You do not belong to any school, so you cannot use this function."));
+                .orElseThrow(() -> new ForbiddenException(RubricSchoolMessages.YOU_DO_NOT_BELONG_ANY_SCHOOL));
 
         // Security: the school id in the URL must match the caller's real school.
         if (!schoolUser.getSchoolId().equals(schoolId)) {
-            throw new ForbiddenException("You are not allowed to operate on the data of another school.");
+            throw new ForbiddenException(RubricSchoolMessages.YOU_NOT_ALLOWED_OPERATE_ON_DATA);
         }
     }
 
     private void requireSchoolOwnedRubricVersion(PreviewRubricCriterionImportCommand command) {
         RubricVersion version = rubricVersionRepository.findById(command.rubricVersionId())
-                .orElseThrow(() -> new ResourceNotFoundException("The requested version was not found."));
+                .orElseThrow(() -> new ResourceNotFoundException(RubricSchoolMessages.REQUESTED_VERSION_NOT_FOUND));
         Rubric rubric = rubricRepository.findById(version.getRubricId())
-                .orElseThrow(() -> new ResourceNotFoundException("Parent Rubric not found."));
+                .orElseThrow(() -> new ResourceNotFoundException(RubricSchoolMessages.PARENT_RUBRIC_NOT_FOUND));
 
         // Security: the id of a SYSTEM rubric or of another school's rubric must not be accepted through this school's URL.
         if (rubric.getOwnerType() != RubricOwnerType.SCHOOL || !rubric.getSchoolId().equals(command.schoolId())) {
-            throw new ForbiddenException("Security: this Rubric is not owned by your school.");
+            throw new ForbiddenException(RubricSchoolMessages.SECURITY_RUBRIC_NOT_OWNED_BY_YOUR);
         }
     }
 

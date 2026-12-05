@@ -28,6 +28,8 @@ import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.UUID;
 import java.util.stream.IntStream;
+import com.sep.vox.domain.message.RubricSchoolMessages;
+import com.sep.vox.domain.message.LocalizedIllegalArgumentException;
 
 @Service
 @RequiredArgsConstructor
@@ -50,7 +52,7 @@ public class PreviewSchoolRubricVersionImportFromFileUseCase implements IUseCase
 
         ParseImportFileResult parsedResult = fileProcessingPort.parse(command.file(), ImportType.RUBRIC_VERSION);
         if (parsedResult.rows() == null || parsedResult.rows().isEmpty()) {
-            throw new IllegalArgumentException("The uploaded file is empty or contains no data.");
+            throw new LocalizedIllegalArgumentException(RubricSchoolMessages.UPLOADED_FILE_EMPTY_OR_CONTAINS_NO_2);
         }
 
         Instant expiresAt = Instant.now().plus(1, ChronoUnit.DAYS);
@@ -67,17 +69,17 @@ public class PreviewSchoolRubricVersionImportFromFileUseCase implements IUseCase
 
     private void requireActiveSchoolMember(UUID schoolId) {
         UUID currentUserId = userContextPort.getCurrentAuthenticatedUserId();
-        User currentUser = userRepository.findById(currentUserId).orElseThrow(() -> new UnauthorizedException("Account not found."));
-        if (currentUser.getStatus() != UserStatus.ACTIVE) throw new UnauthorizedException("Your account has been locked.");
+        User currentUser = userRepository.findById(currentUserId).orElseThrow(() -> new UnauthorizedException(RubricSchoolMessages.ACCOUNT_NOT_FOUND));
+        if (currentUser.getStatus() != UserStatus.ACTIVE) throw new UnauthorizedException(RubricSchoolMessages.YOUR_ACCOUNT_HAS_BEEN_LOCKED);
 
-        SchoolUser schoolUser = schoolUserRepository.findByUserId(currentUserId).orElseThrow(() -> new ForbiddenException("Does not belong to any school."));
-        if (!schoolUser.getSchoolId().equals(schoolId)) throw new ForbiddenException("Intrusion into the data of another school was denied.");
+        SchoolUser schoolUser = schoolUserRepository.findByUserId(currentUserId).orElseThrow(() -> new ForbiddenException(RubricSchoolMessages.DOES_NOT_BELONG_ANY_SCHOOL));
+        if (!schoolUser.getSchoolId().equals(schoolId)) throw new ForbiddenException(RubricSchoolMessages.INTRUSION_INTO_DATA_ANOTHER_SCHOOL_DENIED);
     }
 
     private void requireSchoolOwnedRubric(PreviewSchoolRubricVersionImportCommand command) {
-        Rubric rubric = rubricRepository.findById(command.rubricId()).orElseThrow(() -> new ResourceNotFoundException("The requested Rubric was not found."));
+        Rubric rubric = rubricRepository.findById(command.rubricId()).orElseThrow(() -> new ResourceNotFoundException(RubricSchoolMessages.REQUESTED_RUBRIC_NOT_FOUND));
         if (rubric.getOwnerType() != RubricOwnerType.SCHOOL || rubric.getSchoolId() == null || !rubric.getSchoolId().equals(command.schoolId())) {
-            throw new ForbiddenException("This Rubric is not managed by your school.");
+            throw new ForbiddenException(RubricSchoolMessages.RUBRIC_NOT_MANAGED_BY_YOUR_SCHOOL);
         }
     }
 

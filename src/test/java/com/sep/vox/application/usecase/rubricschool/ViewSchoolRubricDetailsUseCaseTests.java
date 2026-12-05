@@ -25,6 +25,9 @@ import com.sep.vox.domain.repository.RubricRepository;
 import com.sep.vox.domain.repository.SchoolRepository;
 import com.sep.vox.domain.repository.SchoolUserRepository;
 import com.sep.vox.domain.repository.UserRepository;
+import com.sep.vox.domain.message.RubricSchoolMessages;
+import com.sep.vox.support.MessageTestSupport;
+import static org.assertj.core.api.Assertions.assertThat;
 
 @ExtendWith(MockitoExtension.class)
 class ViewSchoolRubricDetailsUseCaseTests {
@@ -60,6 +63,8 @@ class ViewSchoolRubricDetailsUseCaseTests {
 
         assertThatThrownBy(() -> useCase.execute(new ViewSchoolRubricDetailsQuery(OTHER_SCHOOL_ID, RUBRIC_ID)))
             .isInstanceOf(ForbiddenException.class)
-            .hasMessage("SECURITY: you are not allowed to view a Rubric of another school.");
+            .hasMessage(RubricSchoolMessages.SECURITY_YOU_NOT_ALLOWED_VIEW_RUBRIC.key());
+        assertThat(MessageTestSupport.text(RubricSchoolMessages.SECURITY_YOU_NOT_ALLOWED_VIEW_RUBRIC, MessageTestSupport.ENGLISH)).isEqualTo("SECURITY: you are not allowed to view a Rubric of another school.");
+        assertThat(MessageTestSupport.text(RubricSchoolMessages.SECURITY_YOU_NOT_ALLOWED_VIEW_RUBRIC, MessageTestSupport.VIETNAMESE)).isEqualTo("B\u1ea2O M\u1eacT: b\u1ea1n kh\u00f4ng \u0111\u01b0\u1ee3c ph\u00e9p xem rubric c\u1ee7a tr\u01b0\u1eddng kh\u00e1c.");
     }
 }

@@ -105,7 +105,7 @@ class GraphQLAssessmentCandidateControllerTests {
     void should_resolve_student_via_user_data_loader() {
         AssessmentCandidateDto dto = candidate(null, scheduleId);
         UserDto user = new UserDto(studentId, "student@example.com", null, "Student",
-            null, null, null, null, null, null);
+            null, null, null, null, null, null, null);
         DataFetchingEnvironment env = mock(DataFetchingEnvironment.class);
         DataLoader loader = mock(DataLoader.class);
         when(env.<UUID, UserDto>getDataLoader(UserGraphQLDataLoaderConfig.USER_BY_USER_ID)).thenReturn(loader);

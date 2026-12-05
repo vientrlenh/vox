@@ -38,6 +38,9 @@ import com.sep.vox.domain.repository.RubricVersionRepository;
 import com.sep.vox.domain.repository.SchoolRepository;
 import com.sep.vox.domain.repository.SchoolUserRepository;
 import com.sep.vox.domain.repository.UserRepository;
+import com.sep.vox.domain.message.RubricSchoolMessages;
+import com.sep.vox.support.MessageTestSupport;
+import static org.assertj.core.api.Assertions.assertThat;
 
 @ExtendWith(MockitoExtension.class)
 class UpdateSchoolRubricVersionUseCaseTests {
@@ -121,6 +124,8 @@ class UpdateSchoolRubricVersionUseCaseTests {
 
         assertThatThrownBy(() -> useCase.execute(command))
             .isInstanceOf(IllegalArgumentException.class)
-            .hasMessage("Cannot update the Rubric Version because the data is duplicated or invalid.");
+            .hasMessage(RubricSchoolMessages.CANNOT_UPDATE_RUBRIC_VERSION_BECAUSE_DATA.key());
+        assertThat(MessageTestSupport.text(RubricSchoolMessages.CANNOT_UPDATE_RUBRIC_VERSION_BECAUSE_DATA, MessageTestSupport.ENGLISH)).isEqualTo("Cannot update the Rubric Version because the data is duplicated or invalid.");
+        assertThat(MessageTestSupport.text(RubricSchoolMessages.CANNOT_UPDATE_RUBRIC_VERSION_BECAUSE_DATA, MessageTestSupport.VIETNAMESE)).isEqualTo("Kh\u00f4ng th\u1ec3 c\u1eadp nh\u1eadt phi\u00ean b\u1ea3n rubric v\u00ec d\u1eef li\u1ec7u b\u1ecb tr\u00f9ng ho\u1eb7c kh\u00f4ng h\u1ee3p l\u1ec7.");
     }
 }

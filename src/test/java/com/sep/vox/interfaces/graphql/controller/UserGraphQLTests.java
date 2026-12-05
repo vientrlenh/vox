@@ -11,10 +11,13 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.util.UUID;
 
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.graphql.execution.ErrorType;
 import org.springframework.graphql.test.tester.GraphQlTester;
+import org.springframework.security.test.context.support.WithAnonymousUser;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 
@@ -130,6 +133,48 @@ class UserGraphQLTests {
         verifyNoInteractions(updateProfileUseCase);
     }
 
+    @Test
+    @WithMockUser
+    @DisplayName("profile returns the saved preferredLanguage vi")
+    void profile_should_return_the_saved_preferred_language() {
+        when(viewProfileUseCase.execute(any())).thenReturn(userWithPreferredLanguage("vi"));
+
+        graphQlTester.document("{ profile { preferredLanguage } }").execute()
+            .errors().verify()
+            .path("profile.preferredLanguage").entity(String.class).isEqualTo("vi");
+    }
+
+    @Test
+    @WithMockUser
+    @DisplayName("profile returns null preferredLanguage when none is saved")
+    void profile_should_return_null_preferred_language_when_none_is_saved() {
+        when(viewProfileUseCase.execute(any())).thenReturn(userWithPreferredLanguage(null));
+
+        graphQlTester.document("{ profile { preferredLanguage } }").execute()
+            .errors().verify()
+            .path("profile.preferredLanguage").valueIsNull();
+    }
+
+    @Test
+    @WithAnonymousUser
+    @DisplayName("an unauthenticated preferredLanguage read is refused and invokes no use case")
+    void profile_preferred_language_read_should_be_unauthorized_without_authentication() {
+        graphQlTester.document("{ profile { preferredLanguage } }").execute()
+            .errors().expect(error -> error.getErrorType() == ErrorType.UNAUTHORIZED).verify();
+
+        verifyNoInteractions(viewProfileUseCase);
+    }
+
+    @Test
+    @WithMockUser
+    @DisplayName("the schema has no updatePreferredLanguage mutation")
+    void schema_should_not_offer_an_update_preferred_language_mutation() {
+        graphQlTester.document("mutation { updatePreferredLanguage(preferredLanguage: \"en\") { id } }").execute()
+            .errors().expect(error -> error.getMessage() != null
+                && error.getMessage().contains("updatePreferredLanguage"))
+            .verify();
+    }
+
     private UpdateProfileCommand capturedCommand() {
         ArgumentCaptor<UpdateProfileCommand> captor = ArgumentCaptor.forClass(UpdateProfileCommand.class);
         verify(updateProfileUseCase).execute(captor.capture());
@@ -137,8 +182,12 @@ class UserGraphQLTests {
     }
 
     private UserDto user() {
+        return userWithPreferredLanguage(null);
+    }
+
+    private UserDto userWithPreferredLanguage(String preferredLanguage) {
         return new UserDto(UUID.randomUUID(), "student@example.com", "0911000001", "Nguyen Van A", null,
             LocalDate.of(2008, 5, 1), null, null, Instant.parse("2026-07-28T02:30:00Z"),
-            Instant.parse("2026-07-29T09:00:00Z"));
+            Instant.parse("2026-07-29T09:00:00Z"), preferredLanguage);
     }
 }

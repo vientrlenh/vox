@@ -31,6 +31,8 @@ import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
+import com.sep.vox.domain.message.RubricSchoolMessages;
+import com.sep.vox.domain.message.LocalizedIllegalArgumentException;
 
 @Service
 @RequiredArgsConstructor
@@ -49,10 +51,10 @@ public class CreateSchoolRubricCriterionUseCase implements IUseCase<CreateSchool
     public List<UUID> execute(CreateSchoolRubricCriteriaCommand command) {
         UUID currentUserId = userContextPort.getCurrentAuthenticatedUserId();
         User currentUser = userRepository.findById(currentUserId)
-                .orElseThrow(() -> new UnauthorizedException("Account not found."));
+                .orElseThrow(() -> new UnauthorizedException(RubricSchoolMessages.ACCOUNT_NOT_FOUND));
 
         if (currentUser.getStatus() != UserStatus.ACTIVE) {
-            throw new UnauthorizedException("Your account has been locked.");
+            throw new UnauthorizedException(RubricSchoolMessages.YOUR_ACCOUNT_HAS_BEEN_LOCKED);
         }
 
         RubricVersion version = loadDraftVersionOwnedBySchool(command, currentUserId);
@@ -83,36 +85,36 @@ public class CreateSchoolRubricCriterionUseCase implements IUseCase<CreateSchool
         try {
             rubricCriterionRepository.saveAll(criteriaToSave);
         } catch (DataConflictException e) {
-            throw new IllegalArgumentException("Data save error: the criterion code, Framework or order already exists in this version.");
+            throw new LocalizedIllegalArgumentException(RubricSchoolMessages.DATA_SAVE_ERROR_CRITERION_CODE_FRAMEWORK);
         }
     }
 
     private RubricVersion loadDraftVersionOwnedBySchool(CreateSchoolRubricCriteriaCommand command, UUID currentUserId) {
         RubricVersion version = rubricVersionRepository.findById(command.versionId())
-                .orElseThrow(() -> new ResourceNotFoundException("This Rubric version was not found."));
+                .orElseThrow(() -> new ResourceNotFoundException(RubricSchoolMessages.RUBRIC_VERSION_NOT_FOUND));
 
         if (version.getStatus() != RubricStatus.DRAFT) {
-            throw new IllegalArgumentException("Criteria can only be added while the Rubric is in DRAFT status.");
+            throw new LocalizedIllegalArgumentException(RubricSchoolMessages.CRITERIA_CAN_ONLY_ADDED_WHILE_RUBRIC);
         }
 
         Rubric rubric = rubricRepository.findById(version.getRubricId())
-                .orElseThrow(() -> new ResourceNotFoundException("Parent Rubric not found."));
+                .orElseThrow(() -> new ResourceNotFoundException(RubricSchoolMessages.PARENT_RUBRIC_NOT_FOUND));
 
         SchoolUser schoolUser = schoolUserRepository.findByUserId(currentUserId)
-                .orElseThrow(() -> new ForbiddenException("Your account is not linked to any school."));
+                .orElseThrow(() -> new ForbiddenException(RubricSchoolMessages.YOUR_ACCOUNT_NOT_LINKED_ANY_SCHOOL));
 
         if (!rubric.getSchoolId().equals(command.schoolId()) || !schoolUser.getSchoolId().equals(rubric.getSchoolId())) {
-            throw new ForbiddenException("SECURITY: you are not allowed to edit a Rubric of another school.");
+            throw new ForbiddenException(RubricSchoolMessages.SECURITY_YOU_NOT_ALLOWED_EDIT_RUBRIC);
         }
         return version;
     }
 
     private void requireActiveSchool(UUID schoolId) {
         School school = schoolRepository.findById(schoolId)
-                .orElseThrow(() -> new ResourceNotFoundException("School not found."));
+                .orElseThrow(() -> new ResourceNotFoundException(RubricSchoolMessages.SCHOOL_NOT_FOUND));
 
         if (!school.isActive()) {
-            throw new ForbiddenException("Action denied: this school is disabled in the system.");
+            throw new ForbiddenException(RubricSchoolMessages.ACTION_DENIED_SCHOOL_DISABLED_SYSTEM);
         }
     }
 
@@ -139,17 +141,17 @@ public class CreateSchoolRubricCriterionUseCase implements IUseCase<CreateSchool
                                       String safeCode, String safeName,
                                       Set<String> uniqueCodes, Set<UUID> uniqueFrameworkIds) {
         if (!uniqueCodes.add(safeCode)) {
-            throw new IllegalArgumentException("The submitted data repeats the criterion code (Code): " + safeCode);
+            throw new LocalizedIllegalArgumentException(RubricSchoolMessages.SUBMITTED_DATA_REPEATS_CRITERION_CODE_CODE, safeCode);
         }
 
         if (!uniqueFrameworkIds.add(cCmd.frameworkCriterionId())) {
-            throw new IllegalArgumentException("The submitted data repeats the Framework Criterion for the criterion: " + safeName);
+            throw new LocalizedIllegalArgumentException(RubricSchoolMessages.SUBMITTED_DATA_REPEATS_FRAMEWORK_CRITERION_CRITERION, safeName);
         }
     }
 
     private void requireValidScoresAndWeight(CreateSchoolRubricCriteriaCommand.CriterionItemCommand cCmd, String safeCode) {
         if (cCmd.minScore().compareTo(cCmd.maxScore()) > 0) {
-            throw new IllegalArgumentException("Criterion '" + safeCode + "': the floor score must not be greater than the ceiling score.");
+            throw new LocalizedIllegalArgumentException(RubricSchoolMessages.CRITERION_FLOOR_SCORE_MUST_NOT_GREATER, safeCode);
         }
         // Guard added 2026-08-14: it used to check only >= 0, so the REST path took a percentage (20)
         // directly while the file import path divides by 100 before saving (see
@@ -158,9 +160,7 @@ public class CreateSchoolRubricCriterionUseCase implements IUseCase<CreateSchool
         if (cCmd.weight() != null
                 && (cCmd.weight().compareTo(BigDecimal.ZERO) < 0
                         || cCmd.weight().compareTo(BigDecimal.ONE) > 0)) {
-            throw new IllegalArgumentException("Criterion '" + safeCode
-                    + "': the weight must be between 0 and 1 -- stored as a fraction,"
-                    + " (0.2 = 20%, 1 = 100%).");
+            throw new LocalizedIllegalArgumentException(RubricSchoolMessages.CRITERION_WEIGHT_MUST_BETWEEN_0_AND, safeCode);
         }
     }
 

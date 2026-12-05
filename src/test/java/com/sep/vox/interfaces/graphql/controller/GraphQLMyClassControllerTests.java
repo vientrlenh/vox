@@ -193,6 +193,6 @@ class GraphQLMyClassControllerTests {
 
     private UserDto userDto(UUID userId) {
         return new UserDto(userId, "member@example.com", "0911000001", "Nguyen Van A",
-            null, null, null, null, null, null);
+            null, null, null, null, null, null, null);
     }
 }

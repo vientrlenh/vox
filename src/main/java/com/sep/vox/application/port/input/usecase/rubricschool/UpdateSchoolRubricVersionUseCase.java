@@ -30,6 +30,9 @@ import org.springframework.transaction.annotation.Transactional;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.UUID;
+import com.sep.vox.domain.message.RubricSchoolMessages;
+import com.sep.vox.domain.message.LocalizedIllegalArgumentException;
+import com.sep.vox.domain.message.MessageKey;
 
 @Service
 @RequiredArgsConstructor
@@ -54,7 +57,7 @@ public class UpdateSchoolRubricVersionUseCase
 
         String safeName = normalizeRequiredText(
                 command.name(),
-                "The Rubric version name must not be empty."
+                RubricSchoolMessages.RUBRIC_VERSION_NAME_MUST_NOT_EMPTY
         );
         boolean descriptionProvided = isDescriptionProvided(command);
         String safeDescription = normalizeDescription(command);
@@ -88,47 +91,41 @@ public class UpdateSchoolRubricVersionUseCase
 
     private void requireActiveSchoolMember(UUID currentUserId, UUID schoolId) {
         if (!userRepository.existsByIdAndStatus(currentUserId, UserStatus.ACTIVE)) {
-            throw new UnauthorizedException("The account does not exist or has been locked.");
+            throw new UnauthorizedException(RubricSchoolMessages.ACCOUNT_DOES_NOT_EXIST_OR_HAS);
         }
 
         SchoolUser schoolUser = schoolUserRepository.findByUserId(currentUserId)
                 .orElseThrow(() ->
-                        new ForbiddenException("The account is not linked to a school.")
+                        new ForbiddenException(RubricSchoolMessages.ACCOUNT_NOT_LINKED_SCHOOL)
                 );
         if (!schoolUser.getSchoolId().equals(schoolId)) {
-            throw new ForbiddenException(
-                    "You are not allowed to update data of another school."
-            );
+            throw new ForbiddenException(RubricSchoolMessages.YOU_NOT_ALLOWED_UPDATE_DATA_ANOTHER);
         }
         School school = schoolRepository.findById(schoolId)
                 .orElseThrow(() ->
-                        new ResourceNotFoundException("School not found.")
+                        new ResourceNotFoundException(RubricSchoolMessages.SCHOOL_NOT_FOUND)
                 );
         if (!school.isActive()) {
-            throw new ForbiddenException("This school is disabled.");
+            throw new ForbiddenException(RubricSchoolMessages.SCHOOL_DISABLED);
         }
     }
 
     private RubricVersion loadDraftVersionOwnedBySchool(UpdateSchoolRubricVersionCommand command) {
         RubricVersion version = rubricVersionRepository.findById(command.versionId())
                 .orElseThrow(() ->
-                        new ResourceNotFoundException("Rubric Version not found.")
+                        new ResourceNotFoundException(RubricSchoolMessages.RUBRIC_VERSION_NOT_FOUND_3)
                 );
         if (version.getStatus() != RubricStatus.DRAFT) {
-            throw new IllegalArgumentException(
-                    "Only a Rubric Version in DRAFT status can be updated."
-            );
+            throw new LocalizedIllegalArgumentException(RubricSchoolMessages.ONLY_RUBRIC_VERSION_DRAFT_STATUS_CAN);
         }
 
         Rubric rubric = rubricRepository.findById(version.getRubricId())
                 .orElseThrow(() ->
-                        new ResourceNotFoundException("Parent Rubric not found.")
+                        new ResourceNotFoundException(RubricSchoolMessages.PARENT_RUBRIC_NOT_FOUND)
                 );
         if (rubric.getOwnerType() != RubricOwnerType.SCHOOL
                 || !rubric.getSchoolId().equals(command.schoolId())) {
-            throw new ForbiddenException(
-                    "This Rubric Version does not belong to your school."
-            );
+            throw new ForbiddenException(RubricSchoolMessages.RUBRIC_VERSION_DOES_NOT_BELONG_YOUR);
         }
         return version;
     }
@@ -143,9 +140,7 @@ public class UpdateSchoolRubricVersionUseCase
                 ? command.effectiveTo() : version.getEffectiveTo();
         if (finalEffectiveTo != null
                 && finalEffectiveFrom.isAfter(finalEffectiveTo)) {
-            throw new IllegalArgumentException(
-                    "The effective start date must not be later than the effective end date."
-            );
+            throw new LocalizedIllegalArgumentException(RubricSchoolMessages.EFFECTIVE_START_DATE_MUST_NOT_LATER);
         }
     }
 
@@ -156,9 +151,7 @@ public class UpdateSchoolRubricVersionUseCase
         BigDecimal finalScoreMax = command.scoringScaleMax() != null
                 ? command.scoringScaleMax() : version.getScoringScaleMax();
         if (finalScoreMin.compareTo(finalScoreMax) > 0) {
-            throw new IllegalArgumentException(
-                    "The minimum score must not be greater than the maximum score."
-            );
+            throw new LocalizedIllegalArgumentException(RubricSchoolMessages.MINIMUM_SCORE_MUST_NOT_GREATER_THAN);
         }
 
         rubricResultBandRepository.findByRubricVersionId(command.versionId()).forEach(band ->
@@ -191,21 +184,19 @@ public class UpdateSchoolRubricVersionUseCase
                     safeMethod
             );
         } catch (DataConflictException e) {
-            throw new IllegalArgumentException(
-                    "Cannot update the Rubric Version because the data is duplicated or invalid."
-            );
+            throw new LocalizedIllegalArgumentException(RubricSchoolMessages.CANNOT_UPDATE_RUBRIC_VERSION_BECAUSE_DATA);
         }
     }
 
-    private String normalizeRequiredText(String value, String errorMessage) {
+    private String normalizeRequiredText(String value, MessageKey errorMessage) {
         if (value == null) {
-            throw new IllegalArgumentException(errorMessage);
+            throw new LocalizedIllegalArgumentException(errorMessage);
         }
 
         String normalizedValue = StringNormalization.trimAndCollapseSpaces(value);
 
         if (normalizedValue.isBlank()) {
-            throw new IllegalArgumentException(errorMessage);
+            throw new LocalizedIllegalArgumentException(errorMessage);
         }
 
         return normalizedValue;

@@ -57,7 +57,7 @@ class GraphQLQuestionControllerTests {
     void should_resolve_created_by_user_via_user_data_loader() {
         QuestionDto dto = question(createdById);
         UserDto user = new UserDto(createdById, "teacher@example.com", null, "Nguyễn Văn A",
-            null, null, null, null, null, null);
+            null, null, null, null, null, null, null);
         DataFetchingEnvironment env = mock(DataFetchingEnvironment.class);
         DataLoader loader = mock(DataLoader.class);
         when(env.<UUID, UserDto>getDataLoader(UserGraphQLDataLoaderConfig.USER_BY_USER_ID)).thenReturn(loader);

@@ -12,6 +12,7 @@ type User {
     dateOfBirth: Date
     address: String 
     avatarUrl: String
+    preferredLanguage: String
     createdAt: DateTime
     updatedAt: DateTime
     roles: [Role!]

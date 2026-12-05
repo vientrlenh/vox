@@ -20,6 +20,7 @@ public class User extends BaseModel {
     private String address;
     private String avatarUrl;
     private UserStatus status;
+    private PreferredLanguage preferredLanguage;
 
     public User() {}
 
@@ -128,6 +129,25 @@ public class User extends BaseModel {
             .build();
     }
 
+    public PreferredLanguage getPreferredLanguage() {
+        return preferredLanguage;
+    }
+
+    public void setPreferredLanguage(PreferredLanguage preferredLanguage) {
+        this.preferredLanguage = preferredLanguage;
+    }
+
+    /**
+     * Changes the saved language. A saved value is never cleared back to null, so null is refused here as a second
+     * line of defence behind the request validation.
+     */
+    public void changePreferredLanguage(PreferredLanguage preferredLanguage) {
+        if (preferredLanguage == null) {
+            throw new IllegalArgumentException("Preferred language must not be empty");
+        }
+        this.preferredLanguage = preferredLanguage;
+    }
+
     public void softDelete() {
         this.status = UserStatus.DISABLED;
     }
@@ -184,6 +204,11 @@ public class User extends BaseModel {
 
         public Builder avatarUrl(String avatarUrl) {
             target.avatarUrl = avatarUrl;
+            return this;
+        }
+
+        public Builder preferredLanguage(PreferredLanguage preferredLanguage) {
+            target.preferredLanguage = preferredLanguage;
             return this;
         }
 

@@ -17,6 +17,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.UUID;
+import com.sep.vox.domain.message.RubricSchoolMessages;
+import com.sep.vox.domain.message.LocalizedIllegalArgumentException;
 
 @Service
 @RequiredArgsConstructor
@@ -35,18 +37,18 @@ public class DeleteSchoolRubricResultBandUseCase implements IUseCase<DeleteSchoo
     public Void execute(DeleteSchoolRubricResultBandCommand command) {
         UUID currentUserId = userContextPort.getCurrentAuthenticatedUserId();
         User currentUser = userRepository.findById(currentUserId)
-                .orElseThrow(() -> new UnauthorizedException("The account does not exist."));
+                .orElseThrow(() -> new UnauthorizedException(RubricSchoolMessages.ACCOUNT_DOES_NOT_EXIST));
         if (currentUser.getStatus() != UserStatus.ACTIVE) {
-            throw new UnauthorizedException("The account is locked.");
+            throw new UnauthorizedException(RubricSchoolMessages.ACCOUNT_LOCKED);
         }
 
         RubricVersion version = loadDraftVersionOwnedBySchool(command, currentUserId);
         requireActiveSchool(command.schoolId());
 
         RubricResultBand resultBand = rubricResultBandRepository.findById(command.resultBandId())
-                .orElseThrow(() -> new ResourceNotFoundException("This result band was not found."));
+                .orElseThrow(() -> new ResourceNotFoundException(RubricSchoolMessages.RESULT_BAND_NOT_FOUND));
         if (!resultBand.getRubricVersionId().equals(version.getId())) {
-            throw new IllegalArgumentException("This result band does not belong to the selected Rubric version.");
+            throw new LocalizedIllegalArgumentException(RubricSchoolMessages.RESULT_BAND_DOES_NOT_BELONG_SELECTED);
         }
 
         rubricResultBandRepository.deleteById(resultBand.getId());
@@ -55,28 +57,28 @@ public class DeleteSchoolRubricResultBandUseCase implements IUseCase<DeleteSchoo
 
     private RubricVersion loadDraftVersionOwnedBySchool(DeleteSchoolRubricResultBandCommand command, UUID currentUserId) {
         RubricVersion version = rubricVersionRepository.findById(command.versionId())
-                .orElseThrow(() -> new ResourceNotFoundException("Rubric version not found."));
+                .orElseThrow(() -> new ResourceNotFoundException(RubricSchoolMessages.RUBRIC_VERSION_NOT_FOUND_2));
         if (version.getStatus() != RubricStatus.DRAFT) {
-            throw new IllegalArgumentException("Result bands can only be deleted while the version is in DRAFT status.");
+            throw new LocalizedIllegalArgumentException(RubricSchoolMessages.RESULT_BANDS_CAN_ONLY_DELETED_WHILE);
         }
 
         Rubric rubric = rubricRepository.findById(version.getRubricId())
-                .orElseThrow(() -> new ResourceNotFoundException("Parent Rubric not found."));
+                .orElseThrow(() -> new ResourceNotFoundException(RubricSchoolMessages.PARENT_RUBRIC_NOT_FOUND));
         SchoolUser schoolUser = schoolUserRepository.findByUserId(currentUserId)
-                .orElseThrow(() -> new ForbiddenException("Your account is not linked to any school."));
+                .orElseThrow(() -> new ForbiddenException(RubricSchoolMessages.YOUR_ACCOUNT_NOT_LINKED_ANY_SCHOOL));
         if (rubric.getOwnerType() != RubricOwnerType.SCHOOL ||
                 !rubric.getSchoolId().equals(command.schoolId()) ||
                 !schoolUser.getSchoolId().equals(rubric.getSchoolId())) {
-            throw new ForbiddenException("You are not allowed to delete data of another school.");
+            throw new ForbiddenException(RubricSchoolMessages.YOU_NOT_ALLOWED_DELETE_DATA_ANOTHER);
         }
         return version;
     }
 
     private void requireActiveSchool(UUID schoolId) {
         School school = schoolRepository.findById(schoolId)
-                .orElseThrow(() -> new ResourceNotFoundException("School not found."));
+                .orElseThrow(() -> new ResourceNotFoundException(RubricSchoolMessages.SCHOOL_NOT_FOUND));
         if (!school.isActive()) {
-            throw new ForbiddenException("Action denied: this school is disabled in the system.");
+            throw new ForbiddenException(RubricSchoolMessages.ACTION_DENIED_SCHOOL_DISABLED_SYSTEM);
         }
     }
 }

@@ -409,7 +409,7 @@ class GraphQLSchoolControllerTests {
     @SuppressWarnings("unchecked")
     void school_user_user_field_should_load_related_user() {
         SchoolUserDto response = schoolUserDto(UUID.randomUUID(), schoolId, userId);
-        UserDto expected = new UserDto(userId, "student@example.com", null, "Student", null, null, null, null, null, null);
+        UserDto expected = new UserDto(userId, "student@example.com", null, "Student", null, null, null, null, null, null, null);
         DataFetchingEnvironment env = mock(DataFetchingEnvironment.class);
         DataLoader<UUID, UserDto> loader = mock(DataLoader.class);
         when(env.<UUID, UserDto>getDataLoader(UserGraphQLDataLoaderConfig.USER_BY_USER_ID)).thenReturn(loader);

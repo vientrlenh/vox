@@ -10,4 +10,5 @@ public interface UserContextPort {
     UUID getCurrentSchoolId();
     boolean isSchoolAdmin();
     boolean isTeacher();
+    Optional<String> findCurrentPreferredLanguage();
 }

@@ -5,6 +5,7 @@ import java.util.List;
 
 import com.sep.vox.domain.common.PageResult;
 import com.sep.vox.domain.dto.UserDto;
+import com.sep.vox.domain.model.user.PreferredLanguage;
 import com.sep.vox.domain.model.user.User;
 import com.sep.vox.domain.valueobject.DateOfBirth;
 import com.sep.vox.domain.valueobject.Email;
@@ -24,7 +25,8 @@ public final class UserDtoMapper {
             user.getAddress(), 
             user.getAvatarUrl(), 
             user.getCreatedAt(), 
-            user.getUpdatedAt()
+            user.getUpdatedAt(),
+            codeOf(user.getPreferredLanguage())
         );
     }
 
@@ -42,6 +44,10 @@ public final class UserDtoMapper {
             userPage.totalElements(), 
             userPage.totalPages()
         );
+    }
+
+    private static String codeOf(PreferredLanguage language) {
+        return language == null ? null : language.code();
     }
 
     private static String valueOf(Email email) {

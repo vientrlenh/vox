@@ -21,6 +21,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.UUID;
+import com.sep.vox.domain.message.RubricSchoolMessages;
+import com.sep.vox.domain.message.LocalizedIllegalArgumentException;
 
 @Service
 @RequiredArgsConstructor
@@ -55,33 +57,33 @@ public class CreateSchoolRubricUseCase implements IUseCase<CreateSchoolRubricCom
     private void requireActiveSchoolMember(CreateSchoolRubricCommand command) {
         UUID currentUserId = userContextPort.getCurrentAuthenticatedUserId();
         User currentUser = userRepository.findById(currentUserId)
-                .orElseThrow(() -> new UnauthorizedException("Account not found."));
+                .orElseThrow(() -> new UnauthorizedException(RubricSchoolMessages.ACCOUNT_NOT_FOUND));
         if (currentUser.getStatus() != UserStatus.ACTIVE) {
-            throw new UnauthorizedException("The account has been locked.");
+            throw new UnauthorizedException(RubricSchoolMessages.ACCOUNT_HAS_BEEN_LOCKED);
         }
 
         // Strict school membership check to prevent cross-tenant data leaks.
         SchoolUser schoolUser = schoolUserRepository.findByUserId(currentUserId)
-                .orElseThrow(() -> new ForbiddenException("Your account is not assigned to any school."));
+                .orElseThrow(() -> new ForbiddenException(RubricSchoolMessages.YOUR_ACCOUNT_NOT_ASSIGNED_ANY_SCHOOL));
         if (!schoolUser.getSchoolId().equals(command.schoolId())) {
-            throw new ForbiddenException("SECURITY: you are not allowed to create a Rubric for another school.");
+            throw new ForbiddenException(RubricSchoolMessages.SECURITY_YOU_NOT_ALLOWED_CREATE_RUBRIC);
         }
 
         School school = schoolRepository.findById(command.schoolId())
-                .orElseThrow(() -> new ResourceNotFoundException("School information not found."));
+                .orElseThrow(() -> new ResourceNotFoundException(RubricSchoolMessages.SCHOOL_INFORMATION_NOT_FOUND));
         if (!school.isActive()) {
-            throw new IllegalArgumentException("The school is locked, so this operation cannot be performed.");
+            throw new LocalizedIllegalArgumentException(RubricSchoolMessages.SCHOOL_LOCKED_SO_OPERATION_CANNOT_PERFORMED);
         }
     }
 
     private void requireActiveLanguageAndFramework(CreateSchoolRubricCommand command) {
         if (!languageRepository.existsById(command.languageId())) {
-            throw new ResourceNotFoundException("The specified language does not exist in the system.");
+            throw new ResourceNotFoundException(RubricSchoolMessages.SPECIFIED_LANGUAGE_DOES_NOT_EXIST_SYSTEM);
         }
         Framework framework = frameworkRepository.findById(command.frameworkId())
-                .orElseThrow(() -> new ResourceNotFoundException("Framework not found."));
+                .orElseThrow(() -> new ResourceNotFoundException(RubricSchoolMessages.FRAMEWORK_NOT_FOUND));
         if (!framework.isActive()) {
-            throw new IllegalArgumentException("This Framework has been disabled.");
+            throw new LocalizedIllegalArgumentException(RubricSchoolMessages.FRAMEWORK_HAS_BEEN_DISABLED);
         }
     }
 
@@ -105,9 +107,7 @@ public class CreateSchoolRubricUseCase implements IUseCase<CreateSchoolRubricCom
                 RubricOwnerType.SCHOOL.toString(), command.schoolId(), command.languageId(),
                 command.frameworkId(), safeCode);
         if (isCodeTaken) {
-            throw new ResourceDuplicatedException("Your school already has an assessment Rubric with code '"
-                    + safeCode + "' for this language and framework. Use another code"
-                    + " (for example named after the grade level: ENG-K10, ENG-K11).");
+            throw new ResourceDuplicatedException(RubricSchoolMessages.YOUR_SCHOOL_ALREADY_HAS_ASSESSMENT_RUBRIC, safeCode);
         }
     }
 }

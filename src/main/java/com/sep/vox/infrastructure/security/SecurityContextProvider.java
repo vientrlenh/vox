@@ -47,6 +47,18 @@ public class SecurityContextProvider implements UserContextPort {
     }
 
     @Override
+    public Optional<String> findCurrentPreferredLanguage() {
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        if (authentication == null || authentication instanceof AnonymousAuthenticationToken) {
+            return Optional.empty();
+        }
+        if (!(authentication.getPrincipal() instanceof CustomUserDetails userDetails)) {
+            return Optional.empty();
+        }
+        return Optional.ofNullable(userDetails.getPreferredLanguage());
+    }
+
+    @Override
     public UUID getCurrentSchoolId() {
         Authentication authentication = getAuthentication();
         CustomUserDetails userDetails = getUserDetails(authentication);

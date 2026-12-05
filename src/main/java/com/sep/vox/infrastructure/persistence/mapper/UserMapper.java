@@ -3,6 +3,7 @@ package com.sep.vox.infrastructure.persistence.mapper;
 import java.time.LocalDate;
 
 import com.sep.vox.domain.model.user.Gender;
+import com.sep.vox.domain.model.user.PreferredLanguage;
 import com.sep.vox.domain.model.user.User;
 import com.sep.vox.domain.model.user.UserStatus;
 import com.sep.vox.domain.valueobject.DateOfBirth;
@@ -29,6 +30,7 @@ public final class UserMapper {
             .updatedAt(jpa.getUpdatedAt())
             .createdBy(jpa.getCreatedBy())
             .updatedBy(jpa.getUpdatedBy())
+            .preferredLanguage(preferredLanguage(jpa.getPreferredLanguage()))
             .build();
     }
 
@@ -48,6 +50,7 @@ public final class UserMapper {
             .updatedAt(user.getUpdatedAt())
             .createdBy(user.getCreatedBy())
             .updatedBy(user.getUpdatedBy())
+            .preferredLanguage(preferredLanguageCode(user.getPreferredLanguage()))
             .build();
     }
 
@@ -73,5 +76,13 @@ public final class UserMapper {
 
     private static Gender gender(String genderValue) {
         return genderValue == null ? null : Gender.valueOf(genderValue);
+    }
+
+    private static PreferredLanguage preferredLanguage(String code) {
+        return code == null ? null : PreferredLanguage.fromCode(code);
+    }
+
+    private static String preferredLanguageCode(PreferredLanguage language) {
+        return language == null ? null : language.code();
     }
 }

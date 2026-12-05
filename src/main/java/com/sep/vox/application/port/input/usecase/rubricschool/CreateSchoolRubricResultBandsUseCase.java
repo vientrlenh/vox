@@ -26,6 +26,8 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.util.*;
+import com.sep.vox.domain.message.RubricSchoolMessages;
+import com.sep.vox.domain.message.LocalizedIllegalArgumentException;
 
 @Service
 @RequiredArgsConstructor
@@ -44,9 +46,9 @@ public class CreateSchoolRubricResultBandsUseCase implements IUseCase<CreateScho
     public List<UUID> execute(CreateSchoolRubricResultBandsCommand command) {
         UUID currentUserId = userContextPort.getCurrentAuthenticatedUserId();
         User currentUser = userRepository.findById(currentUserId)
-                .orElseThrow(() -> new UnauthorizedException("Account not found."));
+                .orElseThrow(() -> new UnauthorizedException(RubricSchoolMessages.ACCOUNT_NOT_FOUND));
         if (currentUser.getStatus() != UserStatus.ACTIVE) {
-            throw new UnauthorizedException("Your account has been locked.");
+            throw new UnauthorizedException(RubricSchoolMessages.YOUR_ACCOUNT_HAS_BEEN_LOCKED);
         }
 
         RubricVersion version = loadDraftVersionOwnedBySchool(command, currentUserId);
@@ -83,35 +85,35 @@ public class CreateSchoolRubricResultBandsUseCase implements IUseCase<CreateScho
         try {
             return rubricResultBandRepository.saveAll(bandsToSave);
         } catch (DataConflictException e) {
-            throw new IllegalArgumentException("Data save error: the result band code (Code) or order already exists in this Rubric version. Please check again.");
+            throw new LocalizedIllegalArgumentException(RubricSchoolMessages.DATA_SAVE_ERROR_RESULT_BAND_CODE);
         }
     }
 
     private RubricVersion loadDraftVersionOwnedBySchool(CreateSchoolRubricResultBandsCommand command, UUID currentUserId) {
         RubricVersion version = rubricVersionRepository.findById(command.versionId())
-                .orElseThrow(() -> new ResourceNotFoundException("Rubric version not found."));
+                .orElseThrow(() -> new ResourceNotFoundException(RubricSchoolMessages.RUBRIC_VERSION_NOT_FOUND_2));
 
         if (version.getStatus() != RubricStatus.DRAFT) {
-            throw new IllegalArgumentException("Result bands can only be added while the Rubric is in DRAFT status.");
+            throw new LocalizedIllegalArgumentException(RubricSchoolMessages.RESULT_BANDS_CAN_ONLY_ADDED_WHILE);
         }
 
         Rubric rubric = rubricRepository.findById(version.getRubricId())
-                .orElseThrow(() -> new ResourceNotFoundException("Parent Rubric not found."));
+                .orElseThrow(() -> new ResourceNotFoundException(RubricSchoolMessages.PARENT_RUBRIC_NOT_FOUND));
 
         SchoolUser schoolUser = schoolUserRepository.findByUserId(currentUserId)
-                .orElseThrow(() -> new ForbiddenException("Your account is not linked to any school."));
+                .orElseThrow(() -> new ForbiddenException(RubricSchoolMessages.YOUR_ACCOUNT_NOT_LINKED_ANY_SCHOOL));
 
         if (rubric.getSchoolId() == null || !rubric.getSchoolId().equals(command.schoolId()) || !schoolUser.getSchoolId().equals(rubric.getSchoolId())) {
-            throw new ForbiddenException("SECURITY: you are not allowed to edit a Rubric of another school.");
+            throw new ForbiddenException(RubricSchoolMessages.SECURITY_YOU_NOT_ALLOWED_EDIT_RUBRIC);
         }
         return version;
     }
 
     private void requireActiveSchool(UUID schoolId) {
         School school = schoolRepository.findById(schoolId)
-                .orElseThrow(() -> new ResourceNotFoundException("School not found."));
+                .orElseThrow(() -> new ResourceNotFoundException(RubricSchoolMessages.SCHOOL_NOT_FOUND));
         if (!school.isActive()) {
-            throw new ForbiddenException("Action denied: this school is disabled in the system.");
+            throw new ForbiddenException(RubricSchoolMessages.ACTION_DENIED_SCHOOL_DISABLED_SYSTEM);
         }
     }
 
@@ -121,11 +123,11 @@ public class CreateSchoolRubricResultBandsUseCase implements IUseCase<CreateScho
                                   NavigableMap<BigDecimal, RubricResultBand> bandsSoFarByMin,
                                   Set<Integer> ordersSoFar) {
         if (!uniqueCodes.add(safeCode)) {
-            throw new IllegalArgumentException("The submitted data repeats the result band code (Code): " + safeCode);
+            throw new LocalizedIllegalArgumentException(RubricSchoolMessages.SUBMITTED_DATA_REPEATS_RESULT_BAND_CODE, safeCode);
         }
 
         if (bCmd.mappedScoreMin().compareTo(bCmd.mappedScoreMax()) > 0) {
-            throw new IllegalArgumentException("Result band '" + safeName + "': the minimum converted score must not be greater than the maximum.");
+            throw new LocalizedIllegalArgumentException(RubricSchoolMessages.RESULT_BAND_MINIMUM_CONVERTED_SCORE_MUST, safeName);
         }
 
         RubricResultBandValidator.assertNoOverlap(bandsSoFarByMin, bCmd.mappedScoreMin(), bCmd.mappedScoreMax(), safeName);

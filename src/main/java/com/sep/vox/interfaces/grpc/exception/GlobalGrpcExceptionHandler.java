@@ -11,12 +11,17 @@ import com.sep.vox.application.exception.ResourceDuplicatedException;
 import com.sep.vox.application.exception.ForbiddenException;
 import com.sep.vox.application.exception.ResourceNotFoundException;
 import com.sep.vox.application.exception.UnauthorizedException;
+import com.sep.vox.interfaces.shared.locale.Messages;
 
 import io.grpc.Status;
 import io.grpc.StatusException;
+import lombok.RequiredArgsConstructor;
 
 @Component
+@RequiredArgsConstructor
 public class GlobalGrpcExceptionHandler implements GrpcExceptionHandler{
+
+    private final Messages messages;
 
     @Override
     public @Nullable StatusException handleException(Throwable exception) {
@@ -24,7 +29,7 @@ public class GlobalGrpcExceptionHandler implements GrpcExceptionHandler{
         if (status == null) {
             return null;
         }
-        return status.withDescription(descriptionOf(exception)).asException();
+        return status.withDescription(messages.of(exception)).asException();
     }
 
     private @Nullable Status statusOf(Throwable exception) {
@@ -36,14 +41,6 @@ public class GlobalGrpcExceptionHandler implements GrpcExceptionHandler{
             case UnauthorizedException _, AuthenticationException _ -> Status.UNAUTHENTICATED;
             case BusinessRuleViolationException _ -> Status.FAILED_PRECONDITION;
             default -> null;
-        };
-    }
-
-    private @Nullable String descriptionOf(Throwable exception) {
-        return switch (exception) {
-            case AccessDeniedException _ -> "Access denied";
-            case AuthenticationException _ -> "Invalid authentication state";
-            default -> exception.getMessage();
         };
     }
 

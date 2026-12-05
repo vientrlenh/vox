@@ -1,5 +1,7 @@
 package com.sep.vox.application.port.input.usecase.importfile;
 
+import com.sep.vox.domain.message.ImportFileMessages;
+import com.sep.vox.domain.message.LocalizedIllegalArgumentException;
 import com.sep.vox.domain.model.importfile.ImportSession;
 import com.sep.vox.domain.model.school.School;
 import java.util.UUID;
@@ -38,7 +40,7 @@ public class ViewImportSessionsUseCase implements IUseCase<ViewImportSessionsQue
     @Transactional(readOnly = true)
     public PageResult<ImportSessionSummaryResponse> execute(ViewImportSessionsQuery input) {
         if (input == null || input.page() <= 0 || input.size() <= 0) {
-            throw new IllegalArgumentException("Invalid page number and page size");
+            throw new LocalizedIllegalArgumentException(ImportFileMessages.INVALID_PAGE_NUMBER_AND_PAGE_SIZE);
         }
         UUID currentUserId = userContextPort.getCurrentAuthenticatedUserId();
         User currentUser = findCurrentUser(currentUserId);
@@ -57,24 +59,24 @@ public class ViewImportSessionsUseCase implements IUseCase<ViewImportSessionsQue
 
     private User findCurrentUser(UUID currentUserId) {
         User user = userRepository.findById(currentUserId)
-            .orElseThrow(() -> new ResourceNotFoundException("Current user not found"));
+            .orElseThrow(() -> new ResourceNotFoundException(ImportFileMessages.CURRENT_USER_NOT_FOUND));
         if (user.getStatus() != UserStatus.ACTIVE) {
-            throw new IllegalArgumentException("Current user is not active");
+            throw new LocalizedIllegalArgumentException(ImportFileMessages.CURRENT_USER_NOT_ACTIVE);
         }
         return user;
     }
 
     private UUID getSchoolId(User currentUser) {
         SchoolUser schoolUser = schoolUserRepository.findByUserId(currentUser.getId())
-            .orElseThrow(() -> new IllegalArgumentException("Current user does not belong to any school"));
+            .orElseThrow(() -> new LocalizedIllegalArgumentException(ImportFileMessages.CURRENT_USER_DOES_NOT_BELONG_ANY));
         return schoolUser.getSchoolId();
     }
 
     private void validateSchool(UUID schoolId) {
         School school = schoolRepository.findById(schoolId)
-            .orElseThrow(() -> new ResourceNotFoundException("School not found"));
+            .orElseThrow(() -> new ResourceNotFoundException(ImportFileMessages.SCHOOL_NOT_FOUND));
         if (!school.isActive()) {
-            throw new IllegalArgumentException("School is not active");
+            throw new LocalizedIllegalArgumentException(ImportFileMessages.SCHOOL_NOT_ACTIVE);
         }
     }
 }

@@ -18,6 +18,8 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import com.sep.vox.domain.message.AssessmentAppealMessages;
+import com.sep.vox.support.MessageTestSupport;
 import com.sep.vox.application.common.DateMapper;
 import com.sep.vox.application.exception.ForbiddenException;
 import com.sep.vox.application.port.input.command.assessmentappeal.ApproveAssessmentAppealCommand;
@@ -124,7 +126,9 @@ public class ApproveAndClaimAssessmentAppealUseCaseTests {
 
         assertThatThrownBy(() -> useCase.execute(appealId))
             .isInstanceOf(ForbiddenException.class)
-            .hasMessageContaining("teacher in charge of the test");
+            .hasMessage(AssessmentAppealMessages.ONLY_TEACHER_CHARGE_TEST_CAN_CLAIM.key());
+        assertThat(MessageTestSupport.text(AssessmentAppealMessages.ONLY_TEACHER_CHARGE_TEST_CAN_CLAIM, MessageTestSupport.ENGLISH)).isEqualTo("Only the teacher in charge of the test can claim the grading. A school admin should approve the appeal and then assign a grader.");
+        assertThat(MessageTestSupport.text(AssessmentAppealMessages.ONLY_TEACHER_CHARGE_TEST_CAN_CLAIM, MessageTestSupport.VIETNAMESE)).isEqualTo("Ch\u1ec9 gi\u00e1o vi\u00ean ph\u1ee5 tr\u00e1ch b\u00e0i ki\u1ec3m tra m\u1edbi c\u00f3 th\u1ec3 nh\u1eadn ch\u1ea5m. Qu\u1ea3n tr\u1ecb vi\u00ean tr\u01b0\u1eddng c\u1ea7n ph\u00ea duy\u1ec7t ph\u00fac kh\u1ea3o r\u1ed3i ph\u00e2n c\u00f4ng ng\u01b0\u1eddi ch\u1ea5m.");
 
         verify(approveAssessmentAppealUseCase, never()).execute(any());
         verify(assignAssessmentAppealReviewerUseCase, never()).execute(any());

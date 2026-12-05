@@ -1,5 +1,7 @@
 package com.sep.vox.application.port.input.usecase.assessmentpolicysystem;
 
+import com.sep.vox.domain.message.AssessmentPolicySystemMessages;
+import com.sep.vox.domain.message.LocalizedIllegalArgumentException;
 import com.sep.vox.application.exception.ForbiddenException;
 import com.sep.vox.application.exception.ResourceNotFoundException;
 import com.sep.vox.application.exception.UnauthorizedException;
@@ -31,19 +33,19 @@ public class DeleteSystemAssessmentPolicyUseCase implements IUseCase<DeleteSyste
     public Void execute(DeleteSystemAssessmentPolicyCommand command) {
         UUID currentUserId = userContextPort.getCurrentAuthenticatedUserId();
         User currentUser = userRepository.findById(currentUserId)
-                .orElseThrow(() -> new UnauthorizedException("Account not found."));
+                .orElseThrow(() -> new UnauthorizedException(AssessmentPolicySystemMessages.ACCOUNT_NOT_FOUND));
         if (currentUser.getStatus() != UserStatus.ACTIVE) {
-            throw new UnauthorizedException("The account has been locked.");
+            throw new UnauthorizedException(AssessmentPolicySystemMessages.ACCOUNT_HAS_BEEN_LOCKED);
         }
 
         AssessmentPolicy policy = assessmentPolicyRepository.findById(command.policyId())
-                .orElseThrow(() -> new ResourceNotFoundException("Assessment Policy not found."));
+                .orElseThrow(() -> new ResourceNotFoundException(AssessmentPolicySystemMessages.ASSESSMENT_POLICY_NOT_FOUND));
         if (policy.getSchoolId() != null) {
-            throw new ForbiddenException("A school's Assessment Policy cannot be modified here.");
+            throw new ForbiddenException(AssessmentPolicySystemMessages.SCHOOLS_ASSESSMENT_POLICY_CANNOT_MODIFIED_HERE);
         }
 
         if (policy.getStatus() != AssessmentPolicyStatus.DRAFT) {
-            throw new IllegalArgumentException("Only an Assessment Policy in the DRAFT status can be deleted. Use Archive if the Policy is already PUBLISHED.");
+            throw new LocalizedIllegalArgumentException(AssessmentPolicySystemMessages.ONLY_ASSESSMENT_POLICY_DRAFT_STATUS_CAN);
         }
         assessmentPolicyRepository.deleteById(policy.getId());
         return null;

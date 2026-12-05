@@ -33,6 +33,8 @@ import com.sep.vox.domain.repository.RubricRepository;
 import com.sep.vox.domain.repository.RubricResultBandRepository;
 import com.sep.vox.domain.repository.RubricVersionRepository;
 import com.sep.vox.domain.repository.UserRepository;
+import com.sep.vox.domain.message.RubricSystemMessages;
+import com.sep.vox.support.MessageTestSupport;
 
 public class CreateSystemRubricResultBandsUseCaseTests {
 
@@ -201,6 +203,8 @@ public class CreateSystemRubricResultBandsUseCaseTests {
 
         org.assertj.core.api.Assertions.assertThatThrownBy(() -> useCase.execute(command))
             .isInstanceOf(IllegalArgumentException.class)
-            .hasMessage("Data save error: the result band code (Code) or order already exists in this system Rubric version.");
+            .hasMessage(RubricSystemMessages.DATA_SAVE_ERROR_RESULT_BAND_CODE.key());
+        org.assertj.core.api.Assertions.assertThat(MessageTestSupport.text(RubricSystemMessages.DATA_SAVE_ERROR_RESULT_BAND_CODE, MessageTestSupport.ENGLISH)).isEqualTo("Data save error: the result band code (Code) or order already exists in this system Rubric version.");
+        org.assertj.core.api.Assertions.assertThat(MessageTestSupport.text(RubricSystemMessages.DATA_SAVE_ERROR_RESULT_BAND_CODE, MessageTestSupport.VIETNAMESE)).isEqualTo("L\u1ed7i l\u01b0u d\u1eef li\u1ec7u: m\u00e3 d\u1ea3i k\u1ebft qu\u1ea3 (Code) ho\u1eb7c th\u1ee9 t\u1ef1 \u0111\u00e3 t\u1ed3n t\u1ea1i trong phi\u00ean b\u1ea3n rubric h\u1ec7 th\u1ed1ng n\u00e0y.");
     }
 }

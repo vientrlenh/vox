@@ -1,5 +1,6 @@
 package com.sep.vox.application.port.input.usecase.assessmentsession;
 
+import com.sep.vox.domain.message.AssessmentSessionMessages;
 import com.sep.vox.domain.model.assessment.Assessment;
 import com.sep.vox.domain.model.assessment.AssessmentSession;
 import com.sep.vox.domain.model.subscription.SchoolSubscription;
@@ -45,12 +46,12 @@ public class CompleteAssessmentSessionGradingUseCase implements IUseCase<Complet
     @Transactional
     public Void execute(CompleteAssessmentSessionGradingCommand input) {
         AssessmentSession session = assessmentSessionRepository.findById(input.assessmentSessionId())
-            .orElseThrow(() -> new ResourceNotFoundException("Assessment session not found"));
+            .orElseThrow(() -> new ResourceNotFoundException(AssessmentSessionMessages.ASSESSMENT_SESSION_NOT_FOUND));
 
         Assessment assessment = assessmentRepository.findById(session.getAssessmentId())
-            .orElseThrow(() -> new ResourceNotFoundException("Assessment not found"));
+            .orElseThrow(() -> new ResourceNotFoundException(AssessmentSessionMessages.ASSESSMENT_NOT_FOUND));
         SchoolSubscription subscription = schoolSubscriptionRepository.findActiveBySchoolId(assessment.getSchoolId())
-            .orElseThrow(() -> new ResourceNotFoundException("The school has no active subscription plan"));
+            .orElseThrow(() -> new ResourceNotFoundException(AssessmentSessionMessages.SCHOOL_HAS_NO_ACTIVE_SUBSCRIPTION_PLAN));
 
         if (!claimGradedTransition(session)) {
             return null;

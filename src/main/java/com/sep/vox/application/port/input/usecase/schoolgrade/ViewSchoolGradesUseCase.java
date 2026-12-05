@@ -1,5 +1,6 @@
 package com.sep.vox.application.port.input.usecase.schoolgrade;
 
+import com.sep.vox.domain.message.SchoolGradeMessages;
 import java.util.UUID;
 
 import lombok.RequiredArgsConstructor;
@@ -39,7 +40,7 @@ public class ViewSchoolGradesUseCase implements IUseCase<ViewSchoolGradesQuery, 
         validateUserAndAccess(currentUserId, query.schoolId());
 
         if (!schoolRepository.existsById(query.schoolId())) {
-            throw new ResourceNotFoundException("School not found.");
+            throw new ResourceNotFoundException(SchoolGradeMessages.SCHOOL_NOT_FOUND_2);
         }
 
         // status null -> by default hides soft-deleted school years (ARCHIVED).
@@ -69,13 +70,13 @@ public class ViewSchoolGradesUseCase implements IUseCase<ViewSchoolGradesQuery, 
 
     private void validateUserAndAccess(UUID userId, UUID targetSchoolId) {
         if (!userRepository.existsByIdAndStatus(userId, UserStatus.ACTIVE)) {
-            throw new UnauthorizedException("The account does not exist or has been locked.");
+            throw new UnauthorizedException(SchoolGradeMessages.ACCOUNT_DOES_NOT_EXIST_OR_HAS);
         }
         if (!userContextPort.isSystemAdmin()) {
             UUID userSchoolId = schoolUserRepository.findSchoolIdByUserId(userId)
-                .orElseThrow(() -> new ForbiddenException("You are not allowed to view another school's school year."));
+                .orElseThrow(() -> new ForbiddenException(SchoolGradeMessages.YOU_NOT_ALLOWED_VIEW_ANOTHER_SCHOOLS));
             if (!userSchoolId.equals(targetSchoolId)) {
-                throw new ForbiddenException("You are not allowed to view another school's school year.");
+                throw new ForbiddenException(SchoolGradeMessages.YOU_NOT_ALLOWED_VIEW_ANOTHER_SCHOOLS);
             }
         }
     }

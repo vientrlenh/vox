@@ -1,5 +1,8 @@
 package com.sep.vox.application.port.input.usecase.assessmentschedule;
 
+import com.sep.vox.domain.message.AssessmentScheduleMessages;
+import com.sep.vox.domain.message.LocalizedIllegalArgumentException;
+
 import com.sep.vox.domain.model.assessment.AssessmentSchedule;
 import java.time.Instant;
 import java.util.UUID;
@@ -51,9 +54,9 @@ public class UpdateAssessmentScheduleUseCase implements IUseCase<UpdateAssessmen
         // thread is assigning people to this very schedule the two must run one after the other instead of
         // both reading the same stale state.
         AssessmentSchedule schedule = assessmentScheduleRepository.findByIdForUpdate(input.id())
-            .orElseThrow(() -> new ResourceNotFoundException("Assessment schedule not found"));
+            .orElseThrow(() -> new ResourceNotFoundException(AssessmentScheduleMessages.ASSESSMENT_SCHEDULE_NOT_FOUND));
         Assessment assessment = assessmentRepository.findById(schedule.getAssessmentId())
-            .orElseThrow(() -> new ResourceNotFoundException("Assessment not found"));
+            .orElseThrow(() -> new ResourceNotFoundException(AssessmentScheduleMessages.ASSESSMENT_NOT_FOUND));
         authorize(assessment);
         AssessmentEditingGuard.requireScheduleEditable(assessment);
 
@@ -73,10 +76,10 @@ public class UpdateAssessmentScheduleUseCase implements IUseCase<UpdateAssessmen
 
     private void requireEditableForKind(AssessmentSchedule schedule, Assessment assessment, boolean isClassTest) {
         if (isClassTest && assessment.getStatus() != AssessmentStatus.DRAFT && assessment.getStatus() != AssessmentStatus.SCHEDULED) {
-            throw new IllegalArgumentException("The schedule of a class test can only be edited before it starts");
+            throw new LocalizedIllegalArgumentException(AssessmentScheduleMessages.SCHEDULE_CLASS_TEST_CAN_ONLY_EDITED);
         }
         if (!isClassTest && !schedule.isModifiable()) {
-            throw new IllegalArgumentException("An assessment schedule can only be edited while it is a draft");
+            throw new LocalizedIllegalArgumentException(AssessmentScheduleMessages.ASSESSMENT_SCHEDULE_CAN_ONLY_EDITED_WHILE);
         }
     }
 
@@ -89,7 +92,7 @@ public class UpdateAssessmentScheduleUseCase implements IUseCase<UpdateAssessmen
 
     private void requireWindowValid(Assessment assessment, ScheduleWindow window, boolean isClassTest) {
         if (!window.end().isAfter(window.start())) {
-            throw new IllegalArgumentException("The end time must be after the start time");
+            throw new LocalizedIllegalArgumentException(AssessmentScheduleMessages.END_TIME_MUST_AFTER_START_TIME);
         }
         if (assessment.isScheduleWindowShorterThanAssessmentTime(window.start(), window.end())) {
             throw new IllegalArgumentException(AssessmentScheduleWindowMessages.tooShortForAssessmentTime(assessment));
@@ -177,7 +180,7 @@ public class UpdateAssessmentScheduleUseCase implements IUseCase<UpdateAssessmen
             input.startDate(),
             input.endDate());
         if (updated == 0) {
-            throw new IllegalArgumentException("The assessment schedule cannot be updated (its status has changed)");
+            throw new LocalizedIllegalArgumentException(AssessmentScheduleMessages.ASSESSMENT_SCHEDULE_CANNOT_UPDATED_STATUS_HAS);
         }
     }
 
@@ -194,6 +197,6 @@ public class UpdateAssessmentScheduleUseCase implements IUseCase<UpdateAssessmen
         if (assessmentMemberRepository.existsByAssessmentIdAndUserIdAndRole(assessment.getId(), currentUserId, AssessmentMemberRole.CHAIR)) {
             return;
         }
-        throw new ForbiddenException("Access denied");
+        throw new ForbiddenException(AssessmentScheduleMessages.ACCESS_DENIED);
     }
 }

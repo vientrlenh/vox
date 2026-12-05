@@ -1,5 +1,6 @@
 package com.sep.vox.application.port.input.usecase.assessmentpolicyschool;
 
+import com.sep.vox.domain.message.AssessmentPolicySchoolMessages;
 import com.sep.vox.application.exception.ForbiddenException;
 import com.sep.vox.application.exception.ResourceNotFoundException;
 import com.sep.vox.application.exception.UnauthorizedException;
@@ -39,15 +40,15 @@ public class ViewSchoolAssessmentPolicyDetailsUseCase implements IUseCase<ViewSc
         requireActiveUser(currentUserId);
 
         AssessmentPolicy policy = assessmentPolicyRepository.findById(query.policyId())
-                .orElseThrow(() -> new ResourceNotFoundException("This Assessment Policy was not found."));
+                .orElseThrow(() -> new ResourceNotFoundException(AssessmentPolicySchoolMessages.ASSESSMENT_POLICY_WAS_NOT_FOUND));
 
         SchoolUser schoolUser = schoolUserRepository.findByUserId(currentUserId)
-                .orElseThrow(() -> new ForbiddenException("Your account is not linked to any school."));
+                .orElseThrow(() -> new ForbiddenException(AssessmentPolicySchoolMessages.YOUR_ACCOUNT_NOT_LINKED_ANY_SCHOOL));
 
         if (policy.getSchoolId() == null ||
                 !policy.getSchoolId().equals(query.schoolId()) ||
                 !schoolUser.getSchoolId().equals(policy.getSchoolId())) {
-            throw new ForbiddenException("SECURITY: You are not allowed to view the Assessment Policy of another school.");
+            throw new ForbiddenException(AssessmentPolicySchoolMessages.SECURITY_YOU_NOT_ALLOWED_VIEW_ASSESSMENT);
         }
 
         requireSchoolActive(query.schoolId());
@@ -57,17 +58,17 @@ public class ViewSchoolAssessmentPolicyDetailsUseCase implements IUseCase<ViewSc
 
     private void requireActiveUser(UUID currentUserId) {
         User currentUser = userRepository.findById(currentUserId)
-                .orElseThrow(() -> new UnauthorizedException("The account does not exist."));
+                .orElseThrow(() -> new UnauthorizedException(AssessmentPolicySchoolMessages.ACCOUNT_DOES_NOT_EXIST));
         if (currentUser.getStatus() != UserStatus.ACTIVE) {
-            throw new UnauthorizedException("The account is locked.");
+            throw new UnauthorizedException(AssessmentPolicySchoolMessages.ACCOUNT_LOCKED);
         }
     }
 
     private void requireSchoolActive(UUID schoolId) {
         School school = schoolRepository.findById(schoolId)
-                .orElseThrow(() -> new ResourceNotFoundException("School not found."));
+                .orElseThrow(() -> new ResourceNotFoundException(AssessmentPolicySchoolMessages.SCHOOL_NOT_FOUND));
         if (!school.isActive()) {
-            throw new ForbiddenException("Action denied: this school has been deactivated.");
+            throw new ForbiddenException(AssessmentPolicySchoolMessages.ACTION_DENIED_SCHOOL_DEACTIVATED);
         }
     }
 }

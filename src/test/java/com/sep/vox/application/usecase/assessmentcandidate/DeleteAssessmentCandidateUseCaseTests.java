@@ -1,5 +1,6 @@
 package com.sep.vox.application.usecase.assessmentcandidate;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
@@ -14,6 +15,8 @@ import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import com.sep.vox.domain.message.AssessmentCandidateMessages;
+import com.sep.vox.support.MessageTestSupport;
 import com.sep.vox.application.exception.ForbiddenException;
 import com.sep.vox.application.exception.ResourceNotFoundException;
 import com.sep.vox.application.port.input.command.assessmentcandidate.DeleteAssessmentCandidateCommand;
@@ -84,7 +87,9 @@ class DeleteAssessmentCandidateUseCaseTests {
 
         assertThatThrownBy(() -> useCase.execute(new DeleteAssessmentCandidateCommand(assessmentId, candidateId)))
             .isInstanceOf(IllegalArgumentException.class)
-            .hasMessageContaining("already has a submission");
+            .hasMessage(AssessmentCandidateMessages.CANDIDATE_ALREADY_SUBMISSION_CANNOT_REMOVED_FROM.key());
+        assertThat(MessageTestSupport.text(AssessmentCandidateMessages.CANDIDATE_ALREADY_SUBMISSION_CANNOT_REMOVED_FROM, MessageTestSupport.ENGLISH)).isEqualTo("The candidate already has a submission and cannot be removed from the assessment");
+        assertThat(MessageTestSupport.text(AssessmentCandidateMessages.CANDIDATE_ALREADY_SUBMISSION_CANNOT_REMOVED_FROM, MessageTestSupport.VIETNAMESE)).isEqualTo("Th\u00ed sinh \u0111\u00e3 c\u00f3 b\u00e0i n\u1ed9p n\u00ean kh\u00f4ng th\u1ec3 b\u1ecb x\u00f3a kh\u1ecfi b\u00e0i \u0111\u00e1nh gi\u00e1");
         verify(assessmentCandidateRepository, never()).deleteById(any());
     }
 

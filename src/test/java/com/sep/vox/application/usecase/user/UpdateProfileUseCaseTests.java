@@ -1,5 +1,6 @@
 package com.sep.vox.application.usecase.user;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.when;
@@ -22,6 +23,8 @@ import com.sep.vox.application.port.output.UserContextPort;
 import com.sep.vox.domain.model.user.User;
 import com.sep.vox.domain.model.user.UserStatus;
 import com.sep.vox.domain.repository.UserRepository;
+import com.sep.vox.domain.message.UserMessages;
+import com.sep.vox.support.MessageTestSupport;
 
 @ExtendWith(MockitoExtension.class)
 class UpdateProfileUseCaseTests {
@@ -51,6 +54,8 @@ class UpdateProfileUseCaseTests {
 
         assertThatThrownBy(() -> useCase.execute(command))
             .isInstanceOf(ResourceDuplicatedException.class)
-            .hasMessage("Phone number already exists");
+            .hasMessage(UserMessages.PHONE_NUMBER_ALREADY_EXISTS.key());
+        assertThat(MessageTestSupport.text(UserMessages.PHONE_NUMBER_ALREADY_EXISTS, MessageTestSupport.ENGLISH)).isEqualTo("Phone number already exists");
+        assertThat(MessageTestSupport.text(UserMessages.PHONE_NUMBER_ALREADY_EXISTS, MessageTestSupport.VIETNAMESE)).isEqualTo("S\u1ed1 \u0111i\u1ec7n tho\u1ea1i \u0111\u00e3 t\u1ed3n t\u1ea1i");
     }
 }

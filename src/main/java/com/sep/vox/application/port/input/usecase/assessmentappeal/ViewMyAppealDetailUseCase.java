@@ -1,5 +1,7 @@
 package com.sep.vox.application.port.input.usecase.assessmentappeal;
 
+import com.sep.vox.domain.message.AssessmentAppealMessages;
+
 import java.util.UUID;
 
 import lombok.RequiredArgsConstructor;
@@ -27,6 +29,6 @@ public class ViewMyAppealDetailUseCase implements IUseCase<UUID, AppealDetailInf
     public AppealDetailInfo execute(UUID appealId) {
         return assessmentAppealQueryRepository.findStudentDetailById(
                 appealId, userContextPort.getCurrentAuthenticatedUserId())
-            .orElseThrow(() -> new ForbiddenException("You are not allowed to view this appeal."));
+            .orElseThrow(() -> new ForbiddenException(AssessmentAppealMessages.YOU_NOT_ALLOWED_VIEW_APPEAL));
     }
 }

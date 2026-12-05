@@ -14,6 +14,8 @@ import com.sep.vox.domain.common.PageResult;
 import com.sep.vox.domain.dto.SchoolBalanceEntryDto;
 import com.sep.vox.domain.model.school.SchoolBalanceEntryType;
 import com.sep.vox.domain.repository.SchoolBalanceEntryRepository;
+import com.sep.vox.domain.message.LocalizedIllegalArgumentException;
+import com.sep.vox.domain.message.BalanceMessages;
 
 /** Statement of a school's balance, newest first. */
 @Service
@@ -61,7 +63,7 @@ public class ViewSchoolBalanceEntriesUseCase
         try {
             return SchoolBalanceEntryType.valueOf(entryType);
         } catch (IllegalArgumentException e) {
-            throw new IllegalArgumentException("Invalid balance entry type: " + entryType);
+            throw new LocalizedIllegalArgumentException(BalanceMessages.INVALID_BALANCE_ENTRY_TYPE, entryType);
         }
     }
 }

@@ -33,6 +33,9 @@ import com.sep.vox.domain.model.assessment.AssessmentGradingAssignment;
 import com.sep.vox.domain.model.assessment.GradingRoundType;
 import com.sep.vox.domain.repository.AssessmentCandidateResultRepository;
 import com.sep.vox.domain.repository.AssessmentGradingAssignmentRepository;
+import com.sep.vox.domain.message.AssessmentGradingMessages;
+import com.sep.vox.support.MessageTestSupport;
+import com.sep.vox.domain.message.Localizable;
 
 class ClaimClassTestGradingUseCaseTests {
 
@@ -107,7 +110,9 @@ class ClaimClassTestGradingUseCaseTests {
     void should_reject_appeal_round() {
         assertThatThrownBy(() -> useCase.execute(command(GradingRoundType.APPEAL, RESULT_ID)))
             .isInstanceOf(IllegalArgumentException.class)
-            .hasMessageContaining("appeal screen");
+            .hasMessage(AssessmentGradingMessages.APPEAL_ROUNDS_CLAIMED_FROM_APPEAL_SCREEN.key());
+        assertThat(MessageTestSupport.text(AssessmentGradingMessages.APPEAL_ROUNDS_CLAIMED_FROM_APPEAL_SCREEN, MessageTestSupport.ENGLISH)).isEqualTo("Appeal rounds are claimed from the appeal screen, not here.");
+        assertThat(MessageTestSupport.text(AssessmentGradingMessages.APPEAL_ROUNDS_CLAIMED_FROM_APPEAL_SCREEN, MessageTestSupport.VIETNAMESE)).isEqualTo("V\u00f2ng ph\u00fac kh\u1ea3o \u0111\u01b0\u1ee3c nh\u1eadn ch\u1ea5m t\u1eeb m\u00e0n h\u00ecnh ph\u00fac kh\u1ea3o, kh\u00f4ng ph\u1ea3i \u1edf \u0111\u00e2y.");
 
         verify(assessmentGradingAssignmentRepository, never()).saveAll(anyList());
     }
@@ -120,7 +125,9 @@ class ClaimClassTestGradingUseCaseTests {
 
         assertThatThrownBy(() -> useCase.execute(command(GradingRoundType.SPOT_CHECK, RESULT_ID)))
             .isInstanceOf(ResourceNotFoundException.class)
-            .hasMessageContaining("does not belong to this assessment");
+            .hasMessage(AssessmentGradingMessages.SUBMISSION_DOES_NOT_BELONG_ASSESSMENT.key());
+        assertThat(MessageTestSupport.text(AssessmentGradingMessages.SUBMISSION_DOES_NOT_BELONG_ASSESSMENT, MessageTestSupport.ENGLISH)).isEqualTo("The submission does not belong to this assessment.");
+        assertThat(MessageTestSupport.text(AssessmentGradingMessages.SUBMISSION_DOES_NOT_BELONG_ASSESSMENT, MessageTestSupport.VIETNAMESE)).isEqualTo("B\u00e0i n\u1ed9p kh\u00f4ng thu\u1ed9c b\u00e0i \u0111\u00e1nh gi\u00e1 n\u00e0y.");
     }
 
     /** SPOT_CHECK only takes RELEASED submissions -- the rule lives in GradingRoundPolicy and is not re-derived. */
@@ -131,7 +138,10 @@ class ClaimClassTestGradingUseCaseTests {
 
         assertThatThrownBy(() -> useCase.execute(command(GradingRoundType.SPOT_CHECK, RESULT_ID)))
             .isInstanceOf(IllegalArgumentException.class)
-            .hasMessageContaining("SPOT_CHECK");
+            .hasMessage(AssessmentGradingMessages.SUBMISSION_NOT_STATUS_SUITABLE_GRADING_ROUND.key())
+            .satisfies(error -> assertThat(((Localizable) error).messageArgs()).containsExactly("SPOT_CHECK"));
+        assertThat(MessageTestSupport.text(AssessmentGradingMessages.SUBMISSION_NOT_STATUS_SUITABLE_GRADING_ROUND, MessageTestSupport.ENGLISH, "SPOT_CHECK")).isEqualTo("The submission is not in a status suitable for the grading round SPOT_CHECK.");
+        assertThat(MessageTestSupport.text(AssessmentGradingMessages.SUBMISSION_NOT_STATUS_SUITABLE_GRADING_ROUND, MessageTestSupport.VIETNAMESE, "SPOT_CHECK")).isEqualTo("B\u00e0i n\u1ed9p kh\u00f4ng \u1edf tr\u1ea1ng th\u00e1i ph\u00f9 h\u1ee3p cho v\u00f2ng ch\u1ea5m \u0111i\u1ec3m SPOT_CHECK.");
     }
 
     @Test
@@ -142,7 +152,9 @@ class ClaimClassTestGradingUseCaseTests {
 
         assertThatThrownBy(() -> useCase.execute(command(GradingRoundType.SPOT_CHECK, RESULT_ID)))
             .isInstanceOf(ResourceDuplicatedException.class)
-            .hasMessageContaining("is being graded");
+            .hasMessage(AssessmentGradingMessages.SUBMISSION_BEING_GRADED.key());
+        assertThat(MessageTestSupport.text(AssessmentGradingMessages.SUBMISSION_BEING_GRADED, MessageTestSupport.ENGLISH)).isEqualTo("This submission is being graded.");
+        assertThat(MessageTestSupport.text(AssessmentGradingMessages.SUBMISSION_BEING_GRADED, MessageTestSupport.VIETNAMESE)).isEqualTo("B\u00e0i n\u1ed9p n\u00e0y \u0111ang \u0111\u01b0\u1ee3c ch\u1ea5m \u0111i\u1ec3m.");
     }
 
     @Test

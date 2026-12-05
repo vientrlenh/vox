@@ -1,5 +1,6 @@
 package com.sep.vox.application.port.input.usecase.assessmentitemresponse;
 
+import com.sep.vox.domain.message.AssessmentItemResponseMessages;
 import com.sep.vox.domain.model.assessment.AssessmentItemResponseTurn;
 
 import lombok.RequiredArgsConstructor;
@@ -26,11 +27,11 @@ public class UpdateAssessmentItemResponseTurnUseCase
     @Transactional
     public AssessmentItemResponseTurnResponse execute(UpdateAssessmentItemResponseTurnCommand input) {
         if (!assessmentItemResponseRepository.existsById(input.answerId())) {
-            throw new ResourceNotFoundException("Candidate's answer not found");
+            throw new ResourceNotFoundException(AssessmentItemResponseMessages.CANDIDATES_ANSWER_NOT_FOUND);
         }
 
         AssessmentItemResponseTurn turn = assessmentItemResponseTurnRepository.findByAssessmentItemResponseIdAndTurnOrder(input.answerId(), input.turnOrder())
-            .orElseThrow(() -> new ResourceNotFoundException("Turn to update not found"));
+            .orElseThrow(() -> new ResourceNotFoundException(AssessmentItemResponseMessages.TURN_UPDATE_NOT_FOUND));
 
         applyProvidedFields(turn, input);
 

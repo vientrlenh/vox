@@ -1,5 +1,8 @@
 package com.sep.vox.application.port.input.usecase.assessmentschedule;
 
+import com.sep.vox.domain.message.AssessmentScheduleMessages;
+import com.sep.vox.domain.message.LocalizedIllegalArgumentException;
+
 import com.sep.vox.domain.model.assessment.AssessmentCandidate;
 import java.time.Instant;
 import java.util.List;
@@ -51,12 +54,12 @@ public class UpdateAssessmentScheduleStatusUseCase implements IUseCase<UpdateAss
     @Transactional
     public AssessmentScheduleDto execute(UpdateAssessmentScheduleStatusCommand input) {
         AssessmentSchedule schedule = assessmentScheduleRepository.findById(input.scheduleId())
-            .orElseThrow(() -> new ResourceNotFoundException("Assessment schedule not found"));
+            .orElseThrow(() -> new ResourceNotFoundException(AssessmentScheduleMessages.ASSESSMENT_SCHEDULE_NOT_FOUND));
         if (!schedule.getAssessmentId().equals(input.assessmentId())) {
-            throw new ResourceNotFoundException("Assessment schedule not found");
+            throw new ResourceNotFoundException(AssessmentScheduleMessages.ASSESSMENT_SCHEDULE_NOT_FOUND);
         }
         Assessment assessment = assessmentRepository.findById(schedule.getAssessmentId())
-            .orElseThrow(() -> new ResourceNotFoundException("Assessment not found"));
+            .orElseThrow(() -> new ResourceNotFoundException(AssessmentScheduleMessages.ASSESSMENT_NOT_FOUND));
         UUID currentUserId = authorize(assessment);
 
         applyAction(input, schedule, assessment, currentUserId);
@@ -81,22 +84,22 @@ public class UpdateAssessmentScheduleStatusUseCase implements IUseCase<UpdateAss
             }
             case "COMPLETE" -> complete(schedule);
             case "CANCEL" -> cancel(schedule);
-            default -> throw new IllegalArgumentException("Invalid action");
+            default -> throw new LocalizedIllegalArgumentException(AssessmentScheduleMessages.INVALID_ACTION);
         }
     }
 
     private void requireAssessmentNotStarted(Assessment assessment) {
         if (assessment.isLockedForEditing()) {
-            throw new IllegalArgumentException("The schedule cannot be changed after the assessment has started");
+            throw new LocalizedIllegalArgumentException(AssessmentScheduleMessages.SCHEDULE_CANNOT_CHANGED_AFTER_ASSESSMENT_HAS);
         }
     }
 
     private void publish(AssessmentSchedule schedule) {
         if (schedule.getStatus() != AssessmentScheduleStatus.DRAFT) {
-            throw new IllegalArgumentException("An assessment schedule can only be published while it is a draft");
+            throw new LocalizedIllegalArgumentException(AssessmentScheduleMessages.ASSESSMENT_SCHEDULE_CAN_ONLY_PUBLISHED_WHILE);
         }
         if (assessmentScheduleProctorRepository.countByScheduleId(schedule.getId()) < 1) {
-            throw new IllegalArgumentException("At least 1 proctor is required before an assessment schedule is published");
+            throw new LocalizedIllegalArgumentException(AssessmentScheduleMessages.LEAST_1_PROCTOR_REQUIRED_BEFORE_ASSESSMENT);
         }
         requireEveryCandidateHasPaper(schedule);
         schedule.setStatus(AssessmentScheduleStatus.PUBLISHED);
@@ -113,14 +116,13 @@ public class UpdateAssessmentScheduleStatusUseCase implements IUseCase<UpdateAss
             .filter(candidate -> !AssessmentCandidateStatus.isNonScorable(candidate.getStatus()))
             .toList();
         if (candidates.isEmpty()) {
-            throw new IllegalArgumentException("The assessment schedule has no candidate, so it cannot be published");
+            throw new LocalizedIllegalArgumentException(AssessmentScheduleMessages.ASSESSMENT_SCHEDULE_HAS_NO_CANDIDATE_SO);
         }
         long withoutPaper = candidates.stream()
             .filter(candidate -> candidate.getAssignedPaperId() == null)
             .count();
         if (withoutPaper > 0) {
-            throw new IllegalArgumentException(
-                "There are still " + withoutPaper + " students not assigned a paper, so the assessment schedule cannot be published");
+            throw new LocalizedIllegalArgumentException(AssessmentScheduleMessages.THERE_STILL_STUDENTS_NOT_ASSIGNED_PAPER, withoutPaper);
         }
     }
 
@@ -142,22 +144,22 @@ public class UpdateAssessmentScheduleStatusUseCase implements IUseCase<UpdateAss
 
     private AssessmentSchedule requireMoveTarget(AssessmentSchedule schedule, UUID targetScheduleId) {
         if (schedule.getStatus() != AssessmentScheduleStatus.DRAFT && schedule.getStatus() != AssessmentScheduleStatus.PUBLISHED) {
-            throw new IllegalArgumentException("An assessment schedule can only be moved while it is a draft or published");
+            throw new LocalizedIllegalArgumentException(AssessmentScheduleMessages.ASSESSMENT_SCHEDULE_CAN_ONLY_MOVED_WHILE);
         }
         if (targetScheduleId == null) {
-            throw new IllegalArgumentException("The target assessment schedule is required when moving");
+            throw new LocalizedIllegalArgumentException(AssessmentScheduleMessages.TARGET_ASSESSMENT_SCHEDULE_REQUIRED_WHEN_MOVING);
         }
         if (targetScheduleId.equals(schedule.getId())) {
-            throw new IllegalArgumentException("The target assessment schedule must differ from the current one");
+            throw new LocalizedIllegalArgumentException(AssessmentScheduleMessages.TARGET_ASSESSMENT_SCHEDULE_MUST_DIFFER_FROM);
         }
         // Lock the target session row so it does not run in parallel with placing candidates into that same session.
         AssessmentSchedule target = assessmentScheduleRepository.findByIdForUpdate(targetScheduleId)
-            .orElseThrow(() -> new ResourceNotFoundException("Target assessment schedule not found"));
+            .orElseThrow(() -> new ResourceNotFoundException(AssessmentScheduleMessages.TARGET_ASSESSMENT_SCHEDULE_NOT_FOUND));
         if (!target.getAssessmentId().equals(schedule.getAssessmentId())) {
-            throw new IllegalArgumentException("The target assessment schedule does not belong to the same assessment");
+            throw new LocalizedIllegalArgumentException(AssessmentScheduleMessages.TARGET_ASSESSMENT_SCHEDULE_DOES_NOT_BELONG);
         }
         if (target.getStatus() != AssessmentScheduleStatus.DRAFT && target.getStatus() != AssessmentScheduleStatus.PUBLISHED) {
-            throw new IllegalArgumentException("The target assessment schedule is not in a valid status");
+            throw new LocalizedIllegalArgumentException(AssessmentScheduleMessages.TARGET_ASSESSMENT_SCHEDULE_NOT_VALID_STATUS);
         }
         return target;
     }
@@ -196,14 +198,14 @@ public class UpdateAssessmentScheduleStatusUseCase implements IUseCase<UpdateAss
 
     private void complete(AssessmentSchedule schedule) {
         if (schedule.getStatus() != AssessmentScheduleStatus.PUBLISHED) {
-            throw new IllegalArgumentException("Only a published assessment schedule can be completed");
+            throw new LocalizedIllegalArgumentException(AssessmentScheduleMessages.ONLY_PUBLISHED_ASSESSMENT_SCHEDULE_CAN_COMPLETED);
         }
         schedule.setStatus(AssessmentScheduleStatus.COMPLETED);
     }
 
     private void cancel(AssessmentSchedule schedule) {
         if (schedule.getStatus() != AssessmentScheduleStatus.DRAFT && schedule.getStatus() != AssessmentScheduleStatus.PUBLISHED) {
-            throw new IllegalArgumentException("An assessment schedule can only be cancelled while it is a draft or published");
+            throw new LocalizedIllegalArgumentException(AssessmentScheduleMessages.ASSESSMENT_SCHEDULE_CAN_ONLY_CANCELLED_WHILE);
         }
         schedule.setStatus(AssessmentScheduleStatus.CANCELLED);
     }
@@ -221,6 +223,6 @@ public class UpdateAssessmentScheduleStatusUseCase implements IUseCase<UpdateAss
         if (assessmentMemberRepository.existsByAssessmentIdAndUserIdAndRole(assessment.getId(), currentUserId, AssessmentMemberRole.CHAIR)) {
             return currentUserId;
         }
-        throw new ForbiddenException("Access denied");
+        throw new ForbiddenException(AssessmentScheduleMessages.ACCESS_DENIED);
     }
 }

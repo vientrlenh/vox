@@ -14,6 +14,7 @@ import com.sep.vox.domain.model.user.UserStatus;
 import com.sep.vox.domain.repository.SchoolRepository;
 import com.sep.vox.domain.repository.SchoolUserRepository;
 import com.sep.vox.domain.repository.UserRepository;
+import com.sep.vox.domain.message.SchoolMessages;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -34,19 +35,19 @@ public class UpdateSchoolUseCase implements IUseCase<UpdateSchoolCommand, UUID> 
     @Transactional
     public UUID execute(UpdateSchoolCommand command) {
         School school = schoolRepository.findById(command.id())
-                .orElseThrow(() -> new ResourceNotFoundException("School not found."));
+                .orElseThrow(() -> new ResourceNotFoundException(SchoolMessages.SCHOOL_NOT_FOUND));
 
         // exists call instead of loading the user, for performance
         UUID currentUserId = userContextPort.getCurrentAuthenticatedUserId();
         if (!userRepository.existsByIdAndStatus(currentUserId, UserStatus.ACTIVE)) {
-            throw new UnauthorizedException("The account does not exist or has been locked.");
+            throw new UnauthorizedException(SchoolMessages.ACCOUNT_DOES_NOT_EXIST_OR_LOCKED);
         }
         requireSameSchoolForSchoolUser(currentUserId, school);
 
         int updatedRows = updateAtomically(command, normalizedUniquePhone(command), normalizedUniqueEmail(command));
 
         if (updatedRows == 0) {
-            throw new ResourceNotFoundException("Update failed or there was no change.");
+            throw new ResourceNotFoundException(SchoolMessages.UPDATE_FAILED_OR_THERE_WAS_NO);
         }
 
         return command.id();
@@ -71,7 +72,7 @@ public class UpdateSchoolUseCase implements IUseCase<UpdateSchoolCommand, UUID> 
         // SECURITY GUARD: a user linked to a school (a school admin) may only edit their own school
         Optional<SchoolUser> schoolUserOpt = schoolUserRepository.findByUserId(currentUserId);
         if (schoolUserOpt.isPresent() && !schoolUserOpt.get().getSchoolId().equals(school.getId())) {
-            throw new ForbiddenException("SECURITY: You are not allowed to edit the information of another organization's school.");
+            throw new ForbiddenException(SchoolMessages.SECURITY_YOU_ARE_NOT_ALLOWED_EDIT);
         }
     }
 
@@ -85,7 +86,7 @@ public class UpdateSchoolUseCase implements IUseCase<UpdateSchoolCommand, UUID> 
         }
         String phone = StringNormalization.normalizePhone(command.contactPhone());
         if (schoolRepository.existsByContactPhoneAndIdNot(phone, command.id())) {
-            throw new ResourceDuplicatedException("This phone number is already in use.");
+            throw new ResourceDuplicatedException(SchoolMessages.PHONE_NUMBER_ALREADY_USE);
         }
         return phone;
     }
@@ -96,7 +97,7 @@ public class UpdateSchoolUseCase implements IUseCase<UpdateSchoolCommand, UUID> 
         }
         String email = StringNormalization.normalizeEmail(command.contactEmail());
         if (schoolRepository.existsByContactEmailAndIdNot(email, command.id())) {
-            throw new ResourceDuplicatedException("This email is already in use.");
+            throw new ResourceDuplicatedException(SchoolMessages.EMAIL_ALREADY_USE);
         }
         return email;
     }

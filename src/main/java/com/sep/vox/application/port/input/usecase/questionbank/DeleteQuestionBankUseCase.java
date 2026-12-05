@@ -1,5 +1,6 @@
 package com.sep.vox.application.port.input.usecase.questionbank;
 
+import com.sep.vox.domain.message.QuestionBankMessages;
 import com.sep.vox.domain.model.question.QuestionBank;
 import com.sep.vox.domain.model.question.QuestionTopic;
 import java.util.List;
@@ -40,7 +41,7 @@ public class DeleteQuestionBankUseCase implements IUseCase<DeleteQuestionBankCom
         UUID currentUserId = userContextPort.getCurrentAuthenticatedUserId();
 
         QuestionBank questionBank = questionBankRepository.findById(input.id())
-            .orElseThrow(() -> new ResourceNotFoundException("Question bank not found"));
+            .orElseThrow(() -> new ResourceNotFoundException(QuestionBankMessages.QUESTION_BANK_NOT_FOUND));
 
         questionBankManageAccessService.requireManageAccess(questionBank, currentUserId);
 

@@ -10,6 +10,9 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import com.sep.vox.domain.message.AssessmentPaperMessages;
+import com.sep.vox.support.MessageTestSupport;
+import com.sep.vox.domain.message.Localizable;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;
@@ -153,7 +156,9 @@ class AssignSelectionSlotQuestionTests {
 
         assertThatThrownBy(() -> useCase.execute(command()))
             .isInstanceOf(IllegalArgumentException.class)
-            .hasMessageContaining("fixed by the blueprint");
+            .hasMessage(AssessmentPaperMessages.QUESTION_SLOT_FIXED_BY_BLUEPRINT_ITS.key());
+        assertThat(MessageTestSupport.text(AssessmentPaperMessages.QUESTION_SLOT_FIXED_BY_BLUEPRINT_ITS, MessageTestSupport.ENGLISH)).isEqualTo("This question slot is fixed by the blueprint, its question cannot be changed directly: change the blueprint version instead");
+        assertThat(MessageTestSupport.text(AssessmentPaperMessages.QUESTION_SLOT_FIXED_BY_BLUEPRINT_ITS, MessageTestSupport.VIETNAMESE)).isEqualTo("V\u1ecb tr\u00ed c\u00e2u h\u1ecfi n\u00e0y do ma tr\u1eadn \u0111\u1ec1 c\u1ed1 \u0111\u1ecbnh, kh\u00f4ng th\u1ec3 \u0111\u1ed5i c\u00e2u h\u1ecfi tr\u1ef1c ti\u1ebfp: h\u00e3y \u0111\u1ed5i phi\u00ean b\u1ea3n ma tr\u1eadn \u0111\u1ec1");
     }
 
     @Test
@@ -198,7 +203,9 @@ class AssignSelectionSlotQuestionTests {
 
         assertThatThrownBy(() -> useCase.execute(command()))
             .isInstanceOf(IllegalArgumentException.class)
-            .hasMessageContaining("Only a PUBLISHED question can be assigned");
+            .hasMessage(AssessmentPaperMessages.ONLY_PUBLISHED_QUESTION_CAN_ASSIGNED_PAPER.key());
+        assertThat(MessageTestSupport.text(AssessmentPaperMessages.ONLY_PUBLISHED_QUESTION_CAN_ASSIGNED_PAPER, MessageTestSupport.ENGLISH)).isEqualTo("Only a PUBLISHED question can be assigned to a paper");
+        assertThat(MessageTestSupport.text(AssessmentPaperMessages.ONLY_PUBLISHED_QUESTION_CAN_ASSIGNED_PAPER, MessageTestSupport.VIETNAMESE)).isEqualTo("Ch\u1ec9 c\u00f3 th\u1ec3 g\u00e1n c\u00e2u h\u1ecfi PUBLISHED v\u00e0o \u0111\u1ec1 thi");
     }
 
     @Test
@@ -210,7 +217,10 @@ class AssignSelectionSlotQuestionTests {
 
         assertThatThrownBy(() -> useCase.execute(command()))
             .isInstanceOf(IllegalArgumentException.class)
-            .hasMessageContaining("does not match the criteria");
+            .hasMessage(AssessmentPaperMessages.QUESTION_SLOT_REQUIRES_QUESTION_TYPE_SELECTED.key())
+            .satisfies(error -> assertThat(((Localizable) error).messageArgs()).containsExactly(QuestionType.READ_ALOUD));
+        assertThat(MessageTestSupport.text(AssessmentPaperMessages.QUESTION_SLOT_REQUIRES_QUESTION_TYPE_SELECTED, MessageTestSupport.ENGLISH, QuestionType.READ_ALOUD)).isEqualTo("This question slot requires a question of type READ_ALOUD, the selected question does not match the criteria");
+        assertThat(MessageTestSupport.text(AssessmentPaperMessages.QUESTION_SLOT_REQUIRES_QUESTION_TYPE_SELECTED, MessageTestSupport.VIETNAMESE, QuestionType.READ_ALOUD)).isEqualTo("V\u1ecb tr\u00ed c\u00e2u h\u1ecfi n\u00e0y y\u00eau c\u1ea7u c\u00e2u h\u1ecfi lo\u1ea1i READ_ALOUD, c\u00e2u h\u1ecfi \u0111\u00e3 ch\u1ecdn kh\u00f4ng kh\u1edbp ti\u00eau ch\u00ed");
     }
 
     @Test
@@ -222,7 +232,9 @@ class AssignSelectionSlotQuestionTests {
 
         assertThatThrownBy(() -> useCase.execute(command()))
             .isInstanceOf(IllegalArgumentException.class)
-            .hasMessageContaining("does not belong to the topic");
+            .hasMessage(AssessmentPaperMessages.SELECTED_QUESTION_DOES_NOT_BELONG_TOPIC.key());
+        assertThat(MessageTestSupport.text(AssessmentPaperMessages.SELECTED_QUESTION_DOES_NOT_BELONG_TOPIC, MessageTestSupport.ENGLISH)).isEqualTo("The selected question does not belong to the topic required by the question slot");
+        assertThat(MessageTestSupport.text(AssessmentPaperMessages.SELECTED_QUESTION_DOES_NOT_BELONG_TOPIC, MessageTestSupport.VIETNAMESE)).isEqualTo("C\u00e2u h\u1ecfi \u0111\u00e3 ch\u1ecdn kh\u00f4ng thu\u1ed9c ch\u1ee7 \u0111\u1ec1 m\u00e0 v\u1ecb tr\u00ed c\u00e2u h\u1ecfi y\u00eau c\u1ea7u");
     }
 
     @Test

@@ -24,6 +24,8 @@ import com.sep.vox.domain.repository.FrameworkRepository;
 import com.sep.vox.domain.repository.FrameworkResultBandRepository;
 import com.sep.vox.domain.repository.FrameworkVersionRepository;
 import com.sep.vox.domain.valueobject.framework.FrameworkCriterionCode;
+import com.sep.vox.domain.message.FrameworkMessages;
+import com.sep.vox.domain.message.LocalizedIllegalArgumentException;
 
 @Service
 @RequiredArgsConstructor
@@ -44,42 +46,42 @@ public class UpdateFrameworkVersionStatusUseCase implements IUseCase<UpdateFrame
         checkValidRequest(input, version);
         int updated = frameworkVersionRepository.updateStatus(input.versionId(), input.status());
         if (updated == 0) {
-            throw new ResourceNotFoundException("Framework version to update the status of not found");
+            throw new ResourceNotFoundException(FrameworkMessages.FRAMEWORK_VERSION_UPDATE_STATUS_NOT_FOUND);
         }
         return input.versionId();
     }
 
     private void getFramework(UpdateFrameworkVersionStatusCommand input) {
         frameworkRepository.findFrameworkByIdForUpdate(input.frameworkId())
-            .orElseThrow(() -> new ResourceNotFoundException("Framework not found"));
+            .orElseThrow(() -> new ResourceNotFoundException(FrameworkMessages.FRAMEWORK_NOT_FOUND));
     }
 
     private FrameworkVersion getVersion(UpdateFrameworkVersionStatusCommand input) {
         return frameworkVersionRepository.findByIdForUpdate(input.versionId())
-            .orElseThrow(() -> new ResourceNotFoundException("Framework version not found"));
+            .orElseThrow(() -> new ResourceNotFoundException(FrameworkMessages.FRAMEWORK_VERSION_NOT_FOUND));
     }
 
     private void checkValidRequest(UpdateFrameworkVersionStatusCommand input, FrameworkVersion version) {
         if (!version.getFrameworkId().equals(input.frameworkId()))
-            throw new IllegalArgumentException("The version does not belong to this framework");
+            throw new LocalizedIllegalArgumentException(FrameworkMessages.VERSION_DOES_NOT_BELONG_FRAMEWORK);
 
         if (input.status() == FrameworkVersionStatus.PUBLISHED) {
             validatePublishable(input, version);
         } else if (input.status() == FrameworkVersionStatus.ARCHIVED) {
             if (version.getStatus() != FrameworkVersionStatus.PUBLISHED)
-                throw new IllegalArgumentException("Only a version in PUBLISHED status can be archived");
+                throw new LocalizedIllegalArgumentException(FrameworkMessages.ONLY_VERSION_PUBLISHED_STATUS_CAN_ARCHIVED);
         } else {
-            throw new IllegalArgumentException("Invalid status for update");
+            throw new LocalizedIllegalArgumentException(FrameworkMessages.INVALID_STATUS_UPDATE);
         }
     }
 
     private void validatePublishable(UpdateFrameworkVersionStatusCommand input, FrameworkVersion version) {
         if (version.getStatus() != FrameworkVersionStatus.DRAFT)
-            throw new IllegalArgumentException("Only a version in DRAFT status can be published");
+            throw new LocalizedIllegalArgumentException(FrameworkMessages.ONLY_VERSION_DRAFT_STATUS_CAN_PUBLISHED);
         if (!frameworkCriterionRepository.existsByFrameworkVersionId(input.versionId()))
-            throw new IllegalArgumentException("A framework version must have at least one criterion before it is published");
+            throw new LocalizedIllegalArgumentException(FrameworkMessages.FRAMEWORK_VERSION_MUST_HAVE_LEAST_ONE);
         if (!frameworkResultBandRepository.existsByFrameworkVersionId(input.versionId()))
-            throw new IllegalArgumentException("A framework version must have at least one result band before it is published");
+            throw new LocalizedIllegalArgumentException(FrameworkMessages.FRAMEWORK_VERSION_MUST_HAVE_LEAST_ONE_2);
         validateEveryCriterionHasBandsWithSignals(input.versionId());
         validateNoConflictingPublished(input.frameworkId(), input.versionId(), version.getEffectiveFrom(), version.getEffectiveTo());
     }
@@ -89,8 +91,7 @@ public class UpdateFrameworkVersionStatusUseCase implements IUseCase<UpdateFrame
 
         Set<String> presentCodes = criteria.stream().map(fc -> fc.getCode()).collect(Collectors.toSet());
         if (!presentCodes.equals(FrameworkCriterionCode.ALLOWED_CODES)) {
-            throw new IllegalArgumentException(
-                    "A framework version must have exactly the 5 criteria: " + FrameworkCriterionCode.ALLOWED_CODES);
+            throw new LocalizedIllegalArgumentException(FrameworkMessages.FRAMEWORK_VERSION_MUST_HAVE_EXACTLY_5, String.valueOf(FrameworkCriterionCode.ALLOWED_CODES));
         }
 
         List<UUID> criterionIds = criteria.stream().map(fc -> fc.getId()).collect(Collectors.toList());
@@ -105,14 +106,12 @@ public class UpdateFrameworkVersionStatusUseCase implements IUseCase<UpdateFrame
 
     private void validateCriterionBandsHaveSignals(FrameworkCriterion criterion, List<FrameworkCriterionBand> criterionBands) {
         if (criterionBands.isEmpty()) {
-            throw new IllegalArgumentException(
-                    "Criterion \"" + criterion.getName() + "\" must have at least one result scale before it is published");
+            throw new LocalizedIllegalArgumentException(FrameworkMessages.CRITERION_MUST_HAVE_LEAST_ONE_RESULT, String.valueOf(criterion.getName()));
         }
         for (FrameworkCriterionBand band : criterionBands) {
             if (band.getPositiveSignals() == null || band.getPositiveSignals().values().isEmpty()
                     || band.getNegativeSignals() == null || band.getNegativeSignals().values().isEmpty()) {
-                throw new IllegalArgumentException(
-                        "Criterion \"" + criterion.getName() + "\" must have at least one positive and one negative indicator in every result scale before it is published");
+                throw new LocalizedIllegalArgumentException(FrameworkMessages.CRITERION_MUST_HAVE_LEAST_ONE_POSITIVE, String.valueOf(criterion.getName()));
             }
         }
     }
@@ -123,7 +122,7 @@ public class UpdateFrameworkVersionStatusUseCase implements IUseCase<UpdateFrame
             .filter(v -> !v.getId().equals(versionId))
             .anyMatch(v -> rangesOverlap(effectiveFrom, effectiveTo, v.getEffectiveFrom(), v.getEffectiveTo()));
         if (hasConflict) {
-            throw new IllegalArgumentException("A published version that is effective in this period already exists");
+            throw new LocalizedIllegalArgumentException(FrameworkMessages.PUBLISHED_VERSION_EFFECTIVE_PERIOD_ALREADY_EXISTS);
         }
     }
 

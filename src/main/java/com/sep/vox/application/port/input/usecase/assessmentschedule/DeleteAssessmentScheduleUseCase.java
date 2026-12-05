@@ -1,5 +1,8 @@
 package com.sep.vox.application.port.input.usecase.assessmentschedule;
 
+import com.sep.vox.domain.message.AssessmentScheduleMessages;
+import com.sep.vox.domain.message.LocalizedIllegalArgumentException;
+
 import com.sep.vox.domain.model.assessment.AssessmentSchedule;
 import java.util.UUID;
 
@@ -40,12 +43,12 @@ public class DeleteAssessmentScheduleUseCase implements IUseCase<DeleteAssessmen
     @Transactional
     public UUID execute(DeleteAssessmentScheduleCommand input) {
         AssessmentSchedule schedule = assessmentScheduleRepository.findById(input.scheduleId())
-            .orElseThrow(() -> new ResourceNotFoundException("Assessment schedule not found"));
+            .orElseThrow(() -> new ResourceNotFoundException(AssessmentScheduleMessages.ASSESSMENT_SCHEDULE_NOT_FOUND));
         if (!schedule.getAssessmentId().equals(input.assessmentId())) {
-            throw new ResourceNotFoundException("Assessment schedule not found");
+            throw new ResourceNotFoundException(AssessmentScheduleMessages.ASSESSMENT_SCHEDULE_NOT_FOUND);
         }
         Assessment assessment = assessmentRepository.findById(schedule.getAssessmentId())
-            .orElseThrow(() -> new ResourceNotFoundException("Assessment not found"));
+            .orElseThrow(() -> new ResourceNotFoundException(AssessmentScheduleMessages.ASSESSMENT_NOT_FOUND));
         authorize(assessment);
 
         requireScheduleDeletable(schedule, assessment);
@@ -57,15 +60,15 @@ public class DeleteAssessmentScheduleUseCase implements IUseCase<DeleteAssessmen
 
     private void requireScheduleDeletable(AssessmentSchedule schedule, Assessment assessment) {
         if (assessmentCandidateRepository.countByScheduleId(schedule.getId()) > 0) {
-            throw new IllegalArgumentException("An assessment schedule that has candidates cannot be deleted");
+            throw new LocalizedIllegalArgumentException(AssessmentScheduleMessages.ASSESSMENT_SCHEDULE_HAS_CANDIDATES_CANNOT_DELETED);
         }
         // The session is soft-deleted but no FK/cascade cleans up the assessment_schedule_proctors rows, so the
         // proctors must be removed first -- otherwise the attendance screen still joins out the deleted session.
         if (assessmentScheduleProctorRepository.countByScheduleId(schedule.getId()) > 0) {
-            throw new IllegalArgumentException("An assessment schedule that has proctors cannot be deleted");
+            throw new LocalizedIllegalArgumentException(AssessmentScheduleMessages.ASSESSMENT_SCHEDULE_HAS_PROCTORS_CANNOT_DELETED);
         }
         if (assessment.isLockedForEditing()) {
-            throw new IllegalArgumentException("The schedule cannot be changed after the assessment has started");
+            throw new LocalizedIllegalArgumentException(AssessmentScheduleMessages.SCHEDULE_CANNOT_CHANGED_AFTER_ASSESSMENT_HAS);
         }
     }
 
@@ -82,6 +85,6 @@ public class DeleteAssessmentScheduleUseCase implements IUseCase<DeleteAssessmen
         if (assessmentMemberRepository.existsByAssessmentIdAndUserIdAndRole(assessment.getId(), currentUserId, AssessmentMemberRole.CHAIR)) {
             return currentUserId;
         }
-        throw new ForbiddenException("Access denied");
+        throw new ForbiddenException(AssessmentScheduleMessages.ACCESS_DENIED);
     }
 }

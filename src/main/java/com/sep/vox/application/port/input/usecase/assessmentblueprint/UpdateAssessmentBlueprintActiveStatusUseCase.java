@@ -16,6 +16,7 @@ import com.sep.vox.domain.dto.AssessmentBlueprintDto;
 import com.sep.vox.domain.mapper.AssessmentBlueprintDtoMapper;
 import com.sep.vox.domain.repository.AssessmentBlueprintRepository;
 import com.sep.vox.domain.repository.SchoolUserRepository;
+import com.sep.vox.domain.message.AssessmentBlueprintMessages;
 
 @Service
 @RequiredArgsConstructor
@@ -32,12 +33,12 @@ public class UpdateAssessmentBlueprintActiveStatusUseCase
         UUID currentUserId = userContextPort.getCurrentAuthenticatedUserId();
         UUID currentSchoolId = schoolUserRepository.findByUserId(currentUserId)
             .map(schoolUser -> schoolUser.getSchoolId())
-            .orElseThrow(() -> new ForbiddenException("Access denied"));
+            .orElseThrow(() -> new ForbiddenException(AssessmentBlueprintMessages.ACCESS_DENIED));
 
         AssessmentBlueprint blueprint = assessmentBlueprintRepository.findById(input.blueprintId())
-            .orElseThrow(() -> new ResourceNotFoundException("Assessment blueprint not found"));
+            .orElseThrow(() -> new ResourceNotFoundException(AssessmentBlueprintMessages.ASSESSMENT_BLUEPRINT_NOT_FOUND));
         if (!assessmentBlueprintRepository.canEditBlueprint(blueprint.getId(), currentUserId, currentSchoolId)) {
-            throw new ForbiddenException("Access denied");
+            throw new ForbiddenException(AssessmentBlueprintMessages.ACCESS_DENIED);
         }
 
         blueprint.setActive(input.isActive());

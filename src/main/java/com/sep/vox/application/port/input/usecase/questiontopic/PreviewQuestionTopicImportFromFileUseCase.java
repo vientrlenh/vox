@@ -1,5 +1,7 @@
 package com.sep.vox.application.port.input.usecase.questiontopic;
 
+import com.sep.vox.domain.message.QuestionTopicMessages;
+import com.sep.vox.domain.message.LocalizedIllegalArgumentException;
 import com.sep.vox.application.response.output.ParseImportFileResult;
 import com.sep.vox.domain.model.question.QuestionBank;
 import java.time.Instant;
@@ -59,7 +61,7 @@ public class PreviewQuestionTopicImportFromFileUseCase
 
         UUID currentUserId = userContextPort.getCurrentAuthenticatedUserId();
         QuestionBank questionBank = questionBankRepository.findById(input.questionBankId())
-            .orElseThrow(() -> new ResourceNotFoundException("Question bank not found"));
+            .orElseThrow(() -> new ResourceNotFoundException(QuestionTopicMessages.QUESTION_BANK_NOT_FOUND));
         questionBankManageAccessService.requireManageAccess(questionBank, currentUserId);
 
         ParseImportFileResult parsed = fileProcessingPort.parse(input.file(), ImportType.QUESTION_TOPIC);
@@ -80,10 +82,10 @@ public class PreviewQuestionTopicImportFromFileUseCase
 
     private void validateCommand(PreviewQuestionTopicImportFromFileCommand input) {
         if (input == null || input.file() == null) {
-            throw new IllegalArgumentException("The import file must not be empty");
+            throw new LocalizedIllegalArgumentException(QuestionTopicMessages.IMPORT_FILE_MUST_NOT_EMPTY);
         }
         if (input.questionBankId() == null) {
-            throw new IllegalArgumentException("The question bank must not be empty");
+            throw new LocalizedIllegalArgumentException(QuestionTopicMessages.QUESTION_BANK_MUST_NOT_EMPTY);
         }
     }
 

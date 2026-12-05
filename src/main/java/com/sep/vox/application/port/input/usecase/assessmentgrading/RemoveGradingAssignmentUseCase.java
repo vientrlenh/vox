@@ -1,5 +1,7 @@
 package com.sep.vox.application.port.input.usecase.assessmentgrading;
 
+import com.sep.vox.domain.message.AssessmentGradingMessages;
+import com.sep.vox.domain.message.LocalizedIllegalArgumentException;
 import com.sep.vox.domain.model.assessment.AssessmentGradingAssignment;
 import java.util.UUID;
 
@@ -42,7 +44,7 @@ public class RemoveGradingAssignmentUseCase implements IUseCase<RemoveGradingAss
         // Once grading is finished the score is already written and the attempt published -- deleting the
         // assignment row now only erases the trace of who graded, and undoes nothing.
         if (assignment.isCompleted()) {
-            throw new IllegalArgumentException("The assignment of a submission that has been graded cannot be removed.");
+            throw new LocalizedIllegalArgumentException(AssessmentGradingMessages.ASSIGNMENT_SUBMISSION_GRADED_CANNOT_REMOVED);
         }
         releaseAppeal(assignment);
 

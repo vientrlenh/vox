@@ -17,6 +17,8 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 
+import com.sep.vox.domain.message.AssessmentAppealMessages;
+import com.sep.vox.support.MessageTestSupport;
 import com.sep.vox.application.exception.ResourceDuplicatedException;
 import com.sep.vox.application.port.input.command.assessmentappeal.AssignAssessmentAppealReviewerCommand;
 import com.sep.vox.application.port.input.service.AssessmentAppealAccessService;
@@ -137,7 +139,9 @@ class AssignAssessmentAppealReviewerUseCaseTests {
     void should_refuse_a_teacher_who_already_scored_this_paper() {
         assertThatThrownBy(() -> useCase.execute(command(teacherWhoGraded, null)))
             .isInstanceOf(IllegalArgumentException.class)
-            .hasMessageContaining("has graded this submission before");
+            .hasMessage(AssessmentAppealMessages.TEACHER_HAS_GRADED_SUBMISSION_BEFORE_CHOOSE.key());
+        assertThat(MessageTestSupport.text(AssessmentAppealMessages.TEACHER_HAS_GRADED_SUBMISSION_BEFORE_CHOOSE, MessageTestSupport.ENGLISH)).isEqualTo("This teacher has graded this submission before. Choose someone else, or enter a reason if you still want to assign them.");
+        assertThat(MessageTestSupport.text(AssessmentAppealMessages.TEACHER_HAS_GRADED_SUBMISSION_BEFORE_CHOOSE, MessageTestSupport.VIETNAMESE)).isEqualTo("Gi\u00e1o vi\u00ean n\u00e0y \u0111\u00e3 t\u1eebng ch\u1ea5m b\u00e0i n\u1ed9p n\u00e0y. H\u00e3y ch\u1ecdn ng\u01b0\u1eddi kh\u00e1c, ho\u1eb7c nh\u1eadp l\u00fd do n\u1ebfu b\u1ea1n v\u1eabn mu\u1ed1n ph\u00e2n c\u00f4ng h\u1ecd.");
 
         verify(assessmentGradingAssignmentRepository, never()).save(any());
     }
@@ -166,7 +170,9 @@ class AssignAssessmentAppealReviewerUseCaseTests {
 
         assertThatThrownBy(() -> useCase.execute(command(freshTeacher, null)))
             .isInstanceOf(IllegalArgumentException.class)
-            .hasMessageContaining("approved appeal");
+            .hasMessage(AssessmentAppealMessages.GRADER_CAN_ONLY_ASSIGNED_APPROVED_APPEAL.key());
+        assertThat(MessageTestSupport.text(AssessmentAppealMessages.GRADER_CAN_ONLY_ASSIGNED_APPROVED_APPEAL, MessageTestSupport.ENGLISH)).isEqualTo("A grader can only be assigned to an approved appeal.");
+        assertThat(MessageTestSupport.text(AssessmentAppealMessages.GRADER_CAN_ONLY_ASSIGNED_APPROVED_APPEAL, MessageTestSupport.VIETNAMESE)).isEqualTo("Ch\u1ec9 c\u00f3 th\u1ec3 ph\u00e2n c\u00f4ng ng\u01b0\u1eddi ch\u1ea5m cho ph\u00fac kh\u1ea3o \u0111\u00e3 \u0111\u01b0\u1ee3c ph\u00ea duy\u1ec7t.");
     }
 
     @Test
@@ -184,7 +190,9 @@ class AssignAssessmentAppealReviewerUseCaseTests {
     void should_reject_assigning_the_student_themselves() {
         assertThatThrownBy(() -> useCase.execute(command(studentId, null)))
             .isInstanceOf(IllegalArgumentException.class)
-            .hasMessageContaining("The candidate cannot be assigned");
+            .hasMessage(AssessmentAppealMessages.CANDIDATE_CANNOT_ASSIGNED_GRADER.key());
+        assertThat(MessageTestSupport.text(AssessmentAppealMessages.CANDIDATE_CANNOT_ASSIGNED_GRADER, MessageTestSupport.ENGLISH)).isEqualTo("The candidate cannot be assigned as the grader.");
+        assertThat(MessageTestSupport.text(AssessmentAppealMessages.CANDIDATE_CANNOT_ASSIGNED_GRADER, MessageTestSupport.VIETNAMESE)).isEqualTo("Kh\u00f4ng th\u1ec3 ph\u00e2n c\u00f4ng th\u00ed sinh l\u00e0m ng\u01b0\u1eddi ch\u1ea5m.");
     }
 
     @Test
@@ -193,7 +201,9 @@ class AssignAssessmentAppealReviewerUseCaseTests {
 
         assertThatThrownBy(() -> useCase.execute(command(freshTeacher, null)))
             .isInstanceOf(IllegalArgumentException.class)
-            .hasMessageContaining("same school");
+            .hasMessage(AssessmentAppealMessages.GRADER_MUST_TEACHER_SAME_SCHOOL_ASSESSMENT.key());
+        assertThat(MessageTestSupport.text(AssessmentAppealMessages.GRADER_MUST_TEACHER_SAME_SCHOOL_ASSESSMENT, MessageTestSupport.ENGLISH)).isEqualTo("The grader must be a teacher of the same school as the assessment.");
+        assertThat(MessageTestSupport.text(AssessmentAppealMessages.GRADER_MUST_TEACHER_SAME_SCHOOL_ASSESSMENT, MessageTestSupport.VIETNAMESE)).isEqualTo("Ng\u01b0\u1eddi ch\u1ea5m ph\u1ea3i l\u00e0 gi\u00e1o vi\u00ean c\u00f9ng tr\u01b0\u1eddng v\u1edbi b\u00e0i \u0111\u00e1nh gi\u00e1.");
     }
 
     @Test

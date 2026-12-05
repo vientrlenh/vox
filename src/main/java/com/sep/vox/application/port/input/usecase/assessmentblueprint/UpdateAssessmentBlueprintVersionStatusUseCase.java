@@ -40,6 +40,8 @@ import com.sep.vox.domain.repository.AssessmentBlueprintVersionRepository;
 import com.sep.vox.domain.repository.OutboxRepository;
 import com.sep.vox.domain.repository.QuestionRepository;
 import com.sep.vox.domain.repository.SchoolUserRepository;
+import com.sep.vox.domain.message.AssessmentBlueprintMessages;
+import com.sep.vox.domain.message.LocalizedIllegalArgumentException;
 
 @Service
 @RequiredArgsConstructor
@@ -64,12 +66,12 @@ public class UpdateAssessmentBlueprintVersionStatusUseCase
         UUID currentUserId = userContextPort.getCurrentAuthenticatedUserId();
         UUID currentSchoolId = schoolUserRepository.findByUserId(currentUserId)
             .map(schoolUser -> schoolUser.getSchoolId())
-            .orElseThrow(() -> new ForbiddenException("Access denied"));
+            .orElseThrow(() -> new ForbiddenException(AssessmentBlueprintMessages.ACCESS_DENIED));
 
         AssessmentBlueprintVersion version = assessmentBlueprintVersionRepository.findById(command.versionId())
-            .orElseThrow(() -> new ResourceNotFoundException("Blueprint version not found"));
+            .orElseThrow(() -> new ResourceNotFoundException(AssessmentBlueprintMessages.BLUEPRINT_VERSION_NOT_FOUND));
         AssessmentBlueprint blueprint = assessmentBlueprintRepository.findById(version.getBlueprintId())
-            .orElseThrow(() -> new ResourceNotFoundException("Assessment blueprint not found"));
+            .orElseThrow(() -> new ResourceNotFoundException(AssessmentBlueprintMessages.ASSESSMENT_BLUEPRINT_NOT_FOUND));
 
         requireStatusActor(version, blueprint, currentUserId, currentSchoolId);
         Instant now = Instant.now();
@@ -94,18 +96,18 @@ public class UpdateAssessmentBlueprintVersionStatusUseCase
         switch (action) {
             case "PUBLISH" -> {
                 if (version.getStatus() != AssessmentBlueprintVersionStatus.DRAFT) {
-                    throw new IllegalArgumentException("Only a DRAFT version can be published");
+                    throw new LocalizedIllegalArgumentException(AssessmentBlueprintMessages.DRAFT_VERSION_PUBLISHED);
                 }
                 validatePublishable(version);
                 version.setStatus(AssessmentBlueprintVersionStatus.PUBLISHED);
             }
             case "ARCHIVE" -> {
                 if (version.getStatus() != AssessmentBlueprintVersionStatus.PUBLISHED) {
-                    throw new IllegalArgumentException("Only a PUBLISHED version can be archived");
+                    throw new LocalizedIllegalArgumentException(AssessmentBlueprintMessages.PUBLISHED_VERSION_ARCHIVED);
                 }
                 version.setStatus(AssessmentBlueprintVersionStatus.ARCHIVED);
             }
-            default -> throw new IllegalArgumentException("Invalid action");
+            default -> throw new LocalizedIllegalArgumentException(AssessmentBlueprintMessages.INVALID_ACTION);
         }
     }
 
@@ -128,11 +130,10 @@ public class UpdateAssessmentBlueprintVersionStatusUseCase
 
     private void requireStatusActor(AssessmentBlueprintVersion version, AssessmentBlueprint blueprint, UUID currentUserId, UUID currentSchoolId) {
         if (!assessmentBlueprintRepository.canChangeVersionStatus(blueprint.getId(), currentUserId, currentSchoolId)) {
-            throw new ForbiddenException(
-                "Access denied: you must be a SCHOOL_ADMIN or a CHAIR/REVIEWER of the assessment that uses this blueprint");
+            throw new ForbiddenException(AssessmentBlueprintMessages.ACCESS_DENIED_YOU_MUST_SCHOOL_ADMIN);
         }
         if (version.isCreatedBy(currentUserId) && !maySelfApproveVersion(blueprint, currentUserId, currentSchoolId)) {
-            throw new ForbiddenException("The creator of a version must not change the status of their own version");
+            throw new ForbiddenException(AssessmentBlueprintMessages.CREATOR_VERSION_MUST_NOT_CHANGE_STATUS);
         }
     }
 
@@ -163,13 +164,13 @@ public class UpdateAssessmentBlueprintVersionStatusUseCase
     private void validatePublishable(AssessmentBlueprintVersion version) {
         List<AssessmentBlueprintSection> sections = assessmentBlueprintSectionRepository.findByBlueprintVersionId(version.getId());
         if (sections.isEmpty()) {
-            throw new IllegalArgumentException("A blueprint version must have at least one section before it is published");
+            throw new LocalizedIllegalArgumentException(AssessmentBlueprintMessages.BLUEPRINT_VERSION_MUST_HAVE_LEAST_ONE);
         }
         BigDecimal weightSum = sections.stream()
             .map(section -> section.getSectionWeight() == null ? BigDecimal.ZERO : section.getSectionWeight())
             .reduce(BigDecimal.ZERO, (a, b) -> a.add(b));
         if (weightSum.subtract(BigDecimal.ONE).abs().compareTo(WEIGHT_TOLERANCE) > 0) {
-            throw new IllegalArgumentException("The total section weight must be 1.00 before publishing");
+            throw new LocalizedIllegalArgumentException(AssessmentBlueprintMessages.TOTAL_SECTION_WEIGHT_MUST_1_00);
         }
 
         List<AssessmentBlueprintSlot> allSlots = assessmentBlueprintSlotRepository.findByBlueprintVersionId(version.getId());
@@ -185,7 +186,7 @@ public class UpdateAssessmentBlueprintVersionStatusUseCase
                     ? null
                     : questionRepository.findById(slot.getFixedQuestionId()).orElse(null);
                 if (question == null || question.getStatus() != QuestionStatus.PUBLISHED) {
-                    throw new IllegalArgumentException("The fixed question of the slot must be PUBLISHED");
+                    throw new LocalizedIllegalArgumentException(AssessmentBlueprintMessages.FIXED_QUESTION_SLOT_MUST_PUBLISHED);
                 }
             });
     }
@@ -199,8 +200,7 @@ public class UpdateAssessmentBlueprintVersionStatusUseCase
                 .map(slot -> slot.getWeight() == null ? BigDecimal.ZERO : slot.getWeight())
                 .reduce(BigDecimal.ZERO, (a, b) -> a.add(b));
             if (slotWeightSum.subtract(BigDecimal.ONE).abs().compareTo(WEIGHT_TOLERANCE) > 0) {
-                throw new IllegalArgumentException(
-                    "The total question slot weight in section \"" + section.getTitle() + "\" must be 1.00 before publishing");
+                throw new LocalizedIllegalArgumentException(AssessmentBlueprintMessages.TOTAL_QUESTION_SLOT_WEIGHT_SECTION_0, String.valueOf(section.getTitle()));
             }
         }
     }

@@ -25,6 +25,8 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.util.*;
+import com.sep.vox.domain.message.RubricSystemMessages;
+import com.sep.vox.domain.message.LocalizedIllegalArgumentException;
 
 @Service
 @RequiredArgsConstructor
@@ -60,27 +62,27 @@ public class CreateSystemRubricResultBandsUseCase implements IUseCase<CreateSyst
     private void requireActiveCurrentUser() {
         UUID currentUserId = userContextPort.getCurrentAuthenticatedUserId();
         User currentUser = userRepository.findById(currentUserId)
-                .orElseThrow(() -> new UnauthorizedException("Account not found."));
+                .orElseThrow(() -> new UnauthorizedException(RubricSystemMessages.ACCOUNT_NOT_FOUND));
 
         if (currentUser.getStatus() != UserStatus.ACTIVE) {
-            throw new UnauthorizedException("Your account has been locked.");
+            throw new UnauthorizedException(RubricSystemMessages.YOUR_ACCOUNT_BEEN_LOCKED);
         }
     }
 
     private RubricVersion loadDraftVersionOfSystemRubric(UUID versionId) {
         RubricVersion version = rubricVersionRepository.findById(versionId)
-                .orElseThrow(() -> new ResourceNotFoundException("Rubric version not found."));
+                .orElseThrow(() -> new ResourceNotFoundException(RubricSystemMessages.RUBRIC_VERSION_NOT_FOUND));
 
         if (version.getStatus() != RubricStatus.DRAFT) {
-            throw new IllegalArgumentException("Result bands can only be added while the Rubric is in DRAFT status.");
+            throw new LocalizedIllegalArgumentException(RubricSystemMessages.RESULT_BANDS_ADDED_WHILE_RUBRIC_DRAFT);
         }
 
         // Authorization: a System Admin must not edit a school's rubric.
         Rubric rubric = rubricRepository.findById(version.getRubricId())
-                .orElseThrow(() -> new ResourceNotFoundException("Parent Rubric not found."));
+                .orElseThrow(() -> new ResourceNotFoundException(RubricSystemMessages.PARENT_RUBRIC_NOT_FOUND));
 
         if (rubric.getOwnerType() != RubricOwnerType.SYSTEM) {
-            throw new ForbiddenException("This Rubric belongs to a School. A System Admin is not allowed to interfere.");
+            throw new ForbiddenException(RubricSystemMessages.RUBRIC_BELONGS_SCHOOL_SYSTEM_ADMIN_NOT_3);
         }
         return version;
     }
@@ -101,7 +103,7 @@ public class CreateSystemRubricResultBandsUseCase implements IUseCase<CreateSyst
         try {
             return rubricResultBandRepository.saveAll(bandsToSave);
         } catch (DataConflictException e) {
-            throw new IllegalArgumentException("Data save error: the result band code (Code) or order already exists in this system Rubric version.");
+            throw new LocalizedIllegalArgumentException(RubricSystemMessages.DATA_SAVE_ERROR_RESULT_BAND_CODE);
         }
     }
 
@@ -111,11 +113,11 @@ public class CreateSystemRubricResultBandsUseCase implements IUseCase<CreateSyst
                                   NavigableMap<BigDecimal, RubricResultBand> bandsSoFarByMin,
                                   Set<Integer> ordersSoFar) {
         if (!uniqueCodes.add(safeCode)) {
-            throw new IllegalArgumentException("The submitted data repeats the result band code (Code): " + safeCode);
+            throw new LocalizedIllegalArgumentException(RubricSystemMessages.SUBMITTED_DATA_REPEATS_RESULT_BAND_CODE, safeCode);
         }
 
         if (bCmd.mappedScoreMin().compareTo(bCmd.mappedScoreMax()) > 0) {
-            throw new IllegalArgumentException("Result band '" + safeName + "': the minimum converted score must not be greater than the maximum.");
+            throw new LocalizedIllegalArgumentException(RubricSystemMessages.RESULT_BAND_MINIMUM_CONVERTED_SCORE_MUST, safeName);
         }
 
         RubricResultBandValidator.assertNoOverlap(bandsSoFarByMin, bCmd.mappedScoreMin(), bCmd.mappedScoreMax(), safeName);

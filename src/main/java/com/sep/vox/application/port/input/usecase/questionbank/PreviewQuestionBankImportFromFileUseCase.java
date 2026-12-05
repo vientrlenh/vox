@@ -1,5 +1,7 @@
 package com.sep.vox.application.port.input.usecase.questionbank;
 
+import com.sep.vox.domain.message.QuestionBankMessages;
+import com.sep.vox.domain.message.LocalizedIllegalArgumentException;
 import com.sep.vox.application.response.output.ParseImportFileResult;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
@@ -51,7 +53,7 @@ public class PreviewQuestionBankImportFromFileUseCase
     @Transactional
     public PreviewImportResponse execute(PreviewQuestionBankImportFromFileCommand input) {
         if (input == null || input.file() == null) {
-            throw new IllegalArgumentException("The import file must not be empty");
+            throw new LocalizedIllegalArgumentException(QuestionBankMessages.IMPORT_FILE_MUST_NOT_EMPTY);
         }
 
         UUID schoolId = resolveSessionSchoolId();
@@ -78,7 +80,7 @@ public class PreviewQuestionBankImportFromFileUseCase
         if (!userContextPort.isSystemAdmin()) {
             schoolId = schoolUserRepository.findByUserId(currentUserId)
                 .map(schoolUser -> schoolUser.getSchoolId())
-                .orElseThrow(() -> new ForbiddenException("Access denied"));
+                .orElseThrow(() -> new ForbiddenException(QuestionBankMessages.ACCESS_DENIED));
         }
         return schoolId;
     }

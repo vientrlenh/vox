@@ -16,6 +16,8 @@ import com.sep.vox.application.port.input.command.framework.CreateFrameworkComma
 import com.sep.vox.application.port.input.usecase.framework.CreateFrameworkUseCase;
 import com.sep.vox.domain.model.framework.Framework;
 import com.sep.vox.domain.repository.FrameworkRepository;
+import com.sep.vox.domain.message.FrameworkMessages;
+import com.sep.vox.support.MessageTestSupport;
 
 @ExtendWith(MockitoExtension.class)
 class CreateFrameworkUseCaseTests {
@@ -33,6 +35,8 @@ class CreateFrameworkUseCaseTests {
 
         assertThatThrownBy(() -> useCase.execute(command))
             .isInstanceOf(ResourceDuplicatedException.class)
-            .hasMessage("Framework code already exists");
+            .hasMessage(FrameworkMessages.FRAMEWORK_CODE_ALREADY_EXISTS.key());
+        org.assertj.core.api.Assertions.assertThat(MessageTestSupport.text(FrameworkMessages.FRAMEWORK_CODE_ALREADY_EXISTS, MessageTestSupport.ENGLISH)).isEqualTo("Framework code already exists");
+        org.assertj.core.api.Assertions.assertThat(MessageTestSupport.text(FrameworkMessages.FRAMEWORK_CODE_ALREADY_EXISTS, MessageTestSupport.VIETNAMESE)).isEqualTo("M\u00e3 khung \u0111\u00e1nh gi\u00e1 \u0111\u00e3 t\u1ed3n t\u1ea1i.");
     }
 }

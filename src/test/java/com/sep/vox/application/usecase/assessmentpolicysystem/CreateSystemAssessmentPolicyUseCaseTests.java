@@ -1,10 +1,13 @@
 package com.sep.vox.application.usecase.assessmentpolicysystem;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
+import com.sep.vox.domain.message.AssessmentPolicySystemMessages;
+import com.sep.vox.support.MessageTestSupport;
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
@@ -135,6 +138,8 @@ class CreateSystemAssessmentPolicyUseCaseTests {
 
         assertThatThrownBy(() -> useCase.execute(List.of(command(languageId), command(languageId))))
                 .isInstanceOf(ResourceDuplicatedException.class)
-                .hasMessageContaining("same language and framework");
+                .hasMessage(AssessmentPolicySystemMessages.SAME_CREATION_REQUEST_CONTAINS_TWO_ASSESSMENT.key());
+        assertThat(MessageTestSupport.text(AssessmentPolicySystemMessages.SAME_CREATION_REQUEST_CONTAINS_TWO_ASSESSMENT, MessageTestSupport.ENGLISH)).isEqualTo("The same creation request contains two Assessment Policies with the same language and framework. Each scope may have only one policy.");
+        assertThat(MessageTestSupport.text(AssessmentPolicySystemMessages.SAME_CREATION_REQUEST_CONTAINS_TWO_ASSESSMENT, MessageTestSupport.VIETNAMESE)).isEqualTo("Y\u00eau c\u1ea7u t\u1ea1o n\u00e0y c\u00f3 hai ch\u00ednh s\u00e1ch \u0111\u00e1nh gi\u00e1 c\u00f9ng ng\u00f4n ng\u1eef v\u00e0 khung \u0111\u00e1nh gi\u00e1. M\u1ed7i ph\u1ea1m vi ch\u1ec9 \u0111\u01b0\u1ee3c c\u00f3 m\u1ed9t ch\u00ednh s\u00e1ch.");
     }
 }

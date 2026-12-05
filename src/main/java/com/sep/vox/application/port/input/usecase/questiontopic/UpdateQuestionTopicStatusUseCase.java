@@ -1,5 +1,7 @@
 package com.sep.vox.application.port.input.usecase.questiontopic;
 
+import com.sep.vox.domain.message.QuestionTopicMessages;
+import com.sep.vox.domain.message.LocalizedIllegalArgumentException;
 import com.sep.vox.domain.model.question.QuestionBank;
 import com.sep.vox.domain.model.question.QuestionTopic;
 
@@ -36,9 +38,9 @@ public class UpdateQuestionTopicStatusUseCase implements IUseCase<UpdateQuestion
         UUID currentUserId = userContextPort.getCurrentAuthenticatedUserId();
 
         QuestionTopic topic = questionTopicRepository.findById(command.id())
-            .orElseThrow(() -> new ResourceNotFoundException("Question topic not found"));
+            .orElseThrow(() -> new ResourceNotFoundException(QuestionTopicMessages.QUESTION_TOPIC_NOT_FOUND));
         QuestionBank bank = questionBankRepository.findById(topic.getQuestionBankId())
-            .orElseThrow(() -> new ResourceNotFoundException("Question bank not found"));
+            .orElseThrow(() -> new ResourceNotFoundException(QuestionTopicMessages.QUESTION_BANK_NOT_FOUND));
 
         questionBankManageAccessService.requireManageAccess(bank, currentUserId);
 
@@ -52,12 +54,12 @@ public class UpdateQuestionTopicStatusUseCase implements IUseCase<UpdateQuestion
         switch (action) {
             case "PUBLISH" -> {
                 if (topic.getStatus() != QuestionTopicStatus.DRAFT) {
-                    throw new IllegalArgumentException("Only a topic in DRAFT status can be published");
+                    throw new LocalizedIllegalArgumentException(QuestionTopicMessages.ONLY_TOPIC_DRAFT_STATUS_CAN_PUBLISHED);
                 }
                 topic.setStatus(QuestionTopicStatus.PUBLISHED);
             }
             case "ARCHIVE" -> topic.setStatus(QuestionTopicStatus.ARCHIVED);
-            default -> throw new IllegalArgumentException("Invalid action");
+            default -> throw new LocalizedIllegalArgumentException(QuestionTopicMessages.INVALID_ACTION);
         }
     }
 

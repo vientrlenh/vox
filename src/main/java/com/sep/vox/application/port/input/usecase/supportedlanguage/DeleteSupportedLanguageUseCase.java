@@ -9,6 +9,7 @@ import com.sep.vox.application.port.input.command.supportedlanguage.DeleteSuppor
 import com.sep.vox.application.port.input.usecase.IUseCase;
 import com.sep.vox.domain.model.supportedlanguage.SupportedLanguage;
 import com.sep.vox.domain.repository.SupportedLanguageRepository;
+import com.sep.vox.domain.message.SupportedLanguageMessages;
 
 @Service
 @RequiredArgsConstructor
@@ -20,7 +21,7 @@ public class DeleteSupportedLanguageUseCase implements IUseCase<DeleteSupportedL
     @Transactional
     public Void execute(DeleteSupportedLanguageCommand input) {
         SupportedLanguage language = supportedLanguageRepository.findById(input.id())
-            .orElseThrow(() -> new ResourceNotFoundException("Language not found"));
+            .orElseThrow(() -> new ResourceNotFoundException(SupportedLanguageMessages.LANGUAGE_NOT_FOUND));
 
         language.setActive(false);
         supportedLanguageRepository.save(language);

@@ -1,5 +1,7 @@
 package com.sep.vox.application.port.input.usecase.subscription;
 
+import com.sep.vox.domain.message.SubscriptionMessages;
+import com.sep.vox.domain.message.LocalizedIllegalArgumentException;
 import java.math.BigDecimal;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -32,7 +34,7 @@ public class CreateSubscriptionPlanUseCase implements IUseCase<CreateSubscriptio
     @Transactional
     public UUID execute(CreateSubscriptionPlanCommand input) {
         if (input.quotas() == null || input.quotas().isEmpty()) {
-            throw new IllegalArgumentException("A plan must have at least one quota");
+            throw new LocalizedIllegalArgumentException(SubscriptionMessages.PLAN_MUST_HAVE_LEAST_ONE_QUOTA);
         }
 
         CreateSubscriptionPlanCommand command = normalize(input);
@@ -56,8 +58,7 @@ public class CreateSubscriptionPlanUseCase implements IUseCase<CreateSubscriptio
             // sending two GRADING rows would save both, and whichever row every later quota read picks up depends on the order
             // Postgres returns them in.
             if (includedAmountByQuotaType.containsKey(quotaType)) {
-                throw new IllegalArgumentException(
-                    "Quota type \"" + quotaType + "\" is declared more than once in the same plan");
+                throw new LocalizedIllegalArgumentException(SubscriptionMessages.QUOTA_TYPE_DECLARED_MORE_THAN_ONCE_SAME_PLAN, String.valueOf(quotaType));
             }
             SubscriptionPlanQuotaAmountValidator.requireValidIncludedAmount(quotaType, quota.includedAmountVnd());
             includedAmountByQuotaType.put(quotaType, quota.includedAmountVnd());

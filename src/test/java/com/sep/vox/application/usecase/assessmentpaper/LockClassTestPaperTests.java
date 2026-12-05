@@ -6,6 +6,8 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
+import com.sep.vox.domain.message.AssessmentPaperMessages;
+import com.sep.vox.support.MessageTestSupport;
 import java.time.Instant;
 import java.util.Optional;
 import java.util.UUID;
@@ -107,7 +109,9 @@ class LockClassTestPaperTests {
 
         assertThatThrownBy(() -> useCase.execute(new UpdateAssessmentPaperStatusCommand(PAPER_ID, "LOCK", null)))
             .isInstanceOf(IllegalArgumentException.class)
-            .hasMessageContaining("unassigned question slots");
+            .hasMessage(AssessmentPaperMessages.PAPER_HAS_UNASSIGNED_SLOTS_CANNOT_LOCKED.key());
+        assertThat(MessageTestSupport.text(AssessmentPaperMessages.PAPER_HAS_UNASSIGNED_SLOTS_CANNOT_LOCKED, MessageTestSupport.ENGLISH)).isEqualTo("The paper has unassigned question slots, so it cannot be locked");
+        assertThat(MessageTestSupport.text(AssessmentPaperMessages.PAPER_HAS_UNASSIGNED_SLOTS_CANNOT_LOCKED, MessageTestSupport.VIETNAMESE)).isEqualTo("\u0110\u1ec1 thi c\u00f2n v\u1ecb tr\u00ed c\u00e2u h\u1ecfi ch\u01b0a \u0111\u01b0\u1ee3c g\u00e1n n\u00ean kh\u00f4ng th\u1ec3 kh\u00f3a");
     }
 
     @Test
@@ -117,7 +121,9 @@ class LockClassTestPaperTests {
 
         assertThatThrownBy(() -> useCase.execute(new UpdateAssessmentPaperStatusCommand(PAPER_ID, "LOCK", null)))
             .isInstanceOf(ForbiddenException.class)
-            .hasMessageContaining("Access denied");
+            .hasMessage(AssessmentPaperMessages.ACCESS_DENIED.key());
+        assertThat(MessageTestSupport.text(AssessmentPaperMessages.ACCESS_DENIED, MessageTestSupport.ENGLISH)).isEqualTo("Access denied");
+        assertThat(MessageTestSupport.text(AssessmentPaperMessages.ACCESS_DENIED, MessageTestSupport.VIETNAMESE)).isEqualTo("Truy c\u1eadp b\u1ecb t\u1eeb ch\u1ed1i");
     }
 
     /**

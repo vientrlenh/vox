@@ -24,6 +24,8 @@ import com.sep.vox.domain.repository.FrameworkCriterionBandRepository;
 import com.sep.vox.domain.repository.FrameworkCriterionRepository;
 import com.sep.vox.domain.repository.FrameworkResultBandRepository;
 import com.sep.vox.domain.repository.FrameworkVersionRepository;
+import com.sep.vox.domain.message.FrameworkMessages;
+import com.sep.vox.domain.message.LocalizedIllegalArgumentException;
 
 @Service
 @RequiredArgsConstructor
@@ -54,7 +56,7 @@ public class CreateFrameworkCriterionBandsUseCase
                     .map(fcb -> fcb.getId())
                     .collect(Collectors.toList());
         } catch (DataConflictException e) {
-            throw new IllegalArgumentException("The result code already has a band assigned for this criterion", e);
+            throw new LocalizedIllegalArgumentException(FrameworkMessages.RESULT_CODE_ALREADY_HAS_BAND_ASSIGNED);
         }
     }
 
@@ -64,12 +66,12 @@ public class CreateFrameworkCriterionBandsUseCase
                 .collect(Collectors.toSet());
 
         if (requestedCodes.size() != command.bands().size())
-            throw new IllegalArgumentException("The submitted data repeats a result code");
+            throw new LocalizedIllegalArgumentException(FrameworkMessages.SUBMITTED_DATA_REPEATS_RESULT_CODE);
 
         List<FrameworkResultBand> existingBands = frameworkResultBandRepository.findByFrameworkVersionIdAndCodeIn(command.versionId(), requestedCodes);
 
         if (existingBands.size() != requestedCodes.size())
-            throw new IllegalArgumentException("One or more result codes do not exist in this version");
+            throw new LocalizedIllegalArgumentException(FrameworkMessages.ONE_OR_MORE_RESULT_CODES_DO);
 
         return existingBands.stream()
                         .collect(Collectors.toMap(frb -> frb.getCode(), frb -> frb.getId()));
@@ -90,22 +92,22 @@ public class CreateFrameworkCriterionBandsUseCase
 
     private FrameworkVersion getVersion(CreateFrameworkCriterionBandsCommand command) {
         return frameworkVersionRepository.findById(command.versionId())
-            .orElseThrow(() -> new ResourceNotFoundException("Framework version not found"));
+            .orElseThrow(() -> new ResourceNotFoundException(FrameworkMessages.FRAMEWORK_VERSION_NOT_FOUND));
     }
 
     private FrameworkCriterion getCriterion(CreateFrameworkCriterionBandsCommand command) {
         return frameworkCriterionRepository.findById(command.criterionId())
-            .orElseThrow(() -> new ResourceNotFoundException("Criterion not found"));
+            .orElseThrow(() -> new ResourceNotFoundException(FrameworkMessages.CRITERION_NOT_FOUND));
     }
 
     private void checkValidRequest(CreateFrameworkCriterionBandsCommand command, FrameworkVersion version, FrameworkCriterion criterion, Map<String, UUID> resultBandCodeToId) {
         if (!version.getFrameworkId().equals(command.frameworkId()))
-            throw new IllegalArgumentException("The version does not belong to this framework");
+            throw new LocalizedIllegalArgumentException(FrameworkMessages.VERSION_DOES_NOT_BELONG_FRAMEWORK);
 
         if (version.getStatus() != FrameworkVersionStatus.DRAFT)
-            throw new IllegalArgumentException("Bands can only be added while the version is in DRAFT status");
+            throw new LocalizedIllegalArgumentException(FrameworkMessages.BANDS_CAN_ONLY_ADDED_WHILE_VERSION);
         
         if (!criterion.getFrameworkVersionId().equals(command.versionId()))
-            throw new IllegalArgumentException("The criterion does not belong to this version");
+            throw new LocalizedIllegalArgumentException(FrameworkMessages.CRITERION_DOES_NOT_BELONG_VERSION);
     }
 }

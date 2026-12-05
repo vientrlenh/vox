@@ -1,5 +1,7 @@
 package com.sep.vox.application.port.input.usecase.assessmentitemresponse;
 
+import com.sep.vox.domain.message.AssessmentItemResponseMessages;
+import com.sep.vox.domain.message.LocalizedIllegalArgumentException;
 import java.time.Instant;
 import java.util.Locale;
 
@@ -31,7 +33,7 @@ public class RecordAnswerTurnUseCase implements IUseCase<RecordAnswerTurnCommand
         requireValidTurnInput(input);
 
         if (!assessmentSessionRepository.existsById(input.sessionId())) {
-            throw new ResourceNotFoundException("Assessment session not found for the recorded turn");
+            throw new ResourceNotFoundException(AssessmentItemResponseMessages.ASSESSMENT_SESSION_NOT_FOUND_RECORDED_TURN);
         }
 
         Instant answeredAt = input.answeredAt() == null ? Instant.now() : input.answeredAt();
@@ -45,13 +47,13 @@ public class RecordAnswerTurnUseCase implements IUseCase<RecordAnswerTurnCommand
 
     private void requireValidTurnInput(RecordAnswerTurnCommand input) {
         if (input.sessionId() == null) {
-            throw new IllegalArgumentException("sessionId is missing from the turn payload");
+            throw new LocalizedIllegalArgumentException(AssessmentItemResponseMessages.SESSIONID_MISSING_FROM_TURN_PAYLOAD);
         }
         if (input.answerId() == null) {
-            throw new IllegalArgumentException("answerId is missing from the turn payload");
+            throw new LocalizedIllegalArgumentException(AssessmentItemResponseMessages.ANSWERID_MISSING_FROM_TURN_PAYLOAD);
         }
         if (input.turnOrder() <= 0) {
-            throw new IllegalArgumentException("turnOrder must be greater than 0");
+            throw new LocalizedIllegalArgumentException(AssessmentItemResponseMessages.TURNORDER_MUST_GREATER_THAN_0);
         }
     }
 
@@ -156,7 +158,7 @@ public class RecordAnswerTurnUseCase implements IUseCase<RecordAnswerTurnCommand
         try {
             return TurnType.valueOf(normalized);
         } catch (IllegalArgumentException ex) {
-            throw new IllegalArgumentException("turnType is invalid");
+            throw new LocalizedIllegalArgumentException(AssessmentItemResponseMessages.TURNTYPE_INVALID);
         }
     }
 }

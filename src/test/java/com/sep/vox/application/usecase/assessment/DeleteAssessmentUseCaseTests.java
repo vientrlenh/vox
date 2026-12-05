@@ -43,6 +43,8 @@ import com.sep.vox.domain.repository.AssessmentRepository;
 import com.sep.vox.domain.repository.AssessmentScheduleProctorRepository;
 import com.sep.vox.domain.repository.AssessmentScheduleRepository;
 import com.sep.vox.domain.repository.SchoolUserRepository;
+import com.sep.vox.domain.message.AssessmentMessages;
+import com.sep.vox.support.MessageTestSupport;
 
 /**
  * Deleting an assessment must clean up all child data: no FK/cascade in the DB does it, so missing one table leaves
@@ -211,7 +213,9 @@ class DeleteAssessmentUseCaseTests {
 
         assertThatThrownBy(() -> useCase.execute(new DeleteAssessmentCommand(assessmentId)))
             .isInstanceOf(IllegalArgumentException.class)
-            .hasMessageContaining("results have been published");
+            .hasMessage(AssessmentMessages.ASSESSMENT_WHOSE_RESULTS_BEEN_PUBLISHED_CANNOT.key());
+        org.assertj.core.api.Assertions.assertThat(MessageTestSupport.text(AssessmentMessages.ASSESSMENT_WHOSE_RESULTS_BEEN_PUBLISHED_CANNOT, MessageTestSupport.ENGLISH)).isEqualTo("An assessment whose results have been published cannot be deleted");
+        org.assertj.core.api.Assertions.assertThat(MessageTestSupport.text(AssessmentMessages.ASSESSMENT_WHOSE_RESULTS_BEEN_PUBLISHED_CANNOT, MessageTestSupport.VIETNAMESE)).isEqualTo("Kh\u00f4ng th\u1ec3 x\u00f3a b\u00e0i \u0111\u00e1nh gi\u00e1 \u0111\u00e3 c\u00f4ng b\u1ed1 k\u1ebft qu\u1ea3");
         verify(assessmentRepository, never()).deleteById(any());
         verify(assessmentRepository, never()).save(any());
     }

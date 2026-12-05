@@ -1,5 +1,7 @@
 package com.sep.vox.application.port.input.usecase.subscription;
 
+import com.sep.vox.domain.message.SubscriptionMessages;
+import com.sep.vox.domain.message.LocalizedIllegalArgumentException;
 import com.sep.vox.application.port.input.command.subscription.UpdateSubscriptionPlanQuotaCommand;
 import com.sep.vox.domain.model.subscription.SubscriptionPlan;
 import java.math.BigDecimal;
@@ -41,7 +43,7 @@ public class UpdateSubscriptionPlanUseCase implements IUseCase<UpdateSubscriptio
     @Transactional
     public UUID execute(UpdateSubscriptionPlanCommand input) {
         SubscriptionPlan plan = subscriptionPlanRepository.findById(input.subscriptionPlanId())
-            .orElseThrow(() -> new ResourceNotFoundException("Plan not found"));
+            .orElseThrow(() -> new ResourceNotFoundException(SubscriptionMessages.PLAN_NOT_FOUND));
 
         requireDraft(plan);
         PlanEdits edits = validatedEdits(input);
@@ -68,8 +70,7 @@ public class UpdateSubscriptionPlanUseCase implements IUseCase<UpdateSubscriptio
     // plan, archive it and create a new plan (with replacedByPlanId).
     private void requireDraft(SubscriptionPlan plan) {
         if (plan.getStatus() != SubscriptionPlanStatus.DRAFT) {
-            throw new IllegalArgumentException(
-                "A plan can only be edited while it is in DRAFT status. A published plan must be archived and replaced by a new plan.");
+            throw new LocalizedIllegalArgumentException(SubscriptionMessages.PLAN_EDITED_WHILE_DRAFT_STATUS_PUBLISHED_PLAN_MUST);
         }
     }
 
@@ -138,10 +139,10 @@ public class UpdateSubscriptionPlanUseCase implements IUseCase<UpdateSubscriptio
         }
         String normalized = StringNormalization.trimAndCollapseSpaces(name);
         if (normalized.isEmpty()) {
-            throw new IllegalArgumentException("The plan name must not be empty");
+            throw new LocalizedIllegalArgumentException(SubscriptionMessages.PLAN_NAME_MUST_NOT_EMPTY);
         }
         if (normalized.length() > MAX_NAME_LENGTH) {
-            throw new IllegalArgumentException("The plan name must not exceed " + MAX_NAME_LENGTH + " characters");
+            throw new LocalizedIllegalArgumentException(SubscriptionMessages.PLAN_NAME_MUST_NOT_EXCEED_CHARACTERS, String.valueOf(MAX_NAME_LENGTH));
         }
         return normalized;
     }
@@ -152,10 +153,10 @@ public class UpdateSubscriptionPlanUseCase implements IUseCase<UpdateSubscriptio
         }
         String normalized = StringNormalization.trimAndCollapseSpaces(tagline);
         if (normalized.isEmpty()) {
-            throw new IllegalArgumentException("The plan description must not be empty");
+            throw new LocalizedIllegalArgumentException(SubscriptionMessages.PLAN_DESCRIPTION_MUST_NOT_EMPTY);
         }
         if (normalized.length() > MAX_TAGLINE_LENGTH) {
-            throw new IllegalArgumentException("The plan description must not exceed " + MAX_TAGLINE_LENGTH + " characters");
+            throw new LocalizedIllegalArgumentException(SubscriptionMessages.PLAN_DESCRIPTION_MUST_NOT_EXCEED_CHARACTERS, String.valueOf(MAX_TAGLINE_LENGTH));
         }
         return normalized;
     }
@@ -170,13 +171,13 @@ public class UpdateSubscriptionPlanUseCase implements IUseCase<UpdateSubscriptio
             return;
         }
         if (priceVnd.signum() < 0) {
-            throw new IllegalArgumentException("The plan price must not be negative");
+            throw new LocalizedIllegalArgumentException(SubscriptionMessages.PLAN_PRICE_MUST_NOT_NEGATIVE);
         }
         if (priceVnd.stripTrailingZeros().scale() > 0) {
-            throw new IllegalArgumentException("The plan price must be a whole VND amount with no decimal part");
+            throw new LocalizedIllegalArgumentException(SubscriptionMessages.PLAN_PRICE_MUST_WHOLE_VND_AMOUNT_NO_DECIMAL);
         }
         if (priceVnd.compareTo(MAX_PRICE_VND) > 0) {
-            throw new IllegalArgumentException("The plan price exceeds the allowed limit (maximum 999,999,999,999,999 VND)");
+            throw new LocalizedIllegalArgumentException(SubscriptionMessages.PLAN_PRICE_EXCEEDS_ALLOWED_LIMIT_MAXIMUM_999_999);
         }
     }
 
@@ -184,14 +185,14 @@ public class UpdateSubscriptionPlanUseCase implements IUseCase<UpdateSubscriptio
     // message instead of a ConstraintViolationException from the JDBC layer.
     private static void validatePeriodCount(Integer periodCount) {
         if (periodCount != null && periodCount < 1) {
-            throw new IllegalArgumentException("The number of plan cycles must be greater than 0");
+            throw new LocalizedIllegalArgumentException(SubscriptionMessages.NUMBER_PLAN_CYCLES_MUST_GREATER_THAN_0);
         }
     }
 
     // Matches the CHECK chk_subscription_plans_max_time_per_attempt_min_positive in the DB.
     private static void validateMaxTimePerAttemptMin(Integer maxTimePerAttemptMin) {
         if (maxTimePerAttemptMin != null && maxTimePerAttemptMin < 1) {
-            throw new IllegalArgumentException("The number of minutes of a test must be greater than 0");
+            throw new LocalizedIllegalArgumentException(SubscriptionMessages.NUMBER_MINUTES_TEST_MUST_GREATER_THAN_0);
         }
     }
 
@@ -213,7 +214,7 @@ public class UpdateSubscriptionPlanUseCase implements IUseCase<UpdateSubscriptio
     // field from the input entirely.
     private static void requireAtLeastOneQuota(List<UpdateSubscriptionPlanQuotaCommand> quotas) {
         if (quotas.isEmpty()) {
-            throw new IllegalArgumentException("A plan must have at least one quota");
+            throw new LocalizedIllegalArgumentException(SubscriptionMessages.PLAN_MUST_HAVE_LEAST_ONE_QUOTA);
         }
     }
 
@@ -225,8 +226,7 @@ public class UpdateSubscriptionPlanUseCase implements IUseCase<UpdateSubscriptio
             // block it: sending two GRADING rows would save both, and whichever row every later quota read picks up
             // depends on the order Postgres returns them in.
             if (includedAmountByQuotaType.containsKey(quotaType)) {
-                throw new IllegalArgumentException(
-                    "Quota type \"" + quotaType + "\" is declared more than once in the same plan");
+                throw new LocalizedIllegalArgumentException(SubscriptionMessages.QUOTA_TYPE_DECLARED_MORE_THAN_ONCE_SAME_PLAN, String.valueOf(quotaType));
             }
             SubscriptionPlanQuotaAmountValidator.requireValidIncludedAmount(quotaType, quota.includedAmountVnd());
             includedAmountByQuotaType.put(quotaType, quota.includedAmountVnd());

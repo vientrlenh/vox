@@ -13,6 +13,7 @@ import com.sep.vox.domain.mapper.FrameworkVersionDtoMapper;
 import com.sep.vox.domain.model.framework.FrameworkVersionStatus;
 import com.sep.vox.domain.repository.FrameworkRepository;
 import com.sep.vox.domain.repository.FrameworkVersionRepository;
+import com.sep.vox.domain.message.FrameworkMessages;
 
 // Root query for School Admin: may only see the list of PUBLISHED FrameworkVersion
 // (symmetric with ViewSchoolFrameworkCriteriaUseCase).
@@ -26,7 +27,7 @@ public class ViewSchoolFrameworkVersionsUseCase implements IUseCase<ViewFramewor
     @Override
     public PageResult<FrameworkVersionDto> execute(ViewFrameworkVersionsQuery input) {
         frameworkRepository.findById(input.frameworkId())
-            .orElseThrow(() -> new ResourceNotFoundException("Framework not found"));
+            .orElseThrow(() -> new ResourceNotFoundException(FrameworkMessages.FRAMEWORK_NOT_FOUND));
 
         PageResult<FrameworkVersion> result = frameworkVersionRepository.findByFrameworkIdAndStatus(
             input.frameworkId(), FrameworkVersionStatus.PUBLISHED, input.page(), input.size());

@@ -10,6 +10,7 @@ import com.sep.vox.application.port.input.usecase.IUseCase;
 import com.sep.vox.domain.dto.UserDto;
 import com.sep.vox.domain.mapper.UserDtoMapper;
 import com.sep.vox.domain.repository.UserRepository;
+import com.sep.vox.domain.message.UserMessages;
 
 @Service
 @RequiredArgsConstructor
@@ -20,7 +21,7 @@ public class ViewUserDetailsUseCase implements IUseCase<ViewUserDetailsQuery, Us
     @Override
     public UserDto execute(ViewUserDetailsQuery input) {
         User user = userRepository.findById(input.id())
-            .orElseThrow(() -> new ResourceNotFoundException("User not found"));
+            .orElseThrow(() -> new ResourceNotFoundException(UserMessages.USER_NOT_FOUND));
         return UserDtoMapper.toUserDto(user);
     }
     

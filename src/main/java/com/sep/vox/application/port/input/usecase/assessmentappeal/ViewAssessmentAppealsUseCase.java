@@ -1,5 +1,7 @@
 package com.sep.vox.application.port.input.usecase.assessmentappeal;
 
+import com.sep.vox.domain.message.AssessmentAppealMessages;
+
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -28,7 +30,7 @@ public class ViewAssessmentAppealsUseCase implements IUseCase<SearchAssessmentAp
         UUID currentUserId = assessmentAppealAccessService.requireActiveUserId();
         UUID schoolId = schoolUserRepository.findByUserId(currentUserId)
             .map(schoolUser -> schoolUser.getSchoolId())
-            .orElseThrow(() -> new ForbiddenException("The account does not belong to any school."));
+            .orElseThrow(() -> new ForbiddenException(AssessmentAppealMessages.ACCOUNT_DOES_NOT_BELONG_ANY_SCHOOL));
         return assessmentAppealQueryRepository.searchAppeals(
             schoolId, null, input.status(), input.keyword(), input.page(), input.size());
     }

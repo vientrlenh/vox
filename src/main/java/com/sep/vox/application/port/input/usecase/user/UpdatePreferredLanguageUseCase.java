@@ -16,6 +16,8 @@ import com.sep.vox.domain.model.user.PreferredLanguage;
 import com.sep.vox.domain.model.user.User;
 import com.sep.vox.domain.model.user.UserStatus;
 import com.sep.vox.domain.repository.UserRepository;
+import com.sep.vox.domain.message.LocalizedIllegalArgumentException;
+import com.sep.vox.domain.message.UserMessages;
 
 import lombok.RequiredArgsConstructor;
 
@@ -36,7 +38,7 @@ public class UpdatePreferredLanguageUseCase implements IUseCase<UpdatePreferredL
     public UserDto execute(UpdatePreferredLanguageCommand input) {
         PreferredLanguage requested = input.preferredLanguage();
         if (requested == null) {
-            throw new IllegalArgumentException("Preferred language must not be empty");
+            throw new LocalizedIllegalArgumentException(UserMessages.PREFERRED_LANGUAGE_MUST_NOT_EMPTY);
         }
 
         User target = lockActiveCaller(userContextPort.getCurrentAuthenticatedUserId());
@@ -51,9 +53,9 @@ public class UpdatePreferredLanguageUseCase implements IUseCase<UpdatePreferredL
 
     private User lockActiveCaller(UUID callerId) {
         User target = userRepository.findByIdForUpdate(callerId)
-            .orElseThrow(() -> new ResourceNotFoundException("User not found"));
+            .orElseThrow(() -> new ResourceNotFoundException(UserMessages.USER_NOT_FOUND));
         if (target.getStatus() != UserStatus.ACTIVE) {
-            throw new ForbiddenException("The account is not active");
+            throw new ForbiddenException(UserMessages.ACCOUNT_NOT_ACTIVE);
         }
         return target;
     }

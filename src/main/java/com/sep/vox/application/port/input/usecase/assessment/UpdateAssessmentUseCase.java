@@ -36,6 +36,8 @@ import com.sep.vox.domain.repository.AssessmentScheduleRepository;
 import com.sep.vox.domain.repository.SchoolUserRepository;
 import com.sep.vox.domain.service.assessment.AssessmentEditingGuard;
 import com.sep.vox.domain.service.assessment.AssessmentScheduleWindowMessages;
+import com.sep.vox.domain.message.AssessmentMessages;
+import com.sep.vox.domain.message.LocalizedIllegalArgumentException;
 
 @Service
 @RequiredArgsConstructor
@@ -66,7 +68,7 @@ public class UpdateAssessmentUseCase implements IUseCase<UpdateAssessmentCommand
             .anyMatch(role -> "SCHOOL_ADMIN".equals(role.roleCode()));
 
         Assessment assessment = assessmentRepository.findById(command.assessmentId())
-            .orElseThrow(() -> new ResourceNotFoundException("Assessment not found"));
+            .orElseThrow(() -> new ResourceNotFoundException(AssessmentMessages.ASSESSMENT_NOT_FOUND));
 
         authorizeMutation(assessment.getId(), assessment.getSchoolId(), assessment.getKind(), currentUserId, currentSchoolId, schoolAdmin);
         requireEditableForCurrentStatus(assessment);
@@ -98,7 +100,7 @@ public class UpdateAssessmentUseCase implements IUseCase<UpdateAssessmentCommand
         if (assessment.getKind() == AssessmentKind.CLASS_TEST
                 && assessment.getStatus() != AssessmentStatus.DRAFT
                 && assessment.getStatus() != AssessmentStatus.SCHEDULED) {
-            throw new IllegalArgumentException("A class test may only be updated before it starts");
+            throw new LocalizedIllegalArgumentException(AssessmentMessages.CLASS_TEST_MAY_UPDATED_BEFORE_STARTS);
         }
         // Regular assessment: candidates are already in the exam room, so any change to the information would put the running data
         // out of step (time window, attempt time, how the score is decided).
@@ -243,13 +245,13 @@ public class UpdateAssessmentUseCase implements IUseCase<UpdateAssessmentCommand
             if (assessmentMemberRepository.existsByAssessmentIdAndUserIdAndRole(assessmentId, currentUserId, AssessmentMemberRole.CHAIR)) {
                 return;
             }
-            throw new ForbiddenException("Access denied");
+            throw new ForbiddenException(AssessmentMessages.ACCESS_DENIED);
         }
         if (!assessmentMemberRepository.existsByAssessmentIdAndUserIdAndRole(assessmentId, currentUserId, AssessmentMemberRole.CHAIR)) {
-            throw new ForbiddenException("Access denied");
+            throw new ForbiddenException(AssessmentMessages.ACCESS_DENIED);
         }
         if (assessmentRepository.existsSubmittedSessionByAssessmentId(assessmentId)) {
-            throw new IllegalArgumentException("The assessment cannot be updated after a submission exists");
+            throw new LocalizedIllegalArgumentException(AssessmentMessages.ASSESSMENT_CANNOT_UPDATED_AFTER_SUBMISSION_EXISTS);
         }
     }
 
@@ -304,12 +306,12 @@ public class UpdateAssessmentUseCase implements IUseCase<UpdateAssessmentCommand
      */
     private void requireAssessmentWindow(Instant openAt, Instant closeAt, AssessmentKind kind) {
         if (openAt == null || closeAt == null) {
-            throw new IllegalArgumentException(kind == AssessmentKind.CLASS_TEST
-                ? "A class test must have an opening time and a closing time"
-                : "An assessment must have an opening time and a closing time");
+            throw new LocalizedIllegalArgumentException(kind == AssessmentKind.CLASS_TEST
+                ? AssessmentMessages.CLASS_TEST_MUST_OPENING_TIME_CLOSING
+                : AssessmentMessages.ASSESSMENT_MUST_OPENING_TIME_CLOSING_TIME);
         }
         if (!openAt.isBefore(closeAt)) {
-            throw new IllegalArgumentException("The opening time must be earlier than the closing time");
+            throw new LocalizedIllegalArgumentException(AssessmentMessages.OPENING_TIME_MUST_EARLIER_THAN_CLOSING);
         }
     }
 }

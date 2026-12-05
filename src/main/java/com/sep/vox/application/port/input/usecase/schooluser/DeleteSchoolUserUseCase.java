@@ -16,6 +16,8 @@ import com.sep.vox.application.port.output.UserContextPort;
 import com.sep.vox.domain.model.user.UserStatus;
 import com.sep.vox.domain.repository.SchoolUserRepository;
 import com.sep.vox.domain.repository.UserRepository;
+import com.sep.vox.domain.message.SchoolUserMessages;
+import com.sep.vox.domain.message.LocalizedIllegalArgumentException;
 
 @Service
 @RequiredArgsConstructor
@@ -32,11 +34,11 @@ public class DeleteSchoolUserUseCase implements IUseCase<DeleteSchoolUserCommand
         requireCallerMayDeleteUsersOf(input);
 
         User targetUser = userRepository.findById(input.userId())
-            .orElseThrow(() -> new ResourceNotFoundException("User not found"));
+            .orElseThrow(() -> new ResourceNotFoundException(SchoolUserMessages.USER_NOT_FOUND));
         SchoolUser targetSchoolUser = schoolUserRepository.findByUserId(input.userId())
-            .orElseThrow(() -> new ResourceNotFoundException("User not found"));
+            .orElseThrow(() -> new ResourceNotFoundException(SchoolUserMessages.USER_NOT_FOUND));
         if (!input.schoolId().equals(targetSchoolUser.getSchoolId())) {
-            throw new ResourceNotFoundException("User not found");
+            throw new ResourceNotFoundException(SchoolUserMessages.USER_NOT_FOUND);
         }
 
         targetUser.softDelete();
@@ -51,14 +53,14 @@ public class DeleteSchoolUserUseCase implements IUseCase<DeleteSchoolUserCommand
         UUID callerId = userContextPort.getCurrentAuthenticatedUserId();
 
         userRepository.findByIdAndStatus(callerId, UserStatus.ACTIVE)
-            .orElseThrow(() -> new ResourceNotFoundException("User not found"));
+            .orElseThrow(() -> new ResourceNotFoundException(SchoolUserMessages.USER_NOT_FOUND));
         SchoolUser callerSchoolUser = schoolUserRepository.findByUserId(callerId)
-            .orElseThrow(() -> new IllegalArgumentException("You are not allowed to perform this action"));
+            .orElseThrow(() -> new LocalizedIllegalArgumentException(SchoolUserMessages.YOU_ARE_NOT_ALLOWED_PERFORM_ACTION));
         if (!input.schoolId().equals(callerSchoolUser.getSchoolId())) {
-            throw new IllegalArgumentException("You are not allowed to perform this action");
+            throw new LocalizedIllegalArgumentException(SchoolUserMessages.YOU_ARE_NOT_ALLOWED_PERFORM_ACTION);
         }
         if (callerId.equals(input.userId())) {
-            throw new IllegalArgumentException("You cannot delete your own account");
+            throw new LocalizedIllegalArgumentException(SchoolUserMessages.YOU_CANNOT_DELETE_YOUR_OWN_ACCOUNT);
         }
     }
 

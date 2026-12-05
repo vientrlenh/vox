@@ -1,5 +1,7 @@
 package com.sep.vox.application.port.input.usecase.assessmentcandidate;
 
+import com.sep.vox.domain.message.AssessmentCandidateMessages;
+import com.sep.vox.domain.message.LocalizedIllegalArgumentException;
 import com.sep.vox.domain.model.assessment.AssessmentCandidate;
 import java.util.List;
 import java.util.Set;
@@ -53,7 +55,7 @@ public class BulkDeleteAssessmentCandidatesUseCase implements IUseCase<BulkDelet
     @Transactional
     public Void execute(BulkDeleteAssessmentCandidatesCommand input) {
         Assessment assessment = assessmentRepository.findById(input.assessmentId())
-            .orElseThrow(() -> new ResourceNotFoundException("Assessment not found"));
+            .orElseThrow(() -> new ResourceNotFoundException(AssessmentCandidateMessages.ASSESSMENT_FOUND));
         authorize(assessment);
         AssessmentEditingGuard.requireScheduleEditable(assessment);
 
@@ -66,7 +68,7 @@ public class BulkDeleteAssessmentCandidatesUseCase implements IUseCase<BulkDelet
         // Looked up by (id, assessmentId) so a missing row means an id that does not exist or belongs to another assessment --
         // the whole batch fails instead of silently deleting only part of it.
         if (candidates.size() != candidateIds.stream().distinct().count()) {
-            throw new ResourceNotFoundException("Candidate not found");
+            throw new ResourceNotFoundException(AssessmentCandidateMessages.CANDIDATE_FOUND);
         }
 
         requireNoCandidateHasAttempt(candidates);
@@ -88,9 +90,7 @@ public class BulkDeleteAssessmentCandidatesUseCase implements IUseCase<BulkDelet
             // would not tell the user who it is. The UI already filters this group out of the delete
             // request, so this is a safety net for a list that just changed, and the user only needs to
             // know they must select again.
-            throw new IllegalArgumentException(busyCandidateIds.size()
-                + " candidates in the list already have a submission and cannot be removed from the assessment."
-                + " Reload the list and select again.");
+            throw new LocalizedIllegalArgumentException(AssessmentCandidateMessages.CANDIDATES_LIST_ALREADY_SUBMISSION_CANNOT_REMOVED, String.valueOf(busyCandidateIds.size()));
         }
     }
 
@@ -108,6 +108,6 @@ public class BulkDeleteAssessmentCandidatesUseCase implements IUseCase<BulkDelet
         if (assessmentMemberRepository.existsByAssessmentIdAndUserIdAndRole(assessment.getId(), currentUserId, AssessmentMemberRole.CHAIR)) {
             return;
         }
-        throw new ForbiddenException("Access denied");
+        throw new ForbiddenException(AssessmentCandidateMessages.ACCESS_DENIED);
     }
 }

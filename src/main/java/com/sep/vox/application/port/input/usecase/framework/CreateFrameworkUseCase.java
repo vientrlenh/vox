@@ -15,6 +15,7 @@ import com.sep.vox.application.port.input.usecase.IUseCase;
 import com.sep.vox.domain.model.framework.Framework;
 import com.sep.vox.domain.repository.FrameworkRepository;
 import com.sep.vox.domain.valueobject.FrameworkCode;
+import com.sep.vox.domain.message.FrameworkMessages;
 
 @Service
 @RequiredArgsConstructor
@@ -34,7 +35,7 @@ public class CreateFrameworkUseCase implements IUseCase<CreateFrameworkCommand, 
         try {
             return frameworkRepository.save(framework).getId();
         } catch (DataConflictException e) {
-            throw new ResourceDuplicatedException("Framework code already exists");
+            throw new ResourceDuplicatedException(FrameworkMessages.FRAMEWORK_CODE_ALREADY_EXISTS);
         }
     }
 }

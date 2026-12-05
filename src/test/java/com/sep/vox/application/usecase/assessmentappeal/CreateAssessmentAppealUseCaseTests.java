@@ -17,6 +17,9 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 
+import com.sep.vox.domain.message.AssessmentAppealMessages;
+import com.sep.vox.support.MessageTestSupport;
+import com.sep.vox.domain.message.Localizable;
 import com.sep.vox.application.exception.ResourceDuplicatedException;
 import com.sep.vox.application.exception.ForbiddenException;
 import com.sep.vox.application.exception.ResourceNotFoundException;
@@ -160,7 +163,9 @@ public class CreateAssessmentAppealUseCaseTests {
 
         assertThatThrownBy(() -> useCase.execute(command()))
             .isInstanceOf(IllegalArgumentException.class)
-            .hasMessageContaining("published result");
+            .hasMessage(AssessmentAppealMessages.ONLY_PUBLISHED_RESULT_CAN_APPEALED.key());
+        assertThat(MessageTestSupport.text(AssessmentAppealMessages.ONLY_PUBLISHED_RESULT_CAN_APPEALED, MessageTestSupport.ENGLISH)).isEqualTo("Only a published result can be appealed.");
+        assertThat(MessageTestSupport.text(AssessmentAppealMessages.ONLY_PUBLISHED_RESULT_CAN_APPEALED, MessageTestSupport.VIETNAMESE)).isEqualTo("Ch\u1ec9 c\u00f3 th\u1ec3 ph\u00fac kh\u1ea3o k\u1ebft qu\u1ea3 \u0111\u00e3 \u0111\u01b0\u1ee3c c\u00f4ng b\u1ed1.");
 
         verify(assessmentResultAppealRepository, never()).save(any());
     }
@@ -197,7 +202,10 @@ public class CreateAssessmentAppealUseCaseTests {
 
         assertThatThrownBy(() -> useCase.execute(command()))
             .isInstanceOf(IllegalArgumentException.class)
-            .hasMessageContaining("at most 2 times");
+            .hasMessage(AssessmentAppealMessages.EACH_RESULT_CAN_APPEALED_MOST_TIMES.key())
+            .satisfies(error -> assertThat(((Localizable) error).messageArgs()).containsExactly(2));
+        assertThat(MessageTestSupport.text(AssessmentAppealMessages.EACH_RESULT_CAN_APPEALED_MOST_TIMES, MessageTestSupport.ENGLISH, 2)).isEqualTo("Each result can be appealed at most 2 times.");
+        assertThat(MessageTestSupport.text(AssessmentAppealMessages.EACH_RESULT_CAN_APPEALED_MOST_TIMES, MessageTestSupport.VIETNAMESE, 2)).isEqualTo("M\u1ed7i k\u1ebft qu\u1ea3 ch\u1ec9 \u0111\u01b0\u1ee3c ph\u00fac kh\u1ea3o t\u1ed1i \u0111a 2 l\u1ea7n.");
 
         verify(assessmentResultAppealRepository, never()).save(any());
     }
@@ -290,7 +298,9 @@ public class CreateAssessmentAppealUseCaseTests {
 
         assertThatThrownBy(() -> useCase.execute(command(null)))
             .isInstanceOf(ResourceNotFoundException.class)
-            .hasMessageContaining("has no answer");
+            .hasMessage(AssessmentAppealMessages.SUBMISSION_HAS_NO_ANSWER_APPEAL.key());
+        assertThat(MessageTestSupport.text(AssessmentAppealMessages.SUBMISSION_HAS_NO_ANSWER_APPEAL, MessageTestSupport.ENGLISH)).isEqualTo("This submission has no answer to appeal.");
+        assertThat(MessageTestSupport.text(AssessmentAppealMessages.SUBMISSION_HAS_NO_ANSWER_APPEAL, MessageTestSupport.VIETNAMESE)).isEqualTo("B\u00e0i n\u1ed9p n\u00e0y kh\u00f4ng c\u00f3 c\u00e2u tr\u1ea3 l\u1eddi \u0111\u1ec3 ph\u00fac kh\u1ea3o.");
 
         verify(assessmentResultAppealRepository, never()).save(any());
     }
@@ -320,7 +330,9 @@ public class CreateAssessmentAppealUseCaseTests {
 
         assertThatThrownBy(() -> useCase.execute(command(List.of(paperItemId, paperItemId))))
             .isInstanceOf(IllegalArgumentException.class)
-            .hasMessageContaining("selected twice");
+            .hasMessage(AssessmentAppealMessages.SAME_ASSESSMENT_PART_MUST_NOT_SELECTED.key());
+        assertThat(MessageTestSupport.text(AssessmentAppealMessages.SAME_ASSESSMENT_PART_MUST_NOT_SELECTED, MessageTestSupport.ENGLISH)).isEqualTo("The same assessment part must not be selected twice.");
+        assertThat(MessageTestSupport.text(AssessmentAppealMessages.SAME_ASSESSMENT_PART_MUST_NOT_SELECTED, MessageTestSupport.VIETNAMESE)).isEqualTo("Kh\u00f4ng \u0111\u01b0\u1ee3c ch\u1ecdn c\u00f9ng m\u1ed9t ph\u1ea7n b\u00e0i \u0111\u00e1nh gi\u00e1 hai l\u1ea7n.");
 
         verify(assessmentResultAppealRepository, never()).save(any());
     }

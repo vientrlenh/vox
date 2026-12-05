@@ -13,6 +13,8 @@ import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import com.sep.vox.domain.message.AssessmentAppealMessages;
+import com.sep.vox.support.MessageTestSupport;
 import com.sep.vox.application.exception.ForbiddenException;
 import com.sep.vox.application.port.input.service.AssessmentAppealAccessService;
 import com.sep.vox.application.port.input.service.AssessmentAppealAccessService.AppealContext;
@@ -118,7 +120,9 @@ class WithdrawAssessmentAppealUseCaseTests {
         // the admin rejects the appeal, with a recorded reason.
         assertThatThrownBy(() -> useCase.execute(appealId))
             .isInstanceOf(IllegalArgumentException.class)
-            .hasMessageContaining("pending");
+            .hasMessage(AssessmentAppealMessages.APPEAL_CAN_ONLY_WITHDRAWN_WHILE_PENDING.key());
+        assertThat(MessageTestSupport.text(AssessmentAppealMessages.APPEAL_CAN_ONLY_WITHDRAWN_WHILE_PENDING, MessageTestSupport.ENGLISH)).isEqualTo("An appeal can only be withdrawn while it is pending.");
+        assertThat(MessageTestSupport.text(AssessmentAppealMessages.APPEAL_CAN_ONLY_WITHDRAWN_WHILE_PENDING, MessageTestSupport.VIETNAMESE)).isEqualTo("Ch\u1ec9 c\u00f3 th\u1ec3 r\u00fat ph\u00fac kh\u1ea3o khi ph\u00fac kh\u1ea3o \u0111ang ch\u1edd x\u1eed l\u00fd.");
 
         verify(assessmentResultAppealRepository, never()).save(any());
     }

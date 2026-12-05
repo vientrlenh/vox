@@ -14,6 +14,8 @@ import com.sep.vox.application.response.input.supportedlanguage.CreateSupportedL
 import com.sep.vox.domain.model.supportedlanguage.SupportedLanguage;
 import com.sep.vox.domain.repository.SupportedLanguageRepository;
 import com.sep.vox.domain.valueobject.LanguageCode;
+import com.sep.vox.domain.message.LocalizedIllegalArgumentException;
+import com.sep.vox.domain.message.SupportedLanguageMessages;
 
 @Service
 @RequiredArgsConstructor
@@ -32,7 +34,7 @@ public class CreateSupportedLanguageUseCase implements IUseCase<CreateSupportedL
         validateCommand(command);
 
         if (supportedLanguageRepository.findByCode(command.code()).isPresent()) {
-            throw new ResourceDuplicatedException("Language already exists with code: " + command.code());
+            throw new ResourceDuplicatedException(SupportedLanguageMessages.LANGUAGE_ALREADY_EXISTS_WITH_CODE, command.code());
         }
 
         SupportedLanguage language = SupportedLanguage.defined(
@@ -42,7 +44,7 @@ public class CreateSupportedLanguageUseCase implements IUseCase<CreateSupportedL
             SupportedLanguage saved = supportedLanguageRepository.save(language);
             return CreateSupportedLanguageResponseMapper.toResponse(saved.getId());
         } catch (DataConflictException e) {
-            throw new ResourceDuplicatedException("Language already exists with code: " + command.code());
+            throw new ResourceDuplicatedException(SupportedLanguageMessages.LANGUAGE_ALREADY_EXISTS_WITH_CODE, command.code());
         }
     }
 
@@ -64,26 +66,26 @@ public class CreateSupportedLanguageUseCase implements IUseCase<CreateSupportedL
 
     private void validateCode(String code) {
         if (code == null || code.isBlank()) {
-            throw new IllegalArgumentException("Language code must not be empty");
+            throw new LocalizedIllegalArgumentException(SupportedLanguageMessages.LANGUAGE_CODE_MUST_NOT_EMPTY);
         }
         if (code.length() > MAX_CODE_LENGTH) {
-            throw new IllegalArgumentException("Language code must not exceed 10 characters");
+            throw new LocalizedIllegalArgumentException(SupportedLanguageMessages.LANGUAGE_CODE_MUST_NOT_EXCEED_CHARACTERS);
         }
         new LanguageCode(code);
     }
 
     private void validateName(String name) {
         if (name == null || name.isBlank()) {
-            throw new IllegalArgumentException("Language name must not be empty");
+            throw new LocalizedIllegalArgumentException(SupportedLanguageMessages.LANGUAGE_NAME_MUST_NOT_EMPTY);
         }
         if (name.length() > MAX_NAME_LENGTH) {
-            throw new IllegalArgumentException("Language name must not exceed 100 characters");
+            throw new LocalizedIllegalArgumentException(SupportedLanguageMessages.LANGUAGE_NAME_MUST_NOT_EXCEED_CHARACTERS);
         }
     }
 
     private void validateDescription(String description) {
         if (description.length() > MAX_DESCRIPTION_LENGTH) {
-            throw new IllegalArgumentException("Language description must not exceed 2048 characters");
+            throw new LocalizedIllegalArgumentException(SupportedLanguageMessages.LANGUAGE_DESCRIPTION_MUST_NOT_EXCEED_CHARACTERS);
         }
     }
 }

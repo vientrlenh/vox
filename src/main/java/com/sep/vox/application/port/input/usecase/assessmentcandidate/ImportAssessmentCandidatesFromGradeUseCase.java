@@ -1,5 +1,6 @@
 package com.sep.vox.application.port.input.usecase.assessmentcandidate;
 
+import com.sep.vox.domain.message.AssessmentCandidateMessages;
 import com.sep.vox.domain.model.assessment.Assessment;
 import com.sep.vox.domain.model.school.SchoolClass;
 import com.sep.vox.domain.model.school.SchoolClassUser;
@@ -55,7 +56,7 @@ public class ImportAssessmentCandidatesFromGradeUseCase
     @Transactional
     public List<AssessmentCandidateDto> execute(ImportAssessmentCandidatesFromGradeCommand input) {
         Assessment assessment = assessmentRepository.findById(input.assessmentId())
-            .orElseThrow(() -> new ResourceNotFoundException("Assessment not found"));
+            .orElseThrow(() -> new ResourceNotFoundException(AssessmentCandidateMessages.ASSESSMENT_FOUND));
         AssessmentDirectoryAccessService.AssessmentDirectoryScope scope = assessmentDirectoryAccessService.resolve(assessment);
         requireSchoolWideScope(scope);
         UUID currentUserId = scope.callerId();
@@ -83,15 +84,15 @@ public class ImportAssessmentCandidatesFromGradeUseCase
      */
     private void requireSchoolWideScope(AssessmentDirectoryAccessService.AssessmentDirectoryScope scope) {
         if (!scope.schoolWide()) {
-            throw new ForbiddenException("A class test does not support importing candidates by school year");
+            throw new ForbiddenException(AssessmentCandidateMessages.CLASS_TEST_DOES_SUPPORT_IMPORTING_CANDIDATES);
         }
     }
 
     private SchoolGrade requireGradeOfAssessmentSchool(Assessment assessment, UUID schoolGradeId) {
         SchoolGrade grade = schoolGradeRepository.findById(schoolGradeId)
-            .orElseThrow(() -> new ResourceNotFoundException("Grade not found"));
+            .orElseThrow(() -> new ResourceNotFoundException(AssessmentCandidateMessages.GRADE_FOUND));
         if (!grade.getSchoolId().equals(assessment.getSchoolId())) {
-            throw new ForbiddenException("The grade does not belong to the school of the assessment");
+            throw new ForbiddenException(AssessmentCandidateMessages.GRADE_DOES_BELONG_SCHOOL_ASSESSMENT);
         }
         return grade;
     }

@@ -23,6 +23,8 @@ import com.sep.vox.domain.model.framework.FrameworkVersion;
 import com.sep.vox.domain.model.framework.FrameworkVersionStatus;
 import com.sep.vox.domain.repository.FrameworkCriterionRepository;
 import com.sep.vox.domain.repository.FrameworkVersionRepository;
+import com.sep.vox.domain.message.FrameworkMessages;
+import com.sep.vox.support.MessageTestSupport;
 
 @ExtendWith(MockitoExtension.class)
 class UpdateFrameworkCriterionUseCaseTests {
@@ -63,7 +65,9 @@ class UpdateFrameworkCriterionUseCaseTests {
 
         assertThatThrownBy(() -> useCase.execute(command))
             .isInstanceOf(IllegalArgumentException.class)
-            .hasMessage("Criterion code already exists");
+            .hasMessage(FrameworkMessages.CRITERION_CODE_ALREADY_EXISTS.key());
+        org.assertj.core.api.Assertions.assertThat(MessageTestSupport.text(FrameworkMessages.CRITERION_CODE_ALREADY_EXISTS, MessageTestSupport.ENGLISH)).isEqualTo("Criterion code already exists");
+        org.assertj.core.api.Assertions.assertThat(MessageTestSupport.text(FrameworkMessages.CRITERION_CODE_ALREADY_EXISTS, MessageTestSupport.VIETNAMESE)).isEqualTo("M\u00e3 ti\u00eau ch\u00ed \u0111\u00e3 t\u1ed3n t\u1ea1i.");
     }
 
     private FrameworkCriterion storedCriterion() {

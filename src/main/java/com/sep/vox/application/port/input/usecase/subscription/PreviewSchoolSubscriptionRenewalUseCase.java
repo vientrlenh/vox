@@ -1,5 +1,6 @@
 package com.sep.vox.application.port.input.usecase.subscription;
 
+import com.sep.vox.domain.message.SubscriptionMessages;
 import com.sep.vox.domain.model.subscription.SchoolSubscription;
 import com.sep.vox.domain.model.subscription.SubscriptionPlan;
 import java.time.Instant;
@@ -50,11 +51,10 @@ public class PreviewSchoolSubscriptionRenewalUseCase
         // The MOST RECENT period, with no status filter: a late renewal (the plan expired last week) is the most common
         // path, and there is no ACTIVE period left to ask about there.
         SchoolSubscription subscription = schoolSubscriptionRepository.findMostRecentBySchoolId(schoolId)
-            .orElseThrow(() -> new ResourceNotFoundException(
-                "The school has never subscribed to a plan; choose a plan from the list instead of renewing."));
+            .orElseThrow(() -> new ResourceNotFoundException(SubscriptionMessages.SCHOOL_HAS_NEVER_SUBSCRIBED_PLAN_CHOOSE_PLAN_FROM));
 
         SubscriptionPlan currentPlan = subscriptionPlanRepository.findById(subscription.getSubscriptionPlanId())
-            .orElseThrow(() -> new ResourceNotFoundException("Plan not found"));
+            .orElseThrow(() -> new ResourceNotFoundException(SubscriptionMessages.PLAN_NOT_FOUND));
         // Throws if the plan is archived and has no replacement plan -- intended: the school must learn right away
         // that it cannot renew yet, instead of seeing a pretty preview and then failing at the order step.
         SubscriptionPlan renewalPlan = subscriptionPlanResolver.resolveActivePlan(currentPlan);

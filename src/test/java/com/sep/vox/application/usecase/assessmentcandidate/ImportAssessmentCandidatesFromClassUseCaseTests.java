@@ -22,6 +22,8 @@ import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import com.sep.vox.domain.message.AssessmentCandidateMessages;
+import com.sep.vox.support.MessageTestSupport;
 import com.sep.vox.application.exception.ForbiddenException;
 import com.sep.vox.application.exception.BusinessRuleViolationException;
 import com.sep.vox.application.port.input.command.assessmentcandidate.ImportAssessmentCandidatesFromClassCommand;
@@ -93,7 +95,9 @@ class ImportAssessmentCandidatesFromClassUseCaseTests {
 
         assertThatThrownBy(() -> useCase.execute(new ImportAssessmentCandidatesFromClassCommand(assessmentId, classId)))
             .isInstanceOf(ForbiddenException.class)
-            .hasMessage("You are not in charge of this class");
+            .hasMessage(AssessmentCandidateMessages.CHARGE_CLASS.key());
+        assertThat(MessageTestSupport.text(AssessmentCandidateMessages.CHARGE_CLASS, MessageTestSupport.ENGLISH)).isEqualTo("You are not in charge of this class");
+        assertThat(MessageTestSupport.text(AssessmentCandidateMessages.CHARGE_CLASS, MessageTestSupport.VIETNAMESE)).isEqualTo("B\u1ea1n kh\u00f4ng ph\u1ee5 tr\u00e1ch l\u1edbp h\u1ecdc n\u00e0y");
         verify(assessmentCandidateRepository, never()).saveAll(anyCollection());
     }
 

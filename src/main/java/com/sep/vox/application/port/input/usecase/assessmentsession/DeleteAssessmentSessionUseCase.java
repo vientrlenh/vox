@@ -1,5 +1,7 @@
 package com.sep.vox.application.port.input.usecase.assessmentsession;
 
+import com.sep.vox.domain.message.AssessmentSessionMessages;
+import com.sep.vox.domain.message.LocalizedIllegalArgumentException;
 import com.sep.vox.domain.model.assessment.Assessment;
 import com.sep.vox.domain.model.assessment.AssessmentCandidateResult;
 import com.sep.vox.domain.model.assessment.AssessmentSession;
@@ -74,14 +76,14 @@ public class DeleteAssessmentSessionUseCase implements IUseCase<DeleteAssessment
     public Void execute(DeleteAssessmentSessionCommand input) {
         UUID sessionId = input.sessionId();
         AssessmentSession session = assessmentSessionRepository.findById(sessionId)
-            .orElseThrow(() -> new ResourceNotFoundException("Assessment session not found"));
+            .orElseThrow(() -> new ResourceNotFoundException(AssessmentSessionMessages.ASSESSMENT_SESSION_NOT_FOUND));
         Assessment assessment = assessmentRepository.findById(session.getAssessmentId())
-            .orElseThrow(() -> new ResourceNotFoundException("Assessment of this session not found"));
+            .orElseThrow(() -> new ResourceNotFoundException(AssessmentSessionMessages.ASSESSMENT_OF_SESSION_NOT_FOUND));
 
         authorizeDelete(assessment.getId(), assessment.getSchoolId());
         // Once an assessment has closed the books, the score has reached (or is about to reach) the student -- see Assessment#isResultsFinalized.
         if (assessment.isResultsFinalized()) {
-            throw new IllegalArgumentException("A submission cannot be deleted after the assessment has closed or its results have been published");
+            throw new LocalizedIllegalArgumentException(AssessmentSessionMessages.SUBMISSION_CANNOT_DELETED_AFTER_ASSESSMENT_HAS);
         }
         requireNoOpenAppeal(sessionId);
 
@@ -92,7 +94,7 @@ public class DeleteAssessmentSessionUseCase implements IUseCase<DeleteAssessment
     private String requireReason(String rawReason) {
         String reason = rawReason == null ? "" : rawReason.strip();
         if (reason.isEmpty()) {
-            throw new IllegalArgumentException("A reason for deleting the submission is required");
+            throw new LocalizedIllegalArgumentException(AssessmentSessionMessages.REASON_DELETING_SUBMISSION_REQUIRED);
         }
         return reason;
     }
@@ -121,8 +123,7 @@ public class DeleteAssessmentSessionUseCase implements IUseCase<DeleteAssessment
         AssessmentCandidateResult candidateResult = assessmentCandidateResultRepository.findBySessionId(sessionId).orElse(null);
         if (candidateResult != null
                 && assessmentResultAppealRepository.existsOpenByCandidateResultId(candidateResult.getId())) {
-            throw new IllegalArgumentException(
-                "This submission has an appeal that is not yet resolved. Resolve or reject the appeal before deleting.");
+            throw new LocalizedIllegalArgumentException(AssessmentSessionMessages.SUBMISSION_HAS_APPEAL_NOT_YET_RESOLVED);
         }
     }
 
@@ -140,6 +141,6 @@ public class DeleteAssessmentSessionUseCase implements IUseCase<DeleteAssessment
         if (assessmentMemberRepository.existsByAssessmentIdAndUserIdAndRole(assessmentId, currentUserId, AssessmentMemberRole.CHAIR)) {
             return;
         }
-        throw new ForbiddenException("Access denied");
+        throw new ForbiddenException(AssessmentSessionMessages.ACCESS_DENIED);
     }
 }

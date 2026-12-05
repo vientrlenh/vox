@@ -25,6 +25,8 @@ import com.sep.vox.domain.model.assessment.AssessmentSecurePoolReleaseMode;
 import com.sep.vox.domain.repository.AssessmentPaperItemRepository;
 import com.sep.vox.domain.repository.AssessmentPaperSectionRepository;
 import com.sep.vox.domain.repository.AssessmentRepository;
+import com.sep.vox.domain.message.AssessmentMessages;
+import com.sep.vox.domain.message.LocalizedIllegalArgumentException;
 
 @Service
 @RequiredArgsConstructor
@@ -43,12 +45,12 @@ public class UpdateClassTestSectionUseCase implements IUseCase<UpdateClassTestSe
     public AssessmentDto execute(UpdateClassTestSectionCommand input) {
         UUID currentUserId = userContextPort.getCurrentAuthenticatedUserId();
         Assessment assessment = assessmentRepository.findById(input.assessmentId())
-            .orElseThrow(() -> new ResourceNotFoundException("Assessment not found"));
+            .orElseThrow(() -> new ResourceNotFoundException(AssessmentMessages.ASSESSMENT_NOT_FOUND));
 
         classTestDirectEditGuard.requireDirectlyEditable(assessment, currentUserId);
 
         AssessmentPaperSection paperSection = assessmentPaperSectionRepository.findById(input.sectionId())
-            .orElseThrow(() -> new ResourceNotFoundException("Section not found"));
+            .orElseThrow(() -> new ResourceNotFoundException(AssessmentMessages.SECTION_NOT_FOUND));
 
         applySectionFields(paperSection, input);
 
@@ -77,7 +79,7 @@ public class UpdateClassTestSectionUseCase implements IUseCase<UpdateClassTestSe
             List<AssessmentPaperSection> sections = assessmentPaperSectionRepository.findByPaperId(paperSection.getPaperId()).stream()
                 .map(section -> section.getId().equals(paperSection.getId()) ? paperSection : section)
                 .toList();
-            ClassTestSectionWeightPolicy.validateStoredWeights(sections, "The total section weight must be 1.00");
+            ClassTestSectionWeightPolicy.validateStoredSectionWeights(sections);
             assessmentPaperSectionRepository.save(paperSection);
         }
     }
@@ -88,7 +90,7 @@ public class UpdateClassTestSectionUseCase implements IUseCase<UpdateClassTestSe
             Assessment assessment,
             UUID currentUserId) {
         if (questions.isEmpty()) {
-            throw new IllegalArgumentException("A section must have at least 1 question");
+            throw new LocalizedIllegalArgumentException(AssessmentMessages.SECTION_MUST_AT_LEAST_1_QUESTION);
         }
         for (ClassTestQuestionCommand questionCommand : questions) {
             classTestDirectEditGuard.loadUsableQuestion(assessment, questionCommand.questionId(), currentUserId);

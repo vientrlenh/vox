@@ -1,5 +1,7 @@
 package com.sep.vox.application.port.input.usecase.assessmentcandidate;
 
+import com.sep.vox.domain.message.AssessmentCandidateMessages;
+import com.sep.vox.domain.message.LocalizedIllegalArgumentException;
 import com.sep.vox.domain.model.assessment.Assessment;
 import java.time.Instant;
 import java.util.ArrayList;
@@ -53,7 +55,7 @@ public class BulkAssignAssessmentCandidateScheduleUseCase
     @Transactional
     public List<AssessmentCandidateDto> execute(BulkAssignAssessmentCandidateScheduleCommand input) {
         Assessment assessment = assessmentRepository.findById(input.assessmentId())
-            .orElseThrow(() -> new ResourceNotFoundException("Assessment not found"));
+            .orElseThrow(() -> new ResourceNotFoundException(AssessmentCandidateMessages.ASSESSMENT_FOUND));
         UUID currentUserId = assessmentScheduleManageAccessService.requireCanManage(assessment);
         AssessmentEditingGuard.requireScheduleEditable(assessment);
 
@@ -82,12 +84,12 @@ public class BulkAssignAssessmentCandidateScheduleUseCase
      */
     private AssessmentSchedule lockAssignableSchedule(Assessment assessment, UUID scheduleId) {
         AssessmentSchedule schedule = assessmentScheduleRepository.findByIdForUpdate(scheduleId)
-            .orElseThrow(() -> new ResourceNotFoundException("Assessment schedule not found"));
+            .orElseThrow(() -> new ResourceNotFoundException(AssessmentCandidateMessages.ASSESSMENT_SCHEDULE_FOUND));
         if (!schedule.getAssessmentId().equals(assessment.getId())) {
-            throw new ResourceNotFoundException("Assessment schedule not found");
+            throw new ResourceNotFoundException(AssessmentCandidateMessages.ASSESSMENT_SCHEDULE_FOUND);
         }
         if (!ASSIGNABLE_STATUSES.contains(schedule.getStatus())) {
-            throw new IllegalArgumentException("Candidates can only be placed in an assessment schedule that is a draft or published");
+            throw new LocalizedIllegalArgumentException(AssessmentCandidateMessages.CANDIDATES_PLACED_ASSESSMENT_SCHEDULE_DRAFT_PUBLISHED);
         }
         return schedule;
     }
@@ -109,7 +111,7 @@ public class BulkAssignAssessmentCandidateScheduleUseCase
         // Looked up by (id, assessmentId) so a missing row means an id that does not exist or belongs to another assessment --
         // the whole batch fails instead of silently placing only part of it.
         if (candidates.size() != candidateIds.stream().distinct().count()) {
-            throw new ResourceNotFoundException("Candidate not found");
+            throw new ResourceNotFoundException(AssessmentCandidateMessages.CANDIDATE_FOUND);
         }
         return candidates;
     }

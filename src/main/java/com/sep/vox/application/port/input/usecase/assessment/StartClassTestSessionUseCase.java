@@ -35,6 +35,8 @@ import com.sep.vox.domain.repository.AssessmentRepository;
 import com.sep.vox.domain.repository.AssessmentScheduleRepository;
 import com.sep.vox.domain.repository.AssessmentSessionRepository;
 import com.sep.vox.domain.repository.SchoolSubscriptionRepository;
+import com.sep.vox.domain.message.AssessmentMessages;
+import com.sep.vox.domain.message.LocalizedIllegalArgumentException;
 
 @Service
 @RequiredArgsConstructor
@@ -58,10 +60,10 @@ public class StartClassTestSessionUseCase implements IUseCase<StartClassTestSess
     public AssessmentEntryTicketResponse execute(StartClassTestSessionCommand input) {
         UUID studentId = userContextPort.getCurrentAuthenticatedUserId();
         AssessmentCandidate candidate = assessmentCandidateRepository.findByAssessmentIdAndStudentId(input.assessmentId(), studentId)
-            .orElseThrow(() -> new ResourceNotFoundException("You are not a candidate of this assessment"));
+            .orElseThrow(() -> new ResourceNotFoundException(AssessmentMessages.YOU_NOT_CANDIDATE_ASSESSMENT));
 
         Assessment assessment = assessmentRepository.findById(input.assessmentId())
-            .orElseThrow(() -> new ResourceNotFoundException("Assessment not found"));
+            .orElseThrow(() -> new ResourceNotFoundException(AssessmentMessages.ASSESSMENT_NOT_FOUND));
 
         requireStreamingAndNoOtp(assessment);
 
@@ -104,7 +106,7 @@ public class StartClassTestSessionUseCase implements IUseCase<StartClassTestSess
         // Take the session that is inside its time window, with no fallback to the assessment's closeAt: this is exactly the
         // condition IssueStudentStreamTokenUseCase checks right after when it issues the stream token.
         AssessmentSchedule schedule = assessmentScheduleRepository.findByIdAndInSchedule(candidate.getScheduleId(), now)
-            .orElseThrow(() -> new ResourceNotFoundException("The assessment schedule is invalid or has expired"));
+            .orElseThrow(() -> new ResourceNotFoundException(AssessmentMessages.ASSESSMENT_SCHEDULE_INVALID_EXPIRED));
         return schedule.getEndDate();
     }
 
@@ -116,29 +118,29 @@ public class StartClassTestSessionUseCase implements IUseCase<StartClassTestSess
         }
 
         if (assessment.isRequiresOtp()) {
-            throw new IllegalArgumentException("This assessment requires OTP verification, please use the OTP verification flow");
+            throw new LocalizedIllegalArgumentException(AssessmentMessages.ASSESSMENT_REQUIRES_OTP_VERIFICATION_PLEASE_USE);
         }
     }
 
     private void requireCandidateMayEnter(AssessmentCandidate candidate, Assessment assessment, Instant now) {
         if (candidate.getBlockedAt() != null) {
-            throw new IllegalArgumentException("Your attempt at this assessment was force-ended, you cannot re-enter");
+            throw new LocalizedIllegalArgumentException(AssessmentMessages.YOUR_ATTEMPT_AT_ASSESSMENT_WAS_FORCE);
         }
         if (AssessmentCandidateStatus.isBlockedForEntry(candidate.getStatus())) {
-            throw new IllegalArgumentException("You are not eligible to take this assessment");
+            throw new LocalizedIllegalArgumentException(AssessmentMessages.YOU_NOT_ELIGIBLE_TAKE_ASSESSMENT);
         }
         // A class test is also taken in a room with a proctor, so the candidate must be marked present before entering.
         if (!AssessmentCandidateStatus.isAttended(candidate.getStatus())) {
-            throw new IllegalArgumentException("You have not been marked present, please contact the proctor");
+            throw new LocalizedIllegalArgumentException(AssessmentMessages.YOU_NOT_BEEN_MARKED_PRESENT_PLEASE);
         }
         if (isAssessmentClosedForEntry(assessment, now)) {
-            throw new IllegalArgumentException("The assessment is not open for taking (status: " + assessment.getStatus() + ")");
+            throw new LocalizedIllegalArgumentException(AssessmentMessages.ASSESSMENT_NOT_OPEN_TAKING_STATUS, String.valueOf(assessment.getStatus()));
         }
         if (candidate.getScheduleId() == null) {
-            throw new IllegalArgumentException("You have not been placed in an assessment schedule");
+            throw new LocalizedIllegalArgumentException(AssessmentMessages.YOU_NOT_BEEN_PLACED_ASSESSMENT_SCHEDULE);
         }
         if (candidate.getAssignedPaperId() == null) {
-            throw new IllegalArgumentException("You have not been assigned an assessment paper");
+            throw new LocalizedIllegalArgumentException(AssessmentMessages.YOU_NOT_BEEN_ASSIGNED_ASSESSMENT_PAPER);
         }
     }
 
@@ -164,7 +166,7 @@ public class StartClassTestSessionUseCase implements IUseCase<StartClassTestSess
         if (assessment.getMaxAttempt() != null) {
             long usedAttempts = countUsedAttempts(candidate.getId());
             if (usedAttempts >= assessment.getMaxAttempt()) {
-                throw new ResourceDuplicatedException("The number of allowed attempts has been used up (" + assessment.getMaxAttempt() + " attempts)");
+                throw new ResourceDuplicatedException(AssessmentMessages.NUMBER_ALLOWED_ATTEMPTS_BEEN_USED_UP, String.valueOf(assessment.getMaxAttempt()));
             }
         }
     }

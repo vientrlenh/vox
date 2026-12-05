@@ -32,6 +32,8 @@ import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.UUID;
 import java.util.stream.IntStream;
+import com.sep.vox.domain.message.RubricSystemMessages;
+import com.sep.vox.domain.message.LocalizedIllegalArgumentException;
 
 @Service
 @RequiredArgsConstructor
@@ -71,28 +73,28 @@ public class PreviewSystemRubricResultBandImportFromFileUseCase implements IUseC
     private void requireActiveCurrentUser() {
         UUID currentUserId = userContextPort.getCurrentAuthenticatedUserId();
         User currentUser = userRepository.findById(currentUserId)
-                .orElseThrow(() -> new UnauthorizedException("The account does not exist."));
+                .orElseThrow(() -> new UnauthorizedException(RubricSystemMessages.ACCOUNT_DOES_NOT_EXIST));
         if (currentUser.getStatus() != UserStatus.ACTIVE) {
-            throw new UnauthorizedException("Your account has been locked.");
+            throw new UnauthorizedException(RubricSystemMessages.YOUR_ACCOUNT_BEEN_LOCKED);
         }
     }
 
     // Security: trace back from the version to its rubric and check that a SYSTEM rubric owns it.
     private void requireSystemOwnedRubricVersion(UUID rubricVersionId) {
         RubricVersion version = rubricVersionRepository.findById(rubricVersionId)
-                .orElseThrow(() -> new ResourceNotFoundException("The requested Rubric version was not found."));
+                .orElseThrow(() -> new ResourceNotFoundException(RubricSystemMessages.REQUESTED_RUBRIC_VERSION_NOT_FOUND));
         Rubric rubric = rubricRepository.findById(version.getRubricId())
-                .orElseThrow(() -> new ResourceNotFoundException("The matching parent Rubric was not found."));
+                .orElseThrow(() -> new ResourceNotFoundException(RubricSystemMessages.MATCHING_PARENT_RUBRIC_NOT_FOUND));
 
         if (rubric.getOwnerType() != RubricOwnerType.SYSTEM) {
-            throw new ForbiddenException("Security: this Rubric belongs to a school. A System Admin is not allowed to interfere.");
+            throw new ForbiddenException(RubricSystemMessages.SECURITY_RUBRIC_BELONGS_SCHOOL_SYSTEM_ADMIN);
         }
     }
 
     private ParseImportFileResult parseNonEmptyFile(PreviewRubricResultBandImportCommand command) {
         ParseImportFileResult parsedResult = fileProcessingPort.parse(command.file(), ImportType.RUBRIC_RESULT_BAND);
         if (parsedResult.rows() == null || parsedResult.rows().isEmpty()) {
-            throw new IllegalArgumentException("The uploaded file is empty or contains no valid data.");
+            throw new LocalizedIllegalArgumentException(RubricSystemMessages.UPLOADED_FILE_EMPTY_CONTAINS_NO_VALID);
         }
         return parsedResult;
     }

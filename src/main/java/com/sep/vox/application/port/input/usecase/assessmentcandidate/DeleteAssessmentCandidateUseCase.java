@@ -1,5 +1,7 @@
 package com.sep.vox.application.port.input.usecase.assessmentcandidate;
 
+import com.sep.vox.domain.message.AssessmentCandidateMessages;
+import com.sep.vox.domain.message.LocalizedIllegalArgumentException;
 import com.sep.vox.domain.model.assessment.AssessmentCandidate;
 import java.util.UUID;
 
@@ -45,18 +47,18 @@ public class DeleteAssessmentCandidateUseCase implements IUseCase<DeleteAssessme
     @Transactional
     public Void execute(DeleteAssessmentCandidateCommand input) {
         Assessment assessment = assessmentRepository.findById(input.assessmentId())
-            .orElseThrow(() -> new ResourceNotFoundException("Assessment not found"));
+            .orElseThrow(() -> new ResourceNotFoundException(AssessmentCandidateMessages.ASSESSMENT_FOUND));
         authorize(assessment);
         AssessmentEditingGuard.requireScheduleEditable(assessment);
 
         AssessmentCandidate candidate = assessmentCandidateRepository.findById(input.candidateId())
-            .orElseThrow(() -> new ResourceNotFoundException("Candidate not found"));
+            .orElseThrow(() -> new ResourceNotFoundException(AssessmentCandidateMessages.CANDIDATE_FOUND));
         if (!candidate.getAssessmentId().equals(assessment.getId())) {
-            throw new ResourceNotFoundException("Candidate not found");
+            throw new ResourceNotFoundException(AssessmentCandidateMessages.CANDIDATE_FOUND);
         }
 
         if (!assessmentSessionRepository.findByCandidateId(candidate.getId()).isEmpty()) {
-            throw new IllegalArgumentException("The candidate already has a submission and cannot be removed from the assessment");
+            throw new LocalizedIllegalArgumentException(AssessmentCandidateMessages.CANDIDATE_ALREADY_SUBMISSION_CANNOT_REMOVED_FROM);
         }
 
         assessmentCandidateRepository.deleteById(candidate.getId());
@@ -77,6 +79,6 @@ public class DeleteAssessmentCandidateUseCase implements IUseCase<DeleteAssessme
         if (assessmentMemberRepository.existsByAssessmentIdAndUserIdAndRole(assessment.getId(), currentUserId, AssessmentMemberRole.CHAIR)) {
             return currentUserId;
         }
-        throw new ForbiddenException("Access denied");
+        throw new ForbiddenException(AssessmentCandidateMessages.ACCESS_DENIED);
     }
 }

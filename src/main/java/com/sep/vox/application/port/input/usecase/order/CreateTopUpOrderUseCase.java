@@ -16,6 +16,8 @@ import com.sep.vox.application.port.output.UserContextPort;
 import com.sep.vox.domain.model.order.Order;
 import com.sep.vox.domain.repository.OrderRepository;
 import com.sep.vox.domain.repository.SchoolSubscriptionRepository;
+import com.sep.vox.domain.message.LocalizedIllegalArgumentException;
+import com.sep.vox.domain.message.OrderMessages;
 
 /**
  * Places an order to top up the school's balance. Replaces the old BuyTokensUseCase.
@@ -71,7 +73,7 @@ public class CreateTopUpOrderUseCase implements IUseCase<CreateTopUpOrderCommand
     private void requireActiveSubscription(UUID schoolId) {
         boolean hasActiveSubscription = schoolSubscriptionRepository.findActiveBySchoolId(schoolId).isPresent();
         if (!hasActiveSubscription) {
-            throw new IllegalArgumentException("The school has no active subscription to top up.");
+            throw new LocalizedIllegalArgumentException(OrderMessages.SCHOOL_NO_ACTIVE_SUBSCRIPTION_TOP_UP);
         }
     }
 
@@ -87,7 +89,7 @@ public class CreateTopUpOrderUseCase implements IUseCase<CreateTopUpOrderCommand
 
     private static void requireWithinMaxTotal(BigDecimal creditAmountVnd, BigDecimal serviceFeeVnd) {
         if (creditAmountVnd.add(serviceFeeVnd).compareTo(MAX_TOTAL_AMOUNT_VND) > 0) {
-            throw new IllegalArgumentException("The top-up amount exceeds the allowed limit");
+            throw new LocalizedIllegalArgumentException(OrderMessages.TOP_UP_AMOUNT_EXCEEDS_ALLOWED_LIMIT);
         }
     }
 
@@ -99,13 +101,13 @@ public class CreateTopUpOrderUseCase implements IUseCase<CreateTopUpOrderCommand
      */
     private static BigDecimal validatedCreditAmount(BigDecimal creditAmountVnd) {
         if (creditAmountVnd == null) {
-            throw new IllegalArgumentException("The top-up amount must not be empty");
+            throw new LocalizedIllegalArgumentException(OrderMessages.TOP_UP_AMOUNT_MUST_NOT_EMPTY);
         }
         if (creditAmountVnd.signum() <= 0) {
-            throw new IllegalArgumentException("The top-up amount must be greater than 0");
+            throw new LocalizedIllegalArgumentException(OrderMessages.TOP_UP_AMOUNT_MUST_GREATER_THAN_0);
         }
         if (creditAmountVnd.stripTrailingZeros().scale() > 0) {
-            throw new IllegalArgumentException("The top-up amount must be a whole VND amount with no decimal part");
+            throw new LocalizedIllegalArgumentException(OrderMessages.TOP_UP_AMOUNT_MUST_WHOLE_VND_AMOUNT);
         }
         return creditAmountVnd;
     }

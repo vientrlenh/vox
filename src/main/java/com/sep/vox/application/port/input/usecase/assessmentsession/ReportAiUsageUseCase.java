@@ -1,5 +1,6 @@
 package com.sep.vox.application.port.input.usecase.assessmentsession;
 
+import com.sep.vox.domain.message.AssessmentSessionMessages;
 import com.sep.vox.application.port.input.command.metering.RecordAiUsageCommand;
 import com.sep.vox.domain.model.assessment.AssessmentCandidate;
 import com.sep.vox.domain.model.assessment.AssessmentSession;
@@ -53,13 +54,13 @@ public class ReportAiUsageUseCase implements IUseCase<ReportAiUsageCommand, Void
         UUID userId = userContextPort.getCurrentAuthenticatedUserId();
 
         AssessmentSession session = assessmentSessionRepository.findByIdAndResumable(input.assessmentSessionId())
-            .orElseThrow(() -> new ResourceNotFoundException("Assessment session not found or already ended"));
+            .orElseThrow(() -> new ResourceNotFoundException(AssessmentSessionMessages.ASSESSMENT_SESSION_NOT_FOUND_ALREADY_ENDED));
 
         AssessmentCandidate candidate = assessmentCandidateRepository.findById(session.getCandidateId())
-            .orElseThrow(() -> new ResourceNotFoundException("Candidate not found"));
+            .orElseThrow(() -> new ResourceNotFoundException(AssessmentSessionMessages.CANDIDATE_NOT_FOUND));
 
         if (!candidate.getStudentId().equals(userId)) {
-            throw new ForbiddenException("Access denied");
+            throw new ForbiddenException(AssessmentSessionMessages.ACCESS_DENIED);
         }
 
         for (RecordAiUsageCommand item : input.usageEvents()) {

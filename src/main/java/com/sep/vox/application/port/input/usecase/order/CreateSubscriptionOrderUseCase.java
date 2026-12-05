@@ -26,6 +26,8 @@ import com.sep.vox.domain.repository.OrderRepository;
 import com.sep.vox.domain.repository.SchoolSubscriptionRepository;
 import com.sep.vox.domain.repository.SubscriptionPlanRepository;
 import com.sep.vox.domain.service.subscription.SubscriptionUpgradePolicy;
+import com.sep.vox.domain.message.LocalizedIllegalArgumentException;
+import com.sep.vox.domain.message.OrderMessages;
 
 /**
  * Places an order to buy ONE BILLING PERIOD of a plan for a school. Replaces the old SubmitRequestUseCase.
@@ -81,18 +83,18 @@ public class CreateSubscriptionOrderUseCase implements IUseCase<CreateSubscripti
         boolean hasSuspended = schoolSubscriptionRepository.findBySchoolId(schoolId).stream()
             .anyMatch(subscription -> subscription.getStatus() == SchoolSubscriptionStatus.SUSPENDED);
         if (hasSuspended) {
-            throw new IllegalArgumentException("The school's subscription is suspended, so a new order cannot be placed.");
+            throw new LocalizedIllegalArgumentException(OrderMessages.SCHOOLS_SUBSCRIPTION_SUSPENDED_SO_NEW_ORDER_CANNOT);
         }
     }
 
     private SubscriptionPlan requirePlanOnSale(UUID subscriptionPlanId) {
         SubscriptionPlan plan = subscriptionPlanRepository.findById(subscriptionPlanId)
-            .orElseThrow(() -> new ResourceNotFoundException("Plan not found"));
+            .orElseThrow(() -> new ResourceNotFoundException(OrderMessages.PLAN_NOT_FOUND));
         // The old flow only checked the plan EXISTS -- a real gap: an order pointing at a DRAFT plan (price not
         // finalised, admin can still edit) or an ARCHIVED one (no longer sold) could still be created, and by
         // settlement the school had already paid for a plan that should not be on sale.
         if (plan.getStatus() != SubscriptionPlanStatus.ACTIVE) {
-            throw new IllegalArgumentException("This plan is not currently on sale.");
+            throw new LocalizedIllegalArgumentException(OrderMessages.THIS_PLAN_NOT_CURRENTLY_ON_SALE);
         }
         return plan;
     }
@@ -102,8 +104,7 @@ public class CreateSubscriptionOrderUseCase implements IUseCase<CreateSubscripti
     // unfinished order to pay or cancel.
     private void requireNoOpenSubscriptionOrder(UUID schoolId) {
         if (orderRepository.findOpenSubscriptionOrderBySchoolId(schoolId).isPresent()) {
-            throw new IllegalArgumentException(
-                "The school has a subscription order awaiting payment; complete or cancel it before placing a new order.");
+            throw new LocalizedIllegalArgumentException(OrderMessages.SCHOOL_SUBSCRIPTION_ORDER_AWAITING_PAYMENT_COMPLETE_OR);
         }
     }
 
@@ -117,8 +118,7 @@ public class CreateSubscriptionOrderUseCase implements IUseCase<CreateSubscripti
     // risk to exactly one period.
     private void requireNoQueuedPeriod(UUID schoolId, Instant now) {
         if (hasQueuedPeriod(schoolId, now)) {
-            throw new IllegalArgumentException(
-                "The school already has a paid period waiting for its start date; wait for it to start before buying again.");
+            throw new LocalizedIllegalArgumentException(OrderMessages.SCHOOL_ALREADY_PAID_PERIOD_WAITING_FOR_ITS);
         }
     }
 

@@ -10,6 +10,8 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import com.sep.vox.domain.message.AssessmentPaperMessages;
+import com.sep.vox.support.MessageTestSupport;
 import java.time.Instant;
 import java.util.Collection;
 import java.util.List;
@@ -181,7 +183,9 @@ class DeleteAssessmentPaperUseCaseTests {
 
         assertThatThrownBy(() -> useCase.execute(new DeleteAssessmentPaperCommand(paperId)))
             .isInstanceOf(IllegalArgumentException.class)
-            .hasMessageContaining("students have already taken");
+            .hasMessage(AssessmentPaperMessages.PAPER_THAT_STUDENTS_HAVE_ALREADY_TAKEN.key());
+        assertThat(MessageTestSupport.text(AssessmentPaperMessages.PAPER_THAT_STUDENTS_HAVE_ALREADY_TAKEN, MessageTestSupport.ENGLISH)).isEqualTo("A paper that students have already taken cannot be deleted");
+        assertThat(MessageTestSupport.text(AssessmentPaperMessages.PAPER_THAT_STUDENTS_HAVE_ALREADY_TAKEN, MessageTestSupport.VIETNAMESE)).isEqualTo("Kh\u00f4ng th\u1ec3 x\u00f3a \u0111\u1ec1 thi m\u00e0 h\u1ecdc sinh \u0111\u00e3 l\u00e0m");
         verify(assessmentCandidateRepository, never()).saveAll(anyCollection());
         verify(assessmentPaperRepository, never()).deleteById(any());
     }

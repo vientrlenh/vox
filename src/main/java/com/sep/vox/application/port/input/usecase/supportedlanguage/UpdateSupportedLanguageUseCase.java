@@ -14,6 +14,8 @@ import com.sep.vox.application.port.input.usecase.IUseCase;
 import com.sep.vox.application.response.input.supportedlanguage.UpdateSupportedLanguageResponse;
 import com.sep.vox.domain.repository.SupportedLanguageRepository;
 import com.sep.vox.domain.valueobject.LanguageCode;
+import com.sep.vox.domain.message.LocalizedIllegalArgumentException;
+import com.sep.vox.domain.message.SupportedLanguageMessages;
 
 @Service
 @RequiredArgsConstructor
@@ -45,11 +47,11 @@ public class UpdateSupportedLanguageUseCase implements IUseCase<UpdateSupportedL
                 command.isActiveProvided()
             );
             if (updatedRows == 0) {
-                throw new ResourceNotFoundException("Language not found");
+                throw new ResourceNotFoundException(SupportedLanguageMessages.LANGUAGE_NOT_FOUND);
             }
             return new UpdateSupportedLanguageResponse(command.id());
         } catch (DataConflictException e) {
-            throw new ResourceDuplicatedException("Language already exists with code: " + command.code());
+            throw new ResourceDuplicatedException(SupportedLanguageMessages.LANGUAGE_ALREADY_EXISTS_WITH_CODE, command.code());
         }
     }
 
@@ -71,7 +73,7 @@ public class UpdateSupportedLanguageUseCase implements IUseCase<UpdateSupportedL
 
     private void validateCommand(UpdateSupportedLanguageCommand command) {
         if (!command.codeProvided() && !command.nameProvided() && !command.descriptionProvided() && !command.isActiveProvided()) {
-            throw new IllegalArgumentException("At least one field must be provided to update");
+            throw new LocalizedIllegalArgumentException(SupportedLanguageMessages.AT_LEAST_ONE_FIELD_MUST_PROVIDED_UPDATE);
         }
         if (command.codeProvided()) {
             validateCode(command.code());
@@ -83,32 +85,32 @@ public class UpdateSupportedLanguageUseCase implements IUseCase<UpdateSupportedL
             validateDescription(command.description());
         }
         if (command.isActiveProvided() && command.isActive() == null) {
-            throw new IllegalArgumentException("Invalid language status");
+            throw new LocalizedIllegalArgumentException(SupportedLanguageMessages.INVALID_LANGUAGE_STATUS);
         }
     }
 
     private void validateCode(String code) {
         if (code == null || code.isBlank()) {
-            throw new IllegalArgumentException("Language code must not be empty");
+            throw new LocalizedIllegalArgumentException(SupportedLanguageMessages.LANGUAGE_CODE_MUST_NOT_EMPTY);
         }
         if (code.length() > MAX_CODE_LENGTH) {
-            throw new IllegalArgumentException("Language code must not exceed 10 characters");
+            throw new LocalizedIllegalArgumentException(SupportedLanguageMessages.LANGUAGE_CODE_MUST_NOT_EXCEED_CHARACTERS);
         }
         new LanguageCode(code);
     }
 
     private void validateName(String name) {
         if (name == null || name.isBlank()) {
-            throw new IllegalArgumentException("Language name must not be empty");
+            throw new LocalizedIllegalArgumentException(SupportedLanguageMessages.LANGUAGE_NAME_MUST_NOT_EMPTY);
         }
         if (name.length() > MAX_NAME_LENGTH) {
-            throw new IllegalArgumentException("Language name must not exceed 100 characters");
+            throw new LocalizedIllegalArgumentException(SupportedLanguageMessages.LANGUAGE_NAME_MUST_NOT_EXCEED_CHARACTERS);
         }
     }
 
     private void validateDescription(String description) {
         if (description.length() > MAX_DESCRIPTION_LENGTH) {
-            throw new IllegalArgumentException("Language description must not exceed 2048 characters");
+            throw new LocalizedIllegalArgumentException(SupportedLanguageMessages.LANGUAGE_DESCRIPTION_MUST_NOT_EXCEED_CHARACTERS);
         }
     }
 
@@ -119,7 +121,7 @@ public class UpdateSupportedLanguageUseCase implements IUseCase<UpdateSupportedL
         supportedLanguageRepository.findByCode(command.code())
             .filter(existing -> !existing.getId().equals(command.id()))
             .ifPresent(existing -> {
-                throw new ResourceDuplicatedException("Language already exists with code: " + command.code());
+                throw new ResourceDuplicatedException(SupportedLanguageMessages.LANGUAGE_ALREADY_EXISTS_WITH_CODE, command.code());
             });
     }
 }

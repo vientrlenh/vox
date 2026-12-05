@@ -23,6 +23,8 @@ import com.sep.vox.domain.model.framework.FrameworkVersion;
 import com.sep.vox.domain.model.framework.FrameworkVersionStatus;
 import com.sep.vox.domain.repository.FrameworkResultBandRepository;
 import com.sep.vox.domain.repository.FrameworkVersionRepository;
+import com.sep.vox.domain.message.FrameworkMessages;
+import com.sep.vox.support.MessageTestSupport;
 
 @ExtendWith(MockitoExtension.class)
 class UpdateFrameworkResultBandUseCaseTests {
@@ -64,7 +66,9 @@ class UpdateFrameworkResultBandUseCaseTests {
 
         assertThatThrownBy(() -> useCase.execute(command))
             .isInstanceOf(IllegalArgumentException.class)
-            .hasMessage("The result code or label already exists for this version");
+            .hasMessage(FrameworkMessages.RESULT_CODE_OR_LABEL_ALREADY_EXISTS.key());
+        org.assertj.core.api.Assertions.assertThat(MessageTestSupport.text(FrameworkMessages.RESULT_CODE_OR_LABEL_ALREADY_EXISTS, MessageTestSupport.ENGLISH)).isEqualTo("The result code or label already exists for this version");
+        org.assertj.core.api.Assertions.assertThat(MessageTestSupport.text(FrameworkMessages.RESULT_CODE_OR_LABEL_ALREADY_EXISTS, MessageTestSupport.VIETNAMESE)).isEqualTo("M\u00e3 k\u1ebft qu\u1ea3 ho\u1eb7c nh\u00e3n k\u1ebft qu\u1ea3 \u0111\u00e3 t\u1ed3n t\u1ea1i trong phi\u00ean b\u1ea3n n\u00e0y.");
     }
 
     private FrameworkResultBand storedBand() {

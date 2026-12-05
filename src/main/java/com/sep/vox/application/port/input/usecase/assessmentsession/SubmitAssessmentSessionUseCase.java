@@ -1,5 +1,7 @@
 package com.sep.vox.application.port.input.usecase.assessmentsession;
 
+import com.sep.vox.domain.message.AssessmentSessionMessages;
+import com.sep.vox.domain.message.LocalizedIllegalArgumentException;
 import com.sep.vox.domain.model.assessmentpolicy.AssessmentPolicy;
 import com.sep.vox.domain.model.assessment.Assessment;
 import com.sep.vox.domain.model.assessment.AssessmentCandidate;
@@ -87,7 +89,7 @@ public class SubmitAssessmentSessionUseCase implements IUseCase<SubmitAssessment
     @Transactional
     public Void execute(SubmitAssessmentSessionCommand input) {
         AssessmentSession session = assessmentSessionRepository.findById(input.sessionId())
-            .orElseThrow(() -> new ResourceNotFoundException("Could not find the assessment session"));
+            .orElseThrow(() -> new ResourceNotFoundException(AssessmentSessionMessages.COULD_NOT_FIND_ASSESSMENT_SESSION));
         AssessmentSessionStatus fromStatus = requireGradableStatus(session);
         if (!assessmentSessionRepository.tryTransitionStatus(
                 session.getId(), fromStatus, AssessmentSessionStatus.GRADING)) {
@@ -121,19 +123,19 @@ public class SubmitAssessmentSessionUseCase implements IUseCase<SubmitAssessment
                 && fromStatus != AssessmentSessionStatus.EXPIRED
                 && fromStatus != AssessmentSessionStatus.GRADING_FAILED
                 && fromStatus != AssessmentSessionStatus.GRADED) {
-            throw new IllegalArgumentException("grading can only be requested after the session was submitted or timed out");
+            throw new LocalizedIllegalArgumentException(AssessmentSessionMessages.GRADING_CAN_ONLY_REQUESTED_AFTER_SESSION);
         }
         return fromStatus;
     }
 
     private AssessmentCandidate findCandidate(AssessmentSession session) {
         return assessmentCandidateRepository.findById(session.getCandidateId())
-            .orElseThrow(() -> new ResourceNotFoundException("could not find the candidate of the session"));
+            .orElseThrow(() -> new ResourceNotFoundException(AssessmentSessionMessages.COULD_NOT_FIND_CANDIDATE_SESSION));
     }
 
     private Assessment findAssessment(AssessmentSession session) {
         return assessmentRepository.findById(session.getAssessmentId())
-            .orElseThrow(() -> new ResourceNotFoundException("could not find the assessment"));
+            .orElseThrow(() -> new ResourceNotFoundException(AssessmentSessionMessages.COULD_NOT_FIND_ASSESSMENT));
     }
 
     /**
@@ -166,7 +168,7 @@ public class SubmitAssessmentSessionUseCase implements IUseCase<SubmitAssessment
             }
             UUID paperItemId = response.getPaperItemId();
             if (paperItemId == null) {
-                throw new ResourceNotFoundException("could not find paperItemId for answer " + response.getId());
+                throw new ResourceNotFoundException(AssessmentSessionMessages.COULD_NOT_FIND_PAPERITEMID_ANSWER_0, String.valueOf(response.getId()));
             }
             if (recordedAsSilentAnswer(response, paperItemId)) {
                 continue;
@@ -201,9 +203,9 @@ public class SubmitAssessmentSessionUseCase implements IUseCase<SubmitAssessment
         UUID paperItemId,
         List<AssessmentAttemptEvaluationRequestedExternalEvent.CriterionFramework> criteriaFrameworks) {
         AssessmentPaperItem paperItem = assessmentPaperItemRepository.findById(paperItemId)
-            .orElseThrow(() -> new ResourceNotFoundException("could not find paper item " + paperItemId));
+            .orElseThrow(() -> new ResourceNotFoundException(AssessmentSessionMessages.COULD_NOT_FIND_PAPER_ITEM_0, String.valueOf(paperItemId)));
         Question question = questionRepository.findById(paperItem.getQuestionId())
-            .orElseThrow(() -> new ResourceNotFoundException("could not find question " + paperItem.getQuestionId()));
+            .orElseThrow(() -> new ResourceNotFoundException(AssessmentSessionMessages.COULD_NOT_FIND_QUESTION_0, String.valueOf(paperItem.getQuestionId())));
         QuestionEvaluationGuide guide = questionEvaluationGuideRepository.findByQuestionId(question.getId()).orElse(null);
         QuestionAsset asset = questionAssetRepository.findByQuestionId(question.getId()).stream().findFirst().orElse(null);
         QuestionTopic topic = question.getQuestionTopicId() == null
@@ -304,7 +306,7 @@ public class SubmitAssessmentSessionUseCase implements IUseCase<SubmitAssessment
      */
     private void persistInvalidBlockedResult(AssessmentSession session) {
         Assessment assessment = assessmentRepository.findById(session.getAssessmentId())
-            .orElseThrow(() -> new ResourceNotFoundException("could not find the assessment"));
+            .orElseThrow(() -> new ResourceNotFoundException(AssessmentSessionMessages.COULD_NOT_FIND_ASSESSMENT));
         AssessmentPolicy policy = assessment.getAssessmentPolicyId() == null
             ? null
             : assessmentPolicyRepository.findById(assessment.getAssessmentPolicyId()).orElse(null);
@@ -362,7 +364,7 @@ public class SubmitAssessmentSessionUseCase implements IUseCase<SubmitAssessment
             throw new IllegalStateException("The assessment policy has no target band configured for AI grading.");
         }
         FrameworkResultBand targetBand = frameworkResultBandRepository.findById(policy.getTargetFrameworkBandId())
-            .orElseThrow(() -> new ResourceNotFoundException("Target band of the assessment policy not found."));
+            .orElseThrow(() -> new ResourceNotFoundException(AssessmentSessionMessages.TARGET_BAND_ASSESSMENT_POLICY_NOT_FOUND));
         if (!policy.getFrameworkVersionId().equals(targetBand.getFrameworkVersionId())) {
             throw new IllegalStateException("The target band does not belong to the framework version of the assessment policy.");
         }
@@ -415,8 +417,7 @@ public class SubmitAssessmentSessionUseCase implements IUseCase<SubmitAssessment
     private void requireValidScoreRange(RubricCriterion criterion) {
         if (criterion.getMinScore() == null || criterion.getMaxScore() == null
                 || criterion.getMinScore().compareTo(criterion.getMaxScore()) >= 0) {
-            throw new IllegalArgumentException("Rubric criterion '" + criterion.getName()
-                + "' must have minScore smaller than maxScore before it is sent to the AI.");
+            throw new LocalizedIllegalArgumentException(AssessmentSessionMessages.RUBRIC_CRITERION_0_MUST_HAVE_MINSCORE, String.valueOf(criterion.getName()));
         }
     }
 
@@ -425,8 +426,7 @@ public class SubmitAssessmentSessionUseCase implements IUseCase<SubmitAssessment
         return criterionBands.stream()
             .filter(item -> policy.getTargetFrameworkBandId().equals(item.getFrameworkResultBandId()))
             .findFirst()
-            .orElseThrow(() -> new IllegalArgumentException(
-                "The framework criterion has no description for the target band " + targetBand.getLabel() + "."));
+            .orElseThrow(() -> new LocalizedIllegalArgumentException(AssessmentSessionMessages.FRAMEWORK_CRITERION_HAS_NO_DESCRIPTION_TARGET, String.valueOf(targetBand.getLabel())));
     }
 
     private AssessmentAttemptEvaluationRequestedExternalEvent.FrameworkBand toFrameworkBand(

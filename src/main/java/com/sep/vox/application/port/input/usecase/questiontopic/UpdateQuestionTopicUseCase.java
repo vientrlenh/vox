@@ -1,5 +1,7 @@
 package com.sep.vox.application.port.input.usecase.questiontopic;
 
+import com.sep.vox.domain.message.QuestionTopicMessages;
+import com.sep.vox.domain.message.LocalizedIllegalArgumentException;
 import com.sep.vox.domain.model.question.QuestionBank;
 import com.sep.vox.domain.model.question.QuestionTopic;
 
@@ -36,14 +38,14 @@ public class UpdateQuestionTopicUseCase implements IUseCase<UpdateQuestionTopicC
         UUID currentUserId = userContextPort.getCurrentAuthenticatedUserId();
 
         QuestionTopic topic = questionTopicRepository.findById(command.id())
-            .orElseThrow(() -> new ResourceNotFoundException("Question topic not found"));
+            .orElseThrow(() -> new ResourceNotFoundException(QuestionTopicMessages.QUESTION_TOPIC_NOT_FOUND));
         QuestionBank bank = questionBankRepository.findById(topic.getQuestionBankId())
-            .orElseThrow(() -> new ResourceNotFoundException("Question bank not found"));
+            .orElseThrow(() -> new ResourceNotFoundException(QuestionTopicMessages.QUESTION_BANK_NOT_FOUND));
 
         questionBankManageAccessService.requireManageAccess(bank, currentUserId);
 
         if (topic.getStatus() != QuestionTopicStatus.DRAFT) {
-            throw new IllegalArgumentException("Only a topic in DRAFT status can be updated");
+            throw new LocalizedIllegalArgumentException(QuestionTopicMessages.ONLY_TOPIC_DRAFT_STATUS_CAN_UPDATED);
         }
 
         if (command.name() != null) {

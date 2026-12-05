@@ -1,5 +1,7 @@
 package com.sep.vox.application.port.input.usecase.assessmentschedule;
 
+import com.sep.vox.domain.message.AssessmentScheduleMessages;
+
 import java.util.List;
 import java.util.UUID;
 
@@ -40,7 +42,7 @@ public class ViewAssessmentSchedulesUseCase implements IUseCase<ViewAssessmentSc
         List<AssessmentSchedule> schedules;
         if (input.assessmentId() != null) {
             Assessment assessment = assessmentRepository.findById(input.assessmentId())
-                .orElseThrow(() -> new ResourceNotFoundException("Assessment not found"));
+                .orElseThrow(() -> new ResourceNotFoundException(AssessmentScheduleMessages.ASSESSMENT_NOT_FOUND));
             schedules = resolveAssessmentSchedules(assessment, currentUserId, currentSchoolId);
         } else {
             schedules = assessmentScheduleRepository.findBySchoolId(authorizeSchoolWide());
@@ -67,7 +69,7 @@ public class ViewAssessmentSchedulesUseCase implements IUseCase<ViewAssessmentSc
         if (schoolAdmin && currentSchoolId != null) {
             return currentSchoolId;
         }
-        throw new ForbiddenException("Access denied");
+        throw new ForbiddenException(AssessmentScheduleMessages.ACCESS_DENIED);
     }
 
     private List<AssessmentSchedule> resolveAssessmentSchedules(Assessment assessment, UUID currentUserId, UUID currentSchoolId) {
@@ -86,6 +88,6 @@ public class ViewAssessmentSchedulesUseCase implements IUseCase<ViewAssessmentSc
             List<UUID> proctoredScheduleIds = assessmentScheduleProctorRepository.findScheduleIdsByTeacherIdAndScheduleIdIn(currentUserId, scheduleIds);
             return assessmentScheduleRepository.findByIdIn(proctoredScheduleIds);
         }
-        throw new ForbiddenException("Access denied");
+        throw new ForbiddenException(AssessmentScheduleMessages.ACCESS_DENIED);
     }
 }

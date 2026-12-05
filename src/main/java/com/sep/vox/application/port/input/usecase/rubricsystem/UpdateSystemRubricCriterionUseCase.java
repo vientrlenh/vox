@@ -30,6 +30,8 @@ import java.util.HashSet;
 import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
+import com.sep.vox.domain.message.RubricSystemMessages;
+import com.sep.vox.domain.message.LocalizedIllegalArgumentException;
 
 @Service
 @RequiredArgsConstructor
@@ -48,7 +50,7 @@ public class UpdateSystemRubricCriterionUseCase implements IUseCase<UpdateSystem
         requireActiveCurrentUser();
 
         RubricCriterion criterion = rubricCriterionRepository.findById(command.criterionId())
-                .orElseThrow(() -> new ResourceNotFoundException("Criterion not found."));
+                .orElseThrow(() -> new ResourceNotFoundException(RubricSystemMessages.CRITERION_NOT_FOUND));
         RubricVersion version = loadDraftVersionOfSystemRubric(criterion);
 
         // The code must not change after creation, so it is never updated.
@@ -71,21 +73,21 @@ public class UpdateSystemRubricCriterionUseCase implements IUseCase<UpdateSystem
     private void requireActiveCurrentUser() {
         UUID currentUserId = userContextPort.getCurrentAuthenticatedUserId();
         if (!userRepository.existsByIdAndStatus(currentUserId, UserStatus.ACTIVE)) {
-            throw new UnauthorizedException("The account does not exist or is locked.");
+            throw new UnauthorizedException(RubricSystemMessages.ACCOUNT_DOES_NOT_EXIST_LOCKED);
         }
     }
 
     private RubricVersion loadDraftVersionOfSystemRubric(RubricCriterion criterion) {
         RubricVersion version = rubricVersionRepository.findById(criterion.getRubricVersionId())
-                .orElseThrow(() -> new ResourceNotFoundException("The Rubric Version containing this criterion was not found."));
+                .orElseThrow(() -> new ResourceNotFoundException(RubricSystemMessages.RUBRIC_VERSION_CONTAINING_CRITERION_NOT_FOUND));
         if (version.getStatus() != RubricStatus.DRAFT) {
-            throw new IllegalArgumentException("Criteria can only be edited while the Rubric version is in DRAFT status.");
+            throw new LocalizedIllegalArgumentException(RubricSystemMessages.CRITERIA_EDITED_WHILE_RUBRIC_VERSION_DRAFT);
         }
 
         Rubric rubric = rubricRepository.findById(version.getRubricId())
-                .orElseThrow(() -> new ResourceNotFoundException("Parent Rubric not found."));
+                .orElseThrow(() -> new ResourceNotFoundException(RubricSystemMessages.PARENT_RUBRIC_NOT_FOUND));
         if (rubric.getOwnerType() != RubricOwnerType.SYSTEM) {
-            throw new ForbiddenException("Action denied: this criterion belongs to a School.");
+            throw new ForbiddenException(RubricSystemMessages.ACTION_DENIED_CRITERION_BELONGS_SCHOOL);
         }
         return version;
     }
@@ -96,12 +98,11 @@ public class UpdateSystemRubricCriterionUseCase implements IUseCase<UpdateSystem
         if (command.weight() != null
                 && (command.weight().compareTo(BigDecimal.ZERO) < 0
                         || command.weight().compareTo(BigDecimal.ONE) > 0)) {
-            throw new IllegalArgumentException(
-                    "The weight must be between 0 and 1 -- stored as a fraction,"
-                            + " (0.2 = 20%, 1 = 100%).");
+            throw new LocalizedIllegalArgumentException(
+                    RubricSystemMessages.WEIGHT_MUST_BETWEEN_0_1_STORED);
         }
         if (command.order() != null && command.order() <= 0) {
-            throw new IllegalArgumentException("The order must be greater than 0.");
+            throw new LocalizedIllegalArgumentException(RubricSystemMessages.ORDER_MUST_GREATER_THAN_0);
         }
     }
 
@@ -111,7 +112,7 @@ public class UpdateSystemRubricCriterionUseCase implements IUseCase<UpdateSystem
         BigDecimal finalMaxScore = command.maxScore() != null ? command.maxScore() : criterion.getMaxScore();
 
         if (finalMinScore.compareTo(finalMaxScore) > 0) {
-            throw new IllegalArgumentException("The minimum score (minScore) must not be greater than the maximum score (maxScore).");
+            throw new LocalizedIllegalArgumentException(RubricSystemMessages.MINIMUM_SCORE_MINSCORE_MUST_NOT_GREATER);
         }
 
         String nameForError = safeName != null ? safeName : criterion.getName();
@@ -146,7 +147,7 @@ public class UpdateSystemRubricCriterionUseCase implements IUseCase<UpdateSystem
                     command.isRequired()
             );
         } catch (DataConflictException e) {
-            throw new IllegalArgumentException("Cannot update the criterion because the data is duplicated or invalid.");
+            throw new LocalizedIllegalArgumentException(RubricSystemMessages.CANNOT_UPDATE_CRITERION_BECAUSE_DATA_DUPLICATED);
         }
     }
 }

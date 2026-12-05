@@ -1,5 +1,8 @@
 package com.sep.vox.application.port.input.usecase.scoringrule;
 
+import com.sep.vox.domain.message.ScoringRuleMessages;
+import com.sep.vox.domain.message.LocalizedIllegalArgumentException;
+
 import com.sep.vox.domain.model.user.User;
 import java.util.UUID;
 
@@ -90,45 +93,42 @@ public class UpdateSystemScoringRuleUseCase implements IUseCase<UpdateScoringRul
 
     private RubricCriterion requireCriterion(UUID rubricVersionId, String criterionCode) {
         return rubricCriterionRepository.findByRubricVersionIdAndCode(rubricVersionId, criterionCode)
-                .orElseThrow(() -> new ResourceNotFoundException(
-                        "Criterion code (criterionCode) '" + criterionCode + "' does not exist in the Rubric Version of this Assessment Policy."));
+                .orElseThrow(() -> new ResourceNotFoundException(ScoringRuleMessages.CRITERION_CODE_CRITERIONCODE_DOES_NOT_EXIST, criterionCode));
     }
 
     private void requireFrameworkResultBand(UUID frameworkVersionId, UUID frameworkResultBandId) {
         FrameworkResultBand band = frameworkResultBandRepository.findById(frameworkResultBandId)
-                .orElseThrow(() -> new ResourceNotFoundException(
-                        "Framework Result Band not found with ID '" + frameworkResultBandId + "'."));
+                .orElseThrow(() -> new ResourceNotFoundException(ScoringRuleMessages.FRAMEWORK_RESULT_BAND_NOT_FOUND_ID, frameworkResultBandId));
         if (!band.getFrameworkVersionId().equals(frameworkVersionId)) {
-            throw new ResourceNotFoundException(
-                    "Framework Result Band '" + frameworkResultBandId + "' does not belong to the Framework Version of this Assessment Policy.");
+            throw new ResourceNotFoundException(ScoringRuleMessages.FRAMEWORK_RESULT_BAND_DOES_NOT_BELONG, frameworkResultBandId);
         }
     }
 
     private void requireActiveAccount() {
         UUID currentUserId = userContextPort.getCurrentAuthenticatedUserId();
         User currentUser = userRepository.findById(currentUserId)
-                .orElseThrow(() -> new UnauthorizedException("Account not found."));
+                .orElseThrow(() -> new UnauthorizedException(ScoringRuleMessages.ACCOUNT_NOT_FOUND));
         if (currentUser.getStatus() != UserStatus.ACTIVE) {
-            throw new UnauthorizedException("The account has been locked.");
+            throw new UnauthorizedException(ScoringRuleMessages.ACCOUNT_HAS_BEEN_LOCKED);
         }
     }
 
     private ScoringRule requireRuleOfPolicy(UUID ruleId, UUID policyId) {
         ScoringRule rule = scoringRuleRepository.findById(ruleId)
-                .orElseThrow(() -> new ResourceNotFoundException("Scoring Rule not found."));
+                .orElseThrow(() -> new ResourceNotFoundException(ScoringRuleMessages.SCORING_RULE_NOT_FOUND));
         // SECURITY: the policyId on the path must match the rule's real policyId (prevents a Client from
         // sending the wrong or a forged policyId in the URL in order to edit a rule of another Policy)
         if (!rule.getPolicyId().equals(policyId)) {
-            throw new ForbiddenException("SECURITY: This Scoring Rule does not belong to the specified Assessment Policy.");
+            throw new ForbiddenException(ScoringRuleMessages.SECURITY_SCORING_RULE_DOES_NOT_BELONG);
         }
         return rule;
     }
 
     private AssessmentPolicy requireSystemPolicy(UUID policyId) {
         AssessmentPolicy policy = assessmentPolicyRepository.findById(policyId)
-                .orElseThrow(() -> new ResourceNotFoundException("Assessment Policy not found."));
+                .orElseThrow(() -> new ResourceNotFoundException(ScoringRuleMessages.ASSESSMENT_POLICY_NOT_FOUND));
         if (policy.getSchoolId() != null) {
-            throw new ForbiddenException("Cannot interfere with the Assessment Policy of a school.");
+            throw new ForbiddenException(ScoringRuleMessages.CANNOT_INTERFERE_ASSESSMENT_POLICY_SCHOOL);
         }
         return policy;
     }
@@ -137,13 +137,13 @@ public class UpdateSystemScoringRuleUseCase implements IUseCase<UpdateScoringRul
         // A Scoring Rule can only be edited while its Policy is still DRAFT (exactly the same reason as when creating one:
         // avoid silently changing the scoring rules under a PUBLISHED Policy that is grading real exams)
         if (policy.getStatus() != AssessmentPolicyStatus.DRAFT) {
-            throw new IllegalArgumentException("A Scoring Rule can only be edited while the Assessment Policy is in DRAFT status.");
+            throw new LocalizedIllegalArgumentException(ScoringRuleMessages.SCORING_RULE_CAN_ONLY_EDITED_WHILE);
         }
     }
 
     private void requirePositivePriority(int priority) {
         if (priority <= 0) {
-            throw new IllegalArgumentException("Priority must be greater than 0.");
+            throw new LocalizedIllegalArgumentException(ScoringRuleMessages.PRIORITY_MUST_GREATER_THAN_0);
         }
     }
 

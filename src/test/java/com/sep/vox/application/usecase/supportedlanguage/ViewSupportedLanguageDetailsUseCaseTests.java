@@ -20,6 +20,8 @@ import com.sep.vox.domain.dto.SupportedLanguageDto;
 import com.sep.vox.domain.model.supportedlanguage.SupportedLanguage;
 import com.sep.vox.domain.repository.SupportedLanguageRepository;
 import com.sep.vox.domain.valueobject.LanguageCode;
+import com.sep.vox.domain.message.SupportedLanguageMessages;
+import com.sep.vox.support.MessageTestSupport;
 
 class ViewSupportedLanguageDetailsUseCaseTests {
 
@@ -55,7 +57,9 @@ class ViewSupportedLanguageDetailsUseCaseTests {
             () -> useCase.execute(new ViewSupportedLanguageDetailsQuery(id))
         );
 
-        assertThat(exception).hasMessage("Language not found");
+        assertThat(exception).hasMessage(SupportedLanguageMessages.LANGUAGE_NOT_FOUND.key());
+        assertThat(MessageTestSupport.text(SupportedLanguageMessages.LANGUAGE_NOT_FOUND, MessageTestSupport.ENGLISH)).isEqualTo("Language not found");
+        assertThat(MessageTestSupport.text(SupportedLanguageMessages.LANGUAGE_NOT_FOUND, MessageTestSupport.VIETNAMESE)).isEqualTo("Kh\u00f4ng t\u00ecm th\u1ea5y ng\u00f4n ng\u1eef");
     }
 
     @Test
@@ -68,7 +72,9 @@ class ViewSupportedLanguageDetailsUseCaseTests {
             () -> useCase.execute(new ViewSupportedLanguageDetailsQuery(id))
         );
 
-        assertThat(exception).hasMessage("Language not found");
+        assertThat(exception).hasMessage(SupportedLanguageMessages.LANGUAGE_NOT_FOUND.key());
+        assertThat(MessageTestSupport.text(SupportedLanguageMessages.LANGUAGE_NOT_FOUND, MessageTestSupport.ENGLISH)).isEqualTo("Language not found");
+        assertThat(MessageTestSupport.text(SupportedLanguageMessages.LANGUAGE_NOT_FOUND, MessageTestSupport.VIETNAMESE)).isEqualTo("Kh\u00f4ng t\u00ecm th\u1ea5y ng\u00f4n ng\u1eef");
     }
 
     private static SupportedLanguage language(UUID id, boolean active) {

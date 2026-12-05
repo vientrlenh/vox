@@ -14,6 +14,8 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import com.sep.vox.domain.message.AssessmentAppealMessages;
+import com.sep.vox.support.MessageTestSupport;
 import com.sep.vox.application.event.AssessmentAppealRejectedPayloadV1;
 import com.sep.vox.application.port.input.command.assessmentappeal.ApproveAssessmentAppealCommand;
 import com.sep.vox.application.port.input.command.assessmentappeal.RejectAssessmentAppealCommand;
@@ -93,7 +95,9 @@ public class ApproveRejectAssessmentAppealUseCaseTests {
         assertThatThrownBy(() -> approveUseCase.execute(
             new ApproveAssessmentAppealCommand(appealId, Instant.now().minus(1, ChronoUnit.DAYS))))
             .isInstanceOf(IllegalArgumentException.class)
-            .hasMessageContaining("in the future");
+            .hasMessage(AssessmentAppealMessages.PROCESSING_DEADLINE_MUST_FUTURE.key());
+        assertThat(MessageTestSupport.text(AssessmentAppealMessages.PROCESSING_DEADLINE_MUST_FUTURE, MessageTestSupport.ENGLISH)).isEqualTo("The processing deadline must be in the future.");
+        assertThat(MessageTestSupport.text(AssessmentAppealMessages.PROCESSING_DEADLINE_MUST_FUTURE, MessageTestSupport.VIETNAMESE)).isEqualTo("H\u1ea1n x\u1eed l\u00fd ph\u1ea3i \u1edf trong t\u01b0\u01a1ng lai.");
 
         verify(assessmentResultAppealRepository, never()).save(any());
     }
@@ -141,7 +145,9 @@ public class ApproveRejectAssessmentAppealUseCaseTests {
 
         assertThatThrownBy(() -> rejectUseCase.execute(new RejectAssessmentAppealCommand(appealId, "  ")))
             .isInstanceOf(IllegalArgumentException.class)
-            .hasMessageContaining("reason");
+            .hasMessage(AssessmentAppealMessages.REASON_REJECTING_APPEAL_MUST_GIVEN.key());
+        assertThat(MessageTestSupport.text(AssessmentAppealMessages.REASON_REJECTING_APPEAL_MUST_GIVEN, MessageTestSupport.ENGLISH)).isEqualTo("A reason for rejecting the appeal must be given.");
+        assertThat(MessageTestSupport.text(AssessmentAppealMessages.REASON_REJECTING_APPEAL_MUST_GIVEN, MessageTestSupport.VIETNAMESE)).isEqualTo("Ph\u1ea3i n\u00eau l\u00fd do t\u1eeb ch\u1ed1i ph\u00fac kh\u1ea3o.");
 
         verify(assessmentResultAppealRepository, never()).save(any());
         verify(outboxRepository, never()).save(any());

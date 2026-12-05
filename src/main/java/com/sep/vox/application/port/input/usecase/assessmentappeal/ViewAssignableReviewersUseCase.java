@@ -1,5 +1,7 @@
 package com.sep.vox.application.port.input.usecase.assessmentappeal;
 
+import com.sep.vox.domain.message.AssessmentAppealMessages;
+
 import java.util.List;
 
 import java.util.UUID;
@@ -36,7 +38,7 @@ public class ViewAssignableReviewersUseCase
         UUID currentUserId = assessmentAppealAccessService.requireActiveUserId();
         UUID schoolId = schoolUserRepository.findByUserId(currentUserId)
             .map(schoolUser -> schoolUser.getSchoolId())
-            .orElseThrow(() -> new ForbiddenException("The account does not belong to any school."));
+            .orElseThrow(() -> new ForbiddenException(AssessmentAppealMessages.ACCOUNT_DOES_NOT_BELONG_ANY_SCHOOL));
 
         // The appeal must belong to the caller's school -- otherwise the conflict flag would leak information
         // about another school's assessment.

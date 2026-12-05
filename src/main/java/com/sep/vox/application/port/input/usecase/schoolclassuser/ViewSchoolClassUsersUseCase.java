@@ -1,5 +1,7 @@
 package com.sep.vox.application.port.input.usecase.schoolclassuser;
 
+import com.sep.vox.domain.message.LocalizedIllegalArgumentException;
+import com.sep.vox.domain.message.SchoolClassUserMessages;
 import com.sep.vox.domain.model.school.School;
 import com.sep.vox.domain.model.school.SchoolClass;
 import com.sep.vox.domain.model.school.SchoolClassUser;
@@ -42,7 +44,7 @@ public class ViewSchoolClassUsersUseCase implements IUseCase<ViewSchoolClassUser
     public PageResult<SchoolClassUserDto> execute(ViewSchoolClassUsersQuery input) {
         UUID currentUserId = userContextPort.getCurrentAuthenticatedUserId();
         if (!userRepository.existsByIdAndStatus(currentUserId, UserStatus.ACTIVE)) {
-            throw new UnauthorizedException("The user status is invalid");
+            throw new UnauthorizedException(SchoolClassUserMessages.USER_STATUS_INVALID);
         }
         UUID schoolId = getSchoolId(currentUserId);
         validateSchool(schoolId);
@@ -55,23 +57,23 @@ public class ViewSchoolClassUsersUseCase implements IUseCase<ViewSchoolClassUser
 
     private UUID getSchoolId(UUID userId) {
         SchoolUser schoolUser = schoolUserRepository.findByUserId(userId)
-            .orElseThrow(() -> new IllegalArgumentException("The current user does not belong to any school"));
+            .orElseThrow(() -> new LocalizedIllegalArgumentException(SchoolClassUserMessages.CURRENT_USER_DOES_NOT_BELONG_ANY));
         return schoolUser.getSchoolId();
     }
 
     private void validateSchool(UUID schoolId) {
         School school = schoolRepository.findById(schoolId)
-            .orElseThrow(() -> new ResourceNotFoundException("School not found"));
+            .orElseThrow(() -> new ResourceNotFoundException(SchoolClassUserMessages.SCHOOL_NOT_FOUND));
         if (!school.isActive()) {
-            throw new IllegalArgumentException("The school is not active");
+            throw new LocalizedIllegalArgumentException(SchoolClassUserMessages.SCHOOL_NOT_ACTIVE);
         }
     }
 
     private void validateSchoolClass(UUID schoolClassId, UUID schoolId) {
         SchoolClass schoolClass = schoolClassRepository.findById(schoolClassId)
-            .orElseThrow(() -> new ResourceNotFoundException("Class not found"));
+            .orElseThrow(() -> new ResourceNotFoundException(SchoolClassUserMessages.CLASS_NOT_FOUND));
         if (!Objects.equals(schoolClass.getSchoolId(), schoolId)) {
-            throw new ResourceNotFoundException("Class not found");
+            throw new ResourceNotFoundException(SchoolClassUserMessages.CLASS_NOT_FOUND);
         }
     }
 

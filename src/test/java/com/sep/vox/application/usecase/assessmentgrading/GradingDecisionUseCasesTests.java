@@ -54,6 +54,9 @@ import com.sep.vox.support.OutboxTestSupport;
 import com.sep.vox.domain.repository.AssessmentResultAppealRepository;
 import com.sep.vox.domain.repository.AssessmentResultStatusHistoryRepository;
 import com.sep.vox.domain.repository.AssessmentSessionRepository;
+import com.sep.vox.domain.message.AssessmentGradingMessages;
+import com.sep.vox.support.MessageTestSupport;
+import com.sep.vox.domain.message.Localizable;
 
 /**
  * The four actions that enter no score, run with the REAL {@link GradingActionSupport}: what is worth
@@ -233,7 +236,10 @@ class GradingDecisionUseCasesTests {
         // measured on session 01a00e64.
         assertThatThrownBy(() -> uphold.execute(command("AI chấm đúng")))
             .isInstanceOf(IllegalArgumentException.class)
-            .hasMessageContaining("have not been graded");
+            .hasMessage(AssessmentGradingMessages.THERE_STILL_ANSWERS_GIVEN_CANDIDATE_NOT.key())
+            .satisfies(error -> assertThat(((Localizable) error).messageArgs()).hasSize(1));
+        assertThat(MessageTestSupport.text(AssessmentGradingMessages.THERE_STILL_ANSWERS_GIVEN_CANDIDATE_NOT, MessageTestSupport.ENGLISH, "1")).isEqualTo("There are still 1 answers given by the candidate that have not been graded. Grade them before keeping the score.");
+        assertThat(MessageTestSupport.text(AssessmentGradingMessages.THERE_STILL_ANSWERS_GIVEN_CANDIDATE_NOT, MessageTestSupport.VIETNAMESE, "1")).isEqualTo("V\u1eabn c\u00f2n 1 c\u00e2u tr\u1ea3 l\u1eddi c\u1ee7a th\u00ed sinh ch\u01b0a \u0111\u01b0\u1ee3c ch\u1ea5m \u0111i\u1ec3m. H\u00e3y ch\u1ea5m c\u00e1c c\u00e2u n\u00e0y tr\u01b0\u1edbc khi gi\u1eef nguy\u00ean \u0111i\u1ec3m.");
 
         assertThat(result.getStatus()).isEqualTo(AssessmentCandidateResultStatus.PENDING_REVIEW);
     }

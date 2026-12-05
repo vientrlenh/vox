@@ -1,5 +1,6 @@
 package com.sep.vox.application.port.input.usecase.assessmentcandidate;
 
+import com.sep.vox.domain.message.AssessmentCandidateMessages;
 import com.sep.vox.domain.model.assessment.Assessment;
 import com.sep.vox.domain.model.school.SchoolClass;
 import com.sep.vox.domain.model.school.SchoolClassUser;
@@ -50,7 +51,7 @@ public class ImportAssessmentCandidatesFromClassUseCase
     @Transactional
     public List<AssessmentCandidateDto> execute(ImportAssessmentCandidatesFromClassCommand input) {
         Assessment assessment = assessmentRepository.findById(input.assessmentId())
-            .orElseThrow(() -> new ResourceNotFoundException("Assessment not found"));
+            .orElseThrow(() -> new ResourceNotFoundException(AssessmentCandidateMessages.ASSESSMENT_FOUND));
         AssessmentDirectoryAccessService.AssessmentDirectoryScope scope = assessmentDirectoryAccessService.resolve(assessment);
         UUID currentUserId = scope.callerId();
         AssessmentEditingGuard.requireScheduleEditable(assessment);
@@ -73,15 +74,15 @@ public class ImportAssessmentCandidatesFromClassUseCase
     private SchoolClass requireImportableClass(
         Assessment assessment, AssessmentDirectoryAccessService.AssessmentDirectoryScope scope, UUID schoolClassId) {
         SchoolClass schoolClass = schoolClassRepository.findById(schoolClassId)
-            .orElseThrow(() -> new ResourceNotFoundException("Class not found"));
+            .orElseThrow(() -> new ResourceNotFoundException(AssessmentCandidateMessages.CLASS_FOUND));
         if (!schoolClass.getSchoolId().equals(assessment.getSchoolId())) {
-            throw new ForbiddenException("The class does not belong to the school of the assessment");
+            throw new ForbiddenException(AssessmentCandidateMessages.CLASS_DOES_BELONG_SCHOOL_ASSESSMENT);
         }
         // The chair of a class test can only import the class they are in charge of -- exactly matching the scope
         // that ViewAssessmentDirectoryClassesUseCase lets them see.
         if (!scope.schoolWide()
                 && !assessmentDirectoryAccessService.callerClassIds(scope).contains(schoolClass.getId())) {
-            throw new ForbiddenException("You are not in charge of this class");
+            throw new ForbiddenException(AssessmentCandidateMessages.CHARGE_CLASS);
         }
         return schoolClass;
     }

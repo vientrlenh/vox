@@ -12,6 +12,7 @@ import com.sep.vox.application.port.input.command.framework.UpdateFrameworkComma
 import com.sep.vox.application.port.input.usecase.IUseCase;
 import com.sep.vox.domain.model.framework.Framework;
 import com.sep.vox.domain.repository.FrameworkRepository;
+import com.sep.vox.domain.message.FrameworkMessages;
 
 @Service
 @RequiredArgsConstructor
@@ -29,7 +30,7 @@ public class UpdateFrameworkUseCase implements IUseCase<UpdateFrameworkCommand, 
 
     private Framework getFramework(UpdateFrameworkCommand input) {
         return frameworkRepository.findById(input.frameworkId())
-            .orElseThrow(() -> new ResourceNotFoundException("Framework not found"));
+            .orElseThrow(() -> new ResourceNotFoundException(FrameworkMessages.FRAMEWORK_NOT_FOUND));
     }
 
     private void updateFramework(UpdateFrameworkCommand input, Framework framework) {

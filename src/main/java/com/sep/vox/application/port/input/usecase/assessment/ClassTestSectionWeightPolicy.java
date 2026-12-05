@@ -7,7 +7,12 @@ import java.util.List;
 
 import com.sep.vox.application.port.input.command.assessment.ClassTestQuestionCommand;
 import com.sep.vox.application.port.input.command.assessment.ClassTestSectionCommand;
+import com.sep.vox.domain.message.AssessmentMessages;
+import com.sep.vox.domain.message.LocalizedIllegalArgumentException;
+import com.sep.vox.domain.message.MessageKey;
 import com.sep.vox.domain.model.assessment.AssessmentPaperSection;
+import com.sep.vox.domain.message.AssessmentMessages;
+import com.sep.vox.domain.message.LocalizedIllegalArgumentException;
 
 /**
  * The weighting rule for class tests. Public because {@code CreateAssessmentPaperUseCase} (package
@@ -25,7 +30,8 @@ public final class ClassTestSectionWeightPolicy {
         long providedCount = sections.stream().filter(section -> section.weight() != null).count();
         if (providedCount == sections.size()) {
             List<BigDecimal> weights = sections.stream().map(command -> command.weight()).toList();
-            validateWeightSum(weights, "The total section weight must be 1.00");
+            validateWeightSum(weights, AssessmentMessages.TOTAL_SECTION_WEIGHT_MUST_1_00,
+                AssessmentMessages.TOTAL_SECTION_WEIGHT_MUST_1_00_2);
             return weights;
         }
         return distributeEqualWeights(sections.size());
@@ -35,28 +41,30 @@ public final class ClassTestSectionWeightPolicy {
     // them; the "Distribute weights automatically" button is a frontend feature, the backend only validates).
     public static List<BigDecimal> resolveQuestionWeights(List<ClassTestQuestionCommand> questions) {
         List<BigDecimal> weights = questions.stream().map(command -> command.weight()).toList();
-        validateWeightSum(weights, "The total question weight within a section must be 1.00");
+        validateWeightSum(weights, AssessmentMessages.TOTAL_QUESTION_WEIGHT_WITHIN_SECTION_MUST,
+            AssessmentMessages.TOTAL_QUESTION_WEIGHT_WITHIN_SECTION_MUST_2);
         return weights;
     }
 
-    static void validateWeightSum(List<BigDecimal> weights, String message) {
+    static void validateWeightSum(List<BigDecimal> weights, MessageKey missingWeightKey, MessageKey wrongSumKey) {
         BigDecimal sum = BigDecimal.ZERO;
         for (BigDecimal weight : weights) {
             if (weight == null) {
-                throw new IllegalArgumentException(message);
+                throw new LocalizedIllegalArgumentException(missingWeightKey);
             }
             if (weight.compareTo(BigDecimal.ZERO) < 0) {
-                throw new IllegalArgumentException("A section weight must not be negative");
+                throw new LocalizedIllegalArgumentException(AssessmentMessages.SECTION_WEIGHT_MUST_NOT_NEGATIVE);
             }
             sum = sum.add(weight);
         }
         if (sum.subtract(BigDecimal.ONE).abs().compareTo(WEIGHT_TOLERANCE) > 0) {
-            throw new IllegalArgumentException(message + " (currently " + sum + ")");
+            throw new LocalizedIllegalArgumentException(wrongSumKey, String.valueOf(sum));
         }
     }
 
-    static void validateStoredWeights(List<AssessmentPaperSection> sections, String message) {
-        validateWeightSum(sections.stream().map(section -> section.getWeight()).toList(), message);
+    static void validateStoredSectionWeights(List<AssessmentPaperSection> sections) {
+        validateWeightSum(sections.stream().map(section -> section.getWeight()).toList(),
+            AssessmentMessages.TOTAL_SECTION_WEIGHT_MUST_1_00, AssessmentMessages.TOTAL_SECTION_WEIGHT_MUST_1_00_2);
     }
 
     static boolean looksAutoWeighted(List<AssessmentPaperSection> sections) {

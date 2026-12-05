@@ -1,5 +1,6 @@
 package com.sep.vox.application.port.input.usecase.assessmentitemresponse;
 
+import com.sep.vox.domain.message.AssessmentItemResponseMessages;
 import com.sep.vox.domain.model.assessment.AssessmentItemResponse;
 import java.util.UUID;
 
@@ -21,7 +22,7 @@ public class RecordAnswerTerminationReasonUseCase implements IUseCase<RecordAnsw
     @Transactional
     public Void execute(Command input) {
         AssessmentItemResponse response = assessmentItemResponseRepository.findById(input.answerId())
-            .orElseThrow(() -> new ResourceNotFoundException("Answer not found, so the termination reason cannot be saved"));
+            .orElseThrow(() -> new ResourceNotFoundException(AssessmentItemResponseMessages.ANSWER_NOT_FOUND_SO_TERMINATION_REASON));
         response.setTerminationReason(input.reason());
         assessmentItemResponseRepository.save(response);
         return null;

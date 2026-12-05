@@ -34,6 +34,8 @@ import com.sep.vox.domain.model.payment.PaymentRecord;
 import com.sep.vox.domain.model.payment.PaymentStatus;
 import com.sep.vox.domain.repository.OrderRepository;
 import com.sep.vox.domain.repository.PaymentRecordRepository;
+import com.sep.vox.domain.message.OrderMessages;
+import com.sep.vox.support.MessageTestSupport;
 
 /**
  * The MANUAL escape route when a school placed an order by mistake. It is the last gate: if it cannot close the
@@ -100,7 +102,9 @@ class CancelOrderUseCaseTests {
 
         assertThatThrownBy(() -> useCase.execute(new CancelOrderCommand(ORDER_ID)))
             .isInstanceOf(IllegalArgumentException.class)
-            .hasMessageContaining("try again in a few minutes");
+            .hasMessage(OrderMessages.ORDER_JUST_OPENED_PAYMENT_SESSION_THAT_GATEWAY.key());
+        assertThat(MessageTestSupport.text(OrderMessages.ORDER_JUST_OPENED_PAYMENT_SESSION_THAT_GATEWAY, MessageTestSupport.ENGLISH)).isEqualTo("The order has just opened a payment session that the gateway has not confirmed yet. Please try again in a few minutes.");
+        assertThat(MessageTestSupport.text(OrderMessages.ORDER_JUST_OPENED_PAYMENT_SESSION_THAT_GATEWAY, MessageTestSupport.VIETNAMESE)).isEqualTo("\u0110\u01a1n h\u00e0ng v\u1eeba m\u1edf m\u1ed9t phi\u00ean thanh to\u00e1n m\u00e0 c\u1ed5ng thanh to\u00e1n ch\u01b0a x\u00e1c nh\u1eadn. Vui l\u00f2ng th\u1eed l\u1ea1i sau v\u00e0i ph\u00fat.");
 
         assertThat(justOpened.getStatus()).isEqualTo(PaymentStatus.PENDING);
         verify(orderRepository, never()).save(any());
@@ -113,7 +117,9 @@ class CancelOrderUseCaseTests {
 
         assertThatThrownBy(() -> useCase.execute(new CancelOrderCommand(ORDER_ID)))
             .isInstanceOf(IllegalArgumentException.class)
-            .hasMessageContaining("already been paid");
+            .hasMessage(OrderMessages.THIS_ORDER_ALREADY_PAID_AND_SYSTEM_RECORDING.key());
+        assertThat(MessageTestSupport.text(OrderMessages.THIS_ORDER_ALREADY_PAID_AND_SYSTEM_RECORDING, MessageTestSupport.ENGLISH)).isEqualTo("This order has already been paid and the system is recording it. It cannot be cancelled.");
+        assertThat(MessageTestSupport.text(OrderMessages.THIS_ORDER_ALREADY_PAID_AND_SYSTEM_RECORDING, MessageTestSupport.VIETNAMESE)).isEqualTo("\u0110\u01a1n h\u00e0ng n\u00e0y \u0111\u00e3 \u0111\u01b0\u1ee3c thanh to\u00e1n v\u00e0 h\u1ec7 th\u1ed1ng \u0111ang ghi nh\u1eadn. Kh\u00f4ng th\u1ec3 h\u1ee7y.");
 
         verify(orderRepository, never()).save(any());
     }
@@ -126,7 +132,9 @@ class CancelOrderUseCaseTests {
 
         assertThatThrownBy(() -> useCase.execute(new CancelOrderCommand(ORDER_ID)))
             .isInstanceOf(IllegalArgumentException.class)
-            .hasMessageContaining("gateway does not let you cancel early");
+            .hasMessage(OrderMessages.ORDER_PENDING_PAYMENT_SESSION_THAT_GATEWAY_DOES.key());
+        assertThat(MessageTestSupport.text(OrderMessages.ORDER_PENDING_PAYMENT_SESSION_THAT_GATEWAY_DOES, MessageTestSupport.ENGLISH)).isEqualTo("The order has a pending payment session that the gateway does not let you cancel early. Please complete that session or wait for the order to expire.");
+        assertThat(MessageTestSupport.text(OrderMessages.ORDER_PENDING_PAYMENT_SESSION_THAT_GATEWAY_DOES, MessageTestSupport.VIETNAMESE)).isEqualTo("\u0110\u01a1n h\u00e0ng c\u00f3 m\u1ed9t phi\u00ean thanh to\u00e1n \u0111ang ch\u1edd m\u00e0 c\u1ed5ng thanh to\u00e1n kh\u00f4ng cho ph\u00e9p h\u1ee7y s\u1edbm. Vui l\u00f2ng ho\u00e0n t\u1ea5t phi\u00ean \u0111\u00f3 ho\u1eb7c ch\u1edd \u0111\u01a1n h\u00e0ng h\u1ebft h\u1ea1n.");
 
         verify(orderRepository, never()).save(any());
     }

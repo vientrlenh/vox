@@ -19,6 +19,8 @@ import com.sep.vox.domain.model.framework.FrameworkVersionStatus;
 import com.sep.vox.domain.repository.FrameworkCriterionRepository;
 import com.sep.vox.domain.repository.FrameworkVersionRepository;
 import com.sep.vox.domain.valueobject.framework.FrameworkCriterionCode;
+import com.sep.vox.domain.message.FrameworkMessages;
+import com.sep.vox.domain.message.LocalizedIllegalArgumentException;
 
 @Service
 @RequiredArgsConstructor
@@ -40,7 +42,7 @@ public class UpdateFrameworkCriterionUseCase
         try {
             frameworkCriterionRepository.save(criterion);
         } catch (DataConflictException e) {
-            throw new IllegalArgumentException("Criterion code already exists", e);
+            throw new LocalizedIllegalArgumentException(FrameworkMessages.CRITERION_CODE_ALREADY_EXISTS);
         }
 
         return criterion.getId();
@@ -48,24 +50,24 @@ public class UpdateFrameworkCriterionUseCase
 
     private FrameworkVersion getVersion(UpdateFrameworkCriterionCommand command) {
         return frameworkVersionRepository.findById(command.versionId())
-            .orElseThrow(() -> new ResourceNotFoundException("Framework version not found"));
+            .orElseThrow(() -> new ResourceNotFoundException(FrameworkMessages.FRAMEWORK_VERSION_NOT_FOUND));
     }
 
     private FrameworkCriterion getCriterion(UpdateFrameworkCriterionCommand command) {
         return frameworkCriterionRepository.findById(command.criterionId())
-            .orElseThrow(() -> new ResourceNotFoundException("Criterion not found"));
+            .orElseThrow(() -> new ResourceNotFoundException(FrameworkMessages.CRITERION_NOT_FOUND));
     }
 
     private void checkValidRequest(UpdateFrameworkCriterionCommand command, FrameworkVersion version,
             FrameworkCriterion criterion) {
         if (!version.getFrameworkId().equals(command.frameworkId()))
-            throw new IllegalArgumentException("The version does not belong to this framework");
+            throw new LocalizedIllegalArgumentException(FrameworkMessages.VERSION_DOES_NOT_BELONG_FRAMEWORK);
 
         if (version.getStatus() != FrameworkVersionStatus.DRAFT)
-            throw new IllegalArgumentException("Criteria can only be updated while the version is in DRAFT status");
+            throw new LocalizedIllegalArgumentException(FrameworkMessages.CRITERIA_CAN_ONLY_UPDATED_WHILE_VERSION);
 
         if (!criterion.getFrameworkVersionId().equals(command.versionId()))
-            throw new IllegalArgumentException("The criterion does not belong to this version");
+            throw new LocalizedIllegalArgumentException(FrameworkMessages.CRITERION_DOES_NOT_BELONG_VERSION);
 
         requireValidUniqueCode(command);
         requireOrderKeepsSequenceContinuous(command);
@@ -74,10 +76,10 @@ public class UpdateFrameworkCriterionUseCase
     private void requireValidUniqueCode(UpdateFrameworkCriterionCommand command) {
         String safeCode = StringNormalization.normalizeCode(command.code());
         if (!FrameworkCriterionCode.ALLOWED_CODES.contains(safeCode)) {
-            throw new IllegalArgumentException("Invalid criterion code: " + safeCode);
+            throw new LocalizedIllegalArgumentException(FrameworkMessages.INVALID_CRITERION_CODE, safeCode);
         }
         if (frameworkCriterionRepository.existsByFrameworkVersionIdAndCodeAndIdNot(command.versionId(), safeCode, command.criterionId())) {
-            throw new IllegalArgumentException("Criterion code already exists");
+            throw new LocalizedIllegalArgumentException(FrameworkMessages.CRITERION_CODE_ALREADY_EXISTS);
         }
     }
 
@@ -88,12 +90,12 @@ public class UpdateFrameworkCriterionUseCase
                 .map(fc -> fc.getOrder())
                 .collect(Collectors.toSet());
         if (!otherOrders.add(command.order())) {
-            throw new IllegalArgumentException("Duplicate criterion order: " + command.order());
+            throw new LocalizedIllegalArgumentException(FrameworkMessages.DUPLICATE_CRITERION_ORDER, String.valueOf(command.order()));
         }
         int expectedOrder = otherOrders.size();
         for (int i = 1; i <= expectedOrder; i++) {
             if (!otherOrders.contains(i)) {
-                throw new IllegalArgumentException("Criterion order must increase continuously from 1 without skipping a number");
+                throw new LocalizedIllegalArgumentException(FrameworkMessages.CRITERION_ORDER_MUST_INCREASE_CONTINUOUSLY_FROM);
             }
         }
     }

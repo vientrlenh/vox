@@ -1,5 +1,7 @@
 package com.sep.vox.application.port.input.usecase.assessmentgrading;
 
+import com.sep.vox.domain.message.AssessmentGradingMessages;
+import com.sep.vox.domain.message.LocalizedIllegalArgumentException;
 import com.sep.vox.domain.model.assessment.AssessmentGradingAssignment;
 import java.time.Instant;
 import java.util.ArrayList;
@@ -34,10 +36,10 @@ public class SetGradingDeadlineUseCase implements IUseCase<SetGradingDeadlineCom
         UUID currentUserId = assessmentGradingAccessService.requireActiveUserId();
         List<UUID> assignmentIds = command.assignmentIds() == null ? List.<UUID>of() : command.assignmentIds();
         if (assignmentIds.isEmpty()) {
-            throw new IllegalArgumentException("At least one assignment must be selected to set a deadline.");
+            throw new LocalizedIllegalArgumentException(AssessmentGradingMessages.AT_LEAST_ONE_ASSIGNMENT_MUST_SELECTED);
         }
         if (command.deadlineAt() != null && command.deadlineAt().isBefore(Instant.now())) {
-            throw new IllegalArgumentException("The grading deadline must be in the future.");
+            throw new LocalizedIllegalArgumentException(AssessmentGradingMessages.GRADING_DEADLINE_MUST_FUTURE);
         }
 
         List<AssessmentGradingAccessService.GradingContext> contexts = loadLockedContexts(assignmentIds);
@@ -70,7 +72,7 @@ public class SetGradingDeadlineUseCase implements IUseCase<SetGradingDeadlineCom
         for (UUID assignmentId : lockOrderedIds) {
             AssessmentGradingAccessService.GradingContext context = assessmentGradingAccessService.loadForUpdate(assignmentId);
             if (context.assignment().isCompleted()) {
-                throw new IllegalArgumentException("A deadline cannot be set for a finalized assignment.");
+                throw new LocalizedIllegalArgumentException(AssessmentGradingMessages.DEADLINE_CANNOT_SET_FINALIZED_ASSIGNMENT);
             }
             contexts.add(context);
         }

@@ -13,6 +13,7 @@ import com.sep.vox.application.query.dto.AssessmentStatusCountsDto;
 import com.sep.vox.application.query.repository.AssessmentStatusCountsQueryRepository;
 import com.sep.vox.application.query.repository.UserRoleQueryRepository;
 import com.sep.vox.domain.repository.SchoolUserRepository;
+import com.sep.vox.domain.message.AssessmentMessages;
 
 @Service
 @RequiredArgsConstructor
@@ -35,7 +36,7 @@ public class ViewAssessmentStatusCountsUseCase implements IUseCase<ViewAssessmen
             .anyMatch(role -> "SCHOOL_ADMIN".equals(role.roleCode()));
 
         if (!systemAdmin && currentSchoolId == null) {
-            throw new ForbiddenException("Access denied");
+            throw new ForbiddenException(AssessmentMessages.ACCESS_DENIED);
         }
 
         return assessmentStatusCountsQueryRepository.countAccessibleByStatus(

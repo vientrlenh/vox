@@ -1,5 +1,7 @@
 package com.sep.vox.application.port.input.usecase.assessmentcandidate;
 
+import com.sep.vox.domain.message.AssessmentCandidateMessages;
+import com.sep.vox.domain.message.LocalizedIllegalArgumentException;
 import com.sep.vox.domain.model.assessment.AssessmentSchedule;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
@@ -57,7 +59,7 @@ public class UpdateAssessmentCandidatesAttendanceUseCase
         }
 
         Assessment assessment = assessmentRepository.findById(schedule.getAssessmentId())
-            .orElseThrow(() -> new ResourceNotFoundException("Assessment of the assessment schedule not found"));
+            .orElseThrow(() -> new ResourceNotFoundException(AssessmentCandidateMessages.ASSESSMENT_ASSESSMENT_SCHEDULE_FOUND));
 
         UUID currentUserId = userContextPort.getCurrentAuthenticatedUserId();
         requireAttendanceAccess(assessment, schedule, currentUserId);
@@ -75,16 +77,16 @@ public class UpdateAssessmentCandidatesAttendanceUseCase
 
     private AssessmentSchedule requireAttendableSchedule(UUID scheduleId) {
         AssessmentSchedule schedule = assessmentScheduleRepository.findById(scheduleId)
-            .orElseThrow(() -> new ResourceNotFoundException("Assessment schedule not found"));
+            .orElseThrow(() -> new ResourceNotFoundException(AssessmentCandidateMessages.ASSESSMENT_SCHEDULE_FOUND));
         if (schedule.getStatus() != null && !schedule.getStatus().allowsAttendance()) {
-            throw new IllegalArgumentException("Attendance cannot be marked for an assessment schedule that was cancelled, moved or deleted");
+            throw new LocalizedIllegalArgumentException(AssessmentCandidateMessages.ATTENDANCE_CANNOT_MARKED_ASSESSMENT_SCHEDULE_WAS);
         }
         return schedule;
     }
 
     private void requireAttendanceAccess(Assessment assessment, AssessmentSchedule schedule, UUID currentUserId) {
         if (!hasAttendanceAccess(assessment, schedule.getId(), currentUserId)) {
-            throw new ForbiddenException("You are not a proctor of this assessment schedule");
+            throw new ForbiddenException(AssessmentCandidateMessages.PROCTOR_ASSESSMENT_SCHEDULE);
         }
     }
 
@@ -92,7 +94,7 @@ public class UpdateAssessmentCandidatesAttendanceUseCase
         Instant windowStart = schedule.getStartDate().minus(30, ChronoUnit.MINUTES);
         Instant windowEnd = schedule.getEndDate();
         if (now.isBefore(windowStart) || now.isAfter(windowEnd)) {
-            throw new IllegalArgumentException("Attendance can only be marked from 30 minutes before the start until the assessment schedule ends");
+            throw new LocalizedIllegalArgumentException(AssessmentCandidateMessages.ATTENDANCE_MARKED_FROM_30_MINUTES_BEFORE_2);
         }
     }
 
@@ -101,7 +103,7 @@ public class UpdateAssessmentCandidatesAttendanceUseCase
         Set<UUID> absentIds = new HashSet<>(input.candidateIds() == null ? List.<UUID>of() : input.candidateIds());
         Set<UUID> scheduleCandidateIds = candidates.stream().map(candidate -> candidate.getId()).collect(Collectors.toSet());
         if (!scheduleCandidateIds.containsAll(absentIds)) {
-            throw new IllegalArgumentException("The list of candidates to mark is invalid");
+            throw new LocalizedIllegalArgumentException(AssessmentCandidateMessages.LIST_CANDIDATES_MARK_INVALID);
         }
         return absentIds;
     }

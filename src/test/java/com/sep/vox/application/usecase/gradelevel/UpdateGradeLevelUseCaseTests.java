@@ -1,5 +1,6 @@
 package com.sep.vox.application.usecase.gradelevel;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
@@ -26,6 +27,8 @@ import com.sep.vox.domain.model.gradelevel.GradeLevel;
 import com.sep.vox.domain.model.user.UserStatus;
 import com.sep.vox.domain.repository.GradeLevelRepository;
 import com.sep.vox.domain.repository.UserRepository;
+import com.sep.vox.domain.message.GradeLevelMessages;
+import com.sep.vox.support.MessageTestSupport;
 
 @ExtendWith(MockitoExtension.class)
 class UpdateGradeLevelUseCaseTests {
@@ -56,7 +59,9 @@ class UpdateGradeLevelUseCaseTests {
 
         assertThatThrownBy(() -> useCase.execute(command))
             .isInstanceOf(ResourceDuplicatedException.class)
-            .hasMessage("Grade level order is already in use.");
+            .hasMessage(GradeLevelMessages.GRADE_LEVEL_ORDER_ALREADY_USE.key());
+        assertThat(MessageTestSupport.text(GradeLevelMessages.GRADE_LEVEL_ORDER_ALREADY_USE, MessageTestSupport.ENGLISH)).isEqualTo("Grade level order is already in use.");
+        assertThat(MessageTestSupport.text(GradeLevelMessages.GRADE_LEVEL_ORDER_ALREADY_USE, MessageTestSupport.VIETNAMESE)).isEqualTo("Th\u1ee9 t\u1ef1 kh\u1ed1i l\u1edbp \u0111\u00e3 \u0111\u01b0\u1ee3c s\u1eed d\u1ee5ng.");
     }
 
     @Test

@@ -30,6 +30,8 @@ import com.sep.vox.domain.model.assessment.AssessmentSecurePoolReleaseMode;
 import com.sep.vox.domain.repository.AssessmentPaperItemRepository;
 import com.sep.vox.domain.repository.AssessmentPaperSectionRepository;
 import com.sep.vox.domain.repository.AssessmentRepository;
+import com.sep.vox.domain.message.AssessmentMessages;
+import com.sep.vox.domain.message.LocalizedIllegalArgumentException;
 
 @Service
 @RequiredArgsConstructor
@@ -49,11 +51,11 @@ public class CreateClassTestSectionUseCase implements IUseCase<CreateClassTestSe
     public AssessmentDto execute(CreateClassTestSectionCommand input) {
         UUID currentUserId = userContextPort.getCurrentAuthenticatedUserId();
         Assessment assessment = assessmentRepository.findById(input.assessmentId())
-            .orElseThrow(() -> new ResourceNotFoundException("Assessment not found"));
+            .orElseThrow(() -> new ResourceNotFoundException(AssessmentMessages.ASSESSMENT_NOT_FOUND));
 
         classTestDirectEditGuard.requireDirectlyEditable(assessment, currentUserId);
         if (input.questions() == null || input.questions().isEmpty()) {
-            throw new IllegalArgumentException("A section must have at least 1 question");
+            throw new LocalizedIllegalArgumentException(AssessmentMessages.SECTION_MUST_AT_LEAST_1_QUESTION);
         }
         requireQuestionsUsable(input.questions(), assessment, currentUserId);
 
@@ -78,7 +80,7 @@ public class CreateClassTestSectionUseCase implements IUseCase<CreateClassTestSe
             List<AssessmentPaperSection> sections = assessmentPaperSectionRepository.findByPaperId(paperId).stream()
                 .sorted(Comparator.comparingInt(section -> section.getOrder()))
                 .toList();
-            ClassTestSectionWeightPolicy.validateStoredWeights(sections, "The total section weight must be 1.00");
+            ClassTestSectionWeightPolicy.validateStoredSectionWeights(sections);
         }
     }
 

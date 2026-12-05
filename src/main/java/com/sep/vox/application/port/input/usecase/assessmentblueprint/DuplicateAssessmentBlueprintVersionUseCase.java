@@ -19,6 +19,7 @@ import com.sep.vox.domain.repository.AssessmentBlueprintSectionRepository;
 import com.sep.vox.domain.repository.AssessmentBlueprintSlotRepository;
 import com.sep.vox.domain.repository.AssessmentBlueprintVersionRepository;
 import com.sep.vox.domain.valueobject.QuestionSelectionSpec;
+import com.sep.vox.domain.message.AssessmentBlueprintMessages;
 
 @Service
 @RequiredArgsConstructor
@@ -34,7 +35,7 @@ public class DuplicateAssessmentBlueprintVersionUseCase
     @Transactional
     public AssessmentBlueprintVersionDto execute(DuplicateAssessmentBlueprintVersionCommand input) {
         AssessmentBlueprintVersion sourceVersion = assessmentBlueprintVersionRepository.findById(input.versionId())
-            .orElseThrow(() -> new ResourceNotFoundException("Blueprint version not found"));
+            .orElseThrow(() -> new ResourceNotFoundException(AssessmentBlueprintMessages.BLUEPRINT_VERSION_NOT_FOUND));
         List<CreateAssessmentBlueprintSectionCommand> sections = assessmentBlueprintSectionRepository.findByBlueprintVersionId(sourceVersion.getId()).stream()
             .map(section -> new CreateAssessmentBlueprintSectionCommand(
                 null,

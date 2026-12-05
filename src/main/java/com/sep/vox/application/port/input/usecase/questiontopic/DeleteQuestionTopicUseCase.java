@@ -1,5 +1,6 @@
 package com.sep.vox.application.port.input.usecase.questiontopic;
 
+import com.sep.vox.domain.message.QuestionTopicMessages;
 import com.sep.vox.domain.model.question.QuestionBank;
 import com.sep.vox.domain.model.question.QuestionTopic;
 import java.util.UUID;
@@ -36,14 +37,14 @@ public class DeleteQuestionTopicUseCase implements IUseCase<DeleteQuestionTopicC
         UUID currentUserId = userContextPort.getCurrentAuthenticatedUserId();
 
         QuestionTopic topic = questionTopicRepository.findById(input.id())
-            .orElseThrow(() -> new ResourceNotFoundException("Question topic not found"));
+            .orElseThrow(() -> new ResourceNotFoundException(QuestionTopicMessages.QUESTION_TOPIC_NOT_FOUND));
         QuestionBank bank = questionBankRepository.findById(topic.getQuestionBankId())
-            .orElseThrow(() -> new ResourceNotFoundException("Question bank not found"));
+            .orElseThrow(() -> new ResourceNotFoundException(QuestionTopicMessages.QUESTION_BANK_NOT_FOUND));
 
         questionBankManageAccessService.requireManageAccess(bank, currentUserId);
 
         if (questionRepository.existsPublishedAndUsedByQuestionTopicId(topic.getId())) {
-            throw new ResourceDuplicatedException("The topic still has PUBLISHED questions that are used in an assessment paper");
+            throw new ResourceDuplicatedException(QuestionTopicMessages.TOPIC_STILL_HAS_PUBLISHED_QUESTIONS_THAT);
         }
 
         questionTopicContentDeletionService.deleteQuestionsOfTopic(topic.getId());

@@ -1,5 +1,7 @@
 package com.sep.vox.application.port.input.usecase.question;
 
+import com.sep.vox.domain.message.QuestionMessages;
+import com.sep.vox.domain.message.LocalizedIllegalArgumentException;
 import com.sep.vox.domain.model.question.Question;
 import java.util.UUID;
 
@@ -37,7 +39,7 @@ public class UpdateQuestionAssetUseCase implements IUseCase<UpdateQuestionAssetC
         UUID currentUserId = userContextPort.getCurrentAuthenticatedUserId();
 
         Question question = questionRepository.findById(command.questionId())
-            .orElseThrow(() -> new ResourceNotFoundException("Question not found"));
+            .orElseThrow(() -> new ResourceNotFoundException(QuestionMessages.QUESTION_NOT_FOUND));
         QuestionAsset sourceAsset = questionEditAccessService.requireAssetOf(question, command.assetId());
         boolean immutable = questionEditAccessService.authorizeEditing(question, currentUserId);
 
@@ -115,7 +117,7 @@ public class UpdateQuestionAssetUseCase implements IUseCase<UpdateQuestionAssetC
         boolean duplicated = questionAssetRepository.findByQuestionId(questionId).stream()
             .anyMatch(asset -> asset.getOrder() == order && !asset.getId().equals(currentAssetId));
         if (duplicated) {
-            throw new IllegalArgumentException("Question asset order must not be duplicated");
+            throw new LocalizedIllegalArgumentException(QuestionMessages.QUESTION_ASSET_ORDER_MUST_NOT_DUPLICATED);
         }
     }
 

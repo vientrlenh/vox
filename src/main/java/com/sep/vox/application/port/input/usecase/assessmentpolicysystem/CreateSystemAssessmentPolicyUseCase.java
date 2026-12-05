@@ -1,5 +1,7 @@
 package com.sep.vox.application.port.input.usecase.assessmentpolicysystem;
 
+import com.sep.vox.domain.message.AssessmentPolicySystemMessages;
+import com.sep.vox.domain.message.LocalizedIllegalArgumentException;
 import com.sep.vox.application.exception.ResourceDuplicatedException;
 import com.sep.vox.application.exception.ResourceNotFoundException;
 import com.sep.vox.application.exception.UnauthorizedException;
@@ -56,7 +58,7 @@ public class CreateSystemAssessmentPolicyUseCase implements IUseCase<List<Create
     @Transactional
     public List<UUID> execute(List<CreateAssessmentPolicyCommand> commands) {
         if (commands == null || commands.isEmpty()) {
-            throw new IllegalArgumentException("The list of Assessment Policies to create must not be empty.");
+            throw new LocalizedIllegalArgumentException(AssessmentPolicySystemMessages.LIST_ASSESSMENT_POLICIES_CREATE_MUST_NOT);
         }
 
         requireActiveSystemAdmin();
@@ -75,8 +77,8 @@ public class CreateSystemAssessmentPolicyUseCase implements IUseCase<List<Create
 
     private void requireActiveSystemAdmin() {
         UUID currentUserId = userContextPort.getCurrentAuthenticatedUserId();
-        User currentUser = userRepository.findById(currentUserId).orElseThrow(() -> new UnauthorizedException("Account not found."));
-        if (currentUser.getStatus() != UserStatus.ACTIVE) throw new UnauthorizedException("The account has been locked.");
+        User currentUser = userRepository.findById(currentUserId).orElseThrow(() -> new UnauthorizedException(AssessmentPolicySystemMessages.ACCOUNT_NOT_FOUND));
+        if (currentUser.getStatus() != UserStatus.ACTIVE) throw new UnauthorizedException(AssessmentPolicySystemMessages.ACCOUNT_HAS_BEEN_LOCKED);
     }
 
     private AssessmentPolicy buildDraftPolicy(
@@ -106,12 +108,12 @@ public class CreateSystemAssessmentPolicyUseCase implements IUseCase<List<Create
 
     private FrameworkVersion requirePublishedFrameworkAndLanguage(CreateAssessmentPolicyCommand command) {
         FrameworkVersion frameworkVersion = frameworkVersionRepository.findById(command.frameworkVersionId())
-                .orElseThrow(() -> new ResourceNotFoundException("Framework version not found."));
+                .orElseThrow(() -> new ResourceNotFoundException(AssessmentPolicySystemMessages.FRAMEWORK_VERSION_NOT_FOUND));
         if (frameworkVersion.getStatus() != FrameworkVersionStatus.PUBLISHED) {
-            throw new IllegalArgumentException("A Policy can only be created on a PUBLISHED Framework.");
+            throw new LocalizedIllegalArgumentException(AssessmentPolicySystemMessages.POLICY_CAN_ONLY_CREATED_ON_PUBLISHED);
         }
         if (!languageRepository.existsById(command.languageId())) {
-            throw new ResourceNotFoundException("The language does not exist.");
+            throw new ResourceNotFoundException(AssessmentPolicySystemMessages.LANGUAGE_DOES_NOT_EXIST);
         }
         return frameworkVersion;
     }
@@ -120,27 +122,26 @@ public class CreateSystemAssessmentPolicyUseCase implements IUseCase<List<Create
         // Grade level (optional). The SYSTEM flow has no school so it does NOT accept a school year / class --
         // those belong to one specific school. Only the Grade level is a system-wide concept.
         if (command.schoolGradeId() != null || command.schoolClassId() != null) {
-            throw new IllegalArgumentException(
-                    "A system policy can only be scoped down to the grade level; school year and class belong to each school's scope.");
+            throw new LocalizedIllegalArgumentException(AssessmentPolicySystemMessages.SYSTEM_POLICY_CAN_ONLY_SCOPED_DOWN);
         }
         if (command.gradeLevelId() != null
                 && gradeLevelRepository.findById(command.gradeLevelId()).isEmpty()) {
-            throw new ResourceNotFoundException("Grade level not found.");
+            throw new ResourceNotFoundException(AssessmentPolicySystemMessages.GRADE_LEVEL_NOT_FOUND);
         }
     }
 
     private void requireTargetBand(CreateAssessmentPolicyCommand command) {
         FrameworkResultBand targetBand = frameworkResultBandRepository.findById(command.targetFrameworkBandId())
-                .orElseThrow(() -> new ResourceNotFoundException("Target band not found."));
+                .orElseThrow(() -> new ResourceNotFoundException(AssessmentPolicySystemMessages.TARGET_BAND_NOT_FOUND));
         if (!targetBand.getFrameworkVersionId().equals(command.frameworkVersionId())) {
-            throw new IllegalArgumentException("The target band must belong to the selected competency framework.");
+            throw new LocalizedIllegalArgumentException(AssessmentPolicySystemMessages.TARGET_BAND_MUST_BELONG_SELECTED_COMPETENCY);
         }
     }
 
     private void requireValidEffectivePeriod(CreateAssessmentPolicyCommand command) {
-        if (command.effectiveFrom() == null) throw new IllegalArgumentException("The start date must not be empty.");
+        if (command.effectiveFrom() == null) throw new LocalizedIllegalArgumentException(AssessmentPolicySystemMessages.START_DATE_MUST_NOT_EMPTY);
         if (command.effectiveTo() != null && command.effectiveFrom().isAfter(command.effectiveTo())) {
-            throw new IllegalArgumentException("The end date must not be before the start date.");
+            throw new LocalizedIllegalArgumentException(AssessmentPolicySystemMessages.END_DATE_MUST_NOT_BEFORE_START);
         }
     }
 
@@ -153,15 +154,12 @@ public class CreateSystemAssessmentPolicyUseCase implements IUseCase<List<Create
      */
     private void claimScopeOnce(CreateAssessmentPolicyCommand command, VersionScopeKey versionScopeKey, Set<VersionScopeKey> scopeClaimsInBatch) {
         if (!scopeClaimsInBatch.add(versionScopeKey)) {
-            throw new ResourceDuplicatedException(
-                    "The same creation request contains two Assessment Policies with the same language and"
-                            + " framework. Each scope may have only one policy.");
+            throw new ResourceDuplicatedException(AssessmentPolicySystemMessages.SAME_CREATION_REQUEST_CONTAINS_TWO_ASSESSMENT);
         }
         if (assessmentPolicyRepository.existsActiveForScopeAnyRubricVersion(
                 null, command.languageId(), command.frameworkVersionId(),
                 command.gradeLevelId(), null, null)) {
-            throw new ResourceDuplicatedException("This scope already has a system Assessment Policy still"
-                    + " in force (DRAFT or PUBLISHED). Archive the old one before creating a new one.");
+            throw new ResourceDuplicatedException(AssessmentPolicySystemMessages.SCOPE_ALREADY_HAS_SYSTEM_ASSESSMENT_POLICY);
         }
     }
 
@@ -174,22 +172,21 @@ public class CreateSystemAssessmentPolicyUseCase implements IUseCase<List<Create
     private void requireUsableRubricVersion(CreateAssessmentPolicyCommand command, FrameworkVersion frameworkVersion) {
         UUID rubricVersionId = command.rubricVersionId();
         RubricVersion rubricVersion = rubricVersionRepository.findById(rubricVersionId)
-                .orElseThrow(() -> new ResourceNotFoundException("Rubric version not found, ID: " + rubricVersionId));
+                .orElseThrow(() -> new ResourceNotFoundException(AssessmentPolicySystemMessages.RUBRIC_VERSION_NOT_FOUND_ID, rubricVersionId));
         Rubric rubric = rubricRepository.findById(rubricVersion.getRubricId())
-                .orElseThrow(() -> new ResourceNotFoundException("Parent rubric not found for version ID: " + rubricVersionId));
+                .orElseThrow(() -> new ResourceNotFoundException(AssessmentPolicySystemMessages.PARENT_RUBRIC_NOT_FOUND_VERSION_ID, rubricVersionId));
 
         if (rubric.getOwnerType() != RubricOwnerType.SYSTEM) {
-            throw new IllegalArgumentException("Only a SYSTEM Rubric may be used in the System Admin flow.");
+            throw new LocalizedIllegalArgumentException(AssessmentPolicySystemMessages.ONLY_SYSTEM_RUBRIC_MAY_USED_SYSTEM);
         }
         // Blocks ARCHIVED, does NOT block PUBLISHED -- see CreateSchoolAssessmentPolicyUseCase for the full reason.
         // Both flows must read this rule the same way, otherwise the system template and the school's copy
         // would have two different lifecycles.
         if (rubricVersion.getStatus() == RubricStatus.ARCHIVED) {
-            throw new IllegalArgumentException(
-                    "A Policy cannot be attached to an archived (ARCHIVED) rubric version.");
+            throw new LocalizedIllegalArgumentException(AssessmentPolicySystemMessages.POLICY_CANNOT_ATTACHED_ARCHIVED_ARCHIVED_RUBRIC);
         }
         if (!rubric.getFrameworkId().equals(frameworkVersion.getFrameworkId())) {
-            throw new IllegalArgumentException("The rubric version and the competency framework do not match.");
+            throw new LocalizedIllegalArgumentException(AssessmentPolicySystemMessages.RUBRIC_VERSION_AND_COMPETENCY_FRAMEWORK_DO);
         }
     }
 

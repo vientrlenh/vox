@@ -11,6 +11,7 @@ import com.sep.vox.application.port.output.UserContextPort;
 import com.sep.vox.domain.dto.SupportedLanguageDto;
 import com.sep.vox.domain.mapper.SupportedLanguageDtoMapper;
 import com.sep.vox.domain.repository.SupportedLanguageRepository;
+import com.sep.vox.domain.message.SupportedLanguageMessages;
 
 @Service
 @RequiredArgsConstructor
@@ -22,9 +23,9 @@ public class ViewSupportedLanguageDetailsUseCase implements IUseCase<ViewSupport
     @Override
     public SupportedLanguageDto execute(ViewSupportedLanguageDetailsQuery input) {
         SupportedLanguage language = supportedLanguageRepository.findById(input.id())
-            .orElseThrow(() -> new ResourceNotFoundException("Language not found"));
+            .orElseThrow(() -> new ResourceNotFoundException(SupportedLanguageMessages.LANGUAGE_NOT_FOUND));
         if (!userContextPort.isSystemAdmin() && !language.isActive()) {
-            throw new ResourceNotFoundException("Language not found");
+            throw new ResourceNotFoundException(SupportedLanguageMessages.LANGUAGE_NOT_FOUND);
         }
         return SupportedLanguageDtoMapper.toDto(language);
     }

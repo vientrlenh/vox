@@ -1,5 +1,6 @@
 package com.sep.vox.application.port.input.usecase.assessmentpolicysystem;
 
+import com.sep.vox.domain.message.AssessmentPolicySystemMessages;
 import com.sep.vox.application.exception.ForbiddenException;
 import com.sep.vox.application.exception.ResourceNotFoundException;
 import com.sep.vox.application.exception.UnauthorizedException;
@@ -32,22 +33,22 @@ public class ViewSystemAssessmentPolicyDetailsUseCase implements IUseCase<ViewSy
     public AssessmentPolicyDto execute(ViewSystemAssessmentPolicyDetailsQuery query) {
         UUID currentUserId = userContextPort.getCurrentAuthenticatedUserId();
         User currentUser = userRepository.findById(currentUserId)
-                .orElseThrow(() -> new UnauthorizedException("The account does not exist."));
+                .orElseThrow(() -> new UnauthorizedException(AssessmentPolicySystemMessages.ACCOUNT_DOES_NOT_EXIST));
         if (currentUser.getStatus() != UserStatus.ACTIVE) {
-            throw new UnauthorizedException("The account is locked.");
+            throw new UnauthorizedException(AssessmentPolicySystemMessages.ACCOUNT_LOCKED);
         }
 
         AssessmentPolicy policy = assessmentPolicyRepository.findById(query.policyId())
-                .orElseThrow(() -> new ResourceNotFoundException("This Assessment Policy was not found."));
+                .orElseThrow(() -> new ResourceNotFoundException(AssessmentPolicySystemMessages.ASSESSMENT_POLICY_WAS_NOT_FOUND));
 
         if (policy.getSchoolId() != null) {
-            throw new ForbiddenException("This Assessment Policy does not belong to the System.");
+            throw new ForbiddenException(AssessmentPolicySystemMessages.ASSESSMENT_POLICY_DOES_NOT_BELONG_SYSTEM);
         }
 
         // The same line as ViewSystemAssessmentPoliciesUseCase: a school can only see published template
         // policies. Without this guard, hiding drafts from the list is pointless -- a guessed id would show them.
         if (!userContextPort.isSystemAdmin() && policy.getStatus() != AssessmentPolicyStatus.PUBLISHED) {
-            throw new ForbiddenException("Only a published (PUBLISHED) template policy can be viewed.");
+            throw new ForbiddenException(AssessmentPolicySystemMessages.ONLY_PUBLISHED_PUBLISHED_TEMPLATE_POLICY_CAN);
         }
 
         return AssessmentPolicyDtoMapper.toDto(policy);

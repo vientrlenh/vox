@@ -1,5 +1,7 @@
 package com.sep.vox.application.port.input.usecase.subscription;
 
+import com.sep.vox.domain.message.SubscriptionMessages;
+import com.sep.vox.domain.message.LocalizedIllegalArgumentException;
 import com.sep.vox.domain.model.subscription.SchoolSubscription;
 import com.sep.vox.domain.model.subscription.SubscriptionPlan;
 import java.util.UUID;
@@ -49,11 +51,10 @@ public class RenewSchoolSubscriptionUseCase implements IUseCase<RenewSchoolSubsc
         UUID schoolId = userContextPort.getCurrentSchoolId();
 
         SchoolSubscription subscription = schoolSubscriptionRepository.findMostRecentBySchoolId(schoolId)
-            .orElseThrow(() -> new ResourceNotFoundException(
-                "The school has never subscribed to a plan; choose a plan from the list instead of renewing."));
+            .orElseThrow(() -> new ResourceNotFoundException(SubscriptionMessages.SCHOOL_HAS_NEVER_SUBSCRIBED_PLAN_CHOOSE_PLAN_FROM));
 
         SubscriptionPlan currentPlan = subscriptionPlanRepository.findById(subscription.getSubscriptionPlanId())
-            .orElseThrow(() -> new ResourceNotFoundException("Plan not found"));
+            .orElseThrow(() -> new ResourceNotFoundException(SubscriptionMessages.PLAN_NOT_FOUND));
         SubscriptionPlan renewalPlan = subscriptionPlanResolver.resolveActivePlan(currentPlan);
 
         // Check against the plan the school CONFIRMED on the preview screen. This is not a formality: between the moment
@@ -61,8 +62,7 @@ public class RenewSchoolSubscriptionUseCase implements IUseCase<RenewSchoolSubsc
         // plan or change its replacement -- and since renewal follows the replacement chain by itself, without this
         // step the school would pay for a plan completely different from the one it just saw.
         if (!renewalPlan.getId().equals(input.acceptedPlanId())) {
-            throw new IllegalArgumentException(
-                "The renewal plan has changed since you viewed it; please review the renewal information again before continuing.");
+            throw new LocalizedIllegalArgumentException(SubscriptionMessages.RENEWAL_PLAN_HAS_CHANGED_SINCE_YOU_VIEWED_PLEASE);
         }
 
         // From here on identical to a new purchase: the plan must be on sale, the school not suspended, and no

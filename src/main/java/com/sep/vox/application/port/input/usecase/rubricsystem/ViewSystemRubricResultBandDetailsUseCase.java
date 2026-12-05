@@ -22,6 +22,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.UUID;
+import com.sep.vox.domain.message.RubricSystemMessages;
 
 @Service
 @RequiredArgsConstructor
@@ -39,7 +40,7 @@ public class ViewSystemRubricResultBandDetailsUseCase implements IUseCase<ViewSy
         requireActiveCurrentUser();
 
         RubricResultBand resultBand = rubricResultBandRepository.findById(query.resultBandId())
-                .orElseThrow(() -> new ResourceNotFoundException("This Result Band was not found."));
+                .orElseThrow(() -> new ResourceNotFoundException(RubricSystemMessages.RESULT_BAND_NOT_FOUND_2));
         requireSystemOwnedResultBand(resultBand);
 
         return RubricResultBandDtoMapper.toDto(resultBand);
@@ -48,19 +49,19 @@ public class ViewSystemRubricResultBandDetailsUseCase implements IUseCase<ViewSy
     private void requireActiveCurrentUser() {
         UUID currentUserId = userContextPort.getCurrentAuthenticatedUserId();
         if (!userRepository.existsByIdAndStatus(currentUserId, UserStatus.ACTIVE)) {
-            throw new UnauthorizedException("The account does not exist or is locked.");
+            throw new UnauthorizedException(RubricSystemMessages.ACCOUNT_DOES_NOT_EXIST_LOCKED);
         }
     }
 
     private void requireSystemOwnedResultBand(RubricResultBand resultBand) {
         RubricVersion version = rubricVersionRepository.findById(resultBand.getRubricVersionId())
-                .orElseThrow(() -> new ResourceNotFoundException("The Rubric Version containing this Result Band was not found."));
+                .orElseThrow(() -> new ResourceNotFoundException(RubricSystemMessages.RUBRIC_VERSION_CONTAINING_RESULT_BAND_NOT));
 
         Rubric rubric = rubricRepository.findById(version.getRubricId())
-                .orElseThrow(() -> new ResourceNotFoundException("Parent Rubric not found."));
+                .orElseThrow(() -> new ResourceNotFoundException(RubricSystemMessages.PARENT_RUBRIC_NOT_FOUND));
 
         if (rubric.getOwnerType() != RubricOwnerType.SYSTEM) {
-            throw new ForbiddenException("Action denied: this Result Band belongs to a School, not to the System.");
+            throw new ForbiddenException(RubricSystemMessages.ACTION_DENIED_RESULT_BAND_BELONGS_SCHOOL);
         }
     }
 }

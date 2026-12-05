@@ -1,5 +1,6 @@
 package com.sep.vox.application.port.input.usecase.questionbank;
 
+import com.sep.vox.domain.message.QuestionBankMessages;
 import com.sep.vox.domain.model.question.QuestionBank;
 import com.sep.vox.domain.model.question.QuestionBankGrade;
 import java.util.UUID;
@@ -36,14 +37,14 @@ public class DeleteQuestionBankGradeUseCase implements IUseCase<DeleteQuestionBa
             .orElse(null);
 
         QuestionBank questionBank = questionBankRepository.findById(input.questionBankId())
-            .orElseThrow(() -> new ResourceNotFoundException("Question bank not found"));
+            .orElseThrow(() -> new ResourceNotFoundException(QuestionBankMessages.QUESTION_BANK_NOT_FOUND));
 
         validateAccess(questionBank.getOwnerType(), questionBank.getSchoolId(), currentSchoolId);
 
         QuestionBankGrade grade = questionBankGradeRepository.findById(input.gradeRowId())
-            .orElseThrow(() -> new ResourceNotFoundException("Attached grade level not found"));
+            .orElseThrow(() -> new ResourceNotFoundException(QuestionBankMessages.ATTACHED_GRADE_LEVEL_NOT_FOUND));
         if (!grade.getQuestionBankId().equals(questionBank.getId())) {
-            throw new ResourceNotFoundException("Attached grade level not found");
+            throw new ResourceNotFoundException(QuestionBankMessages.ATTACHED_GRADE_LEVEL_NOT_FOUND);
         }
 
         questionBankGradeRepository.deleteById(grade.getId());
@@ -53,12 +54,12 @@ public class DeleteQuestionBankGradeUseCase implements IUseCase<DeleteQuestionBa
     private void validateAccess(QuestionBankOwnerType ownerType, UUID schoolId, UUID currentSchoolId) {
         if (ownerType == QuestionBankOwnerType.SYSTEM) {
             if (!userContextPort.isSystemAdmin()) {
-                throw new ForbiddenException("Access denied");
+                throw new ForbiddenException(QuestionBankMessages.ACCESS_DENIED);
             }
             return;
         }
         if (currentSchoolId == null || !currentSchoolId.equals(schoolId)) {
-            throw new ForbiddenException("Access denied");
+            throw new ForbiddenException(QuestionBankMessages.ACCESS_DENIED);
         }
     }
 }

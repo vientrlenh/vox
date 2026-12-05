@@ -1,5 +1,7 @@
 package com.sep.vox.application.port.input.usecase.assessmentcandidate;
 
+import com.sep.vox.domain.message.AssessmentCandidateMessages;
+import com.sep.vox.domain.message.LocalizedIllegalArgumentException;
 import com.sep.vox.domain.model.assessment.Assessment;
 import com.sep.vox.domain.model.assessment.AssessmentCandidate;
 import com.sep.vox.domain.model.assessment.AssessmentSchedule;
@@ -45,7 +47,7 @@ public class AssignAssessmentCandidateScheduleUseCase
     @Transactional
     public AssessmentCandidateDto execute(AssignAssessmentCandidateScheduleCommand input) {
         Assessment assessment = assessmentRepository.findById(input.assessmentId())
-            .orElseThrow(() -> new ResourceNotFoundException("Assessment not found"));
+            .orElseThrow(() -> new ResourceNotFoundException(AssessmentCandidateMessages.ASSESSMENT_FOUND));
         UUID currentUserId = assessmentScheduleManageAccessService.requireCanManage(assessment);
         AssessmentEditingGuard.requireScheduleEditable(assessment);
 
@@ -68,9 +70,9 @@ public class AssignAssessmentCandidateScheduleUseCase
 
     private AssessmentCandidate requireCandidateOf(Assessment assessment, UUID candidateId) {
         AssessmentCandidate candidate = assessmentCandidateRepository.findById(candidateId)
-            .orElseThrow(() -> new ResourceNotFoundException("Candidate not found"));
+            .orElseThrow(() -> new ResourceNotFoundException(AssessmentCandidateMessages.CANDIDATE_FOUND));
         if (!candidate.getAssessmentId().equals(assessment.getId())) {
-            throw new ResourceNotFoundException("Candidate not found");
+            throw new ResourceNotFoundException(AssessmentCandidateMessages.CANDIDATE_FOUND);
         }
         return candidate;
     }
@@ -91,12 +93,12 @@ public class AssignAssessmentCandidateScheduleUseCase
     }
     private AssessmentSchedule requireAssignableSchedule(Assessment assessment, UUID scheduleId) {
         AssessmentSchedule schedule = assessmentScheduleRepository.findByIdForUpdate(scheduleId)
-            .orElseThrow(() -> new ResourceNotFoundException("Assessment schedule not found"));
+            .orElseThrow(() -> new ResourceNotFoundException(AssessmentCandidateMessages.ASSESSMENT_SCHEDULE_FOUND));
         if (!schedule.getAssessmentId().equals(assessment.getId())) {
-            throw new ResourceNotFoundException("Assessment schedule not found");
+            throw new ResourceNotFoundException(AssessmentCandidateMessages.ASSESSMENT_SCHEDULE_FOUND);
         }
         if (!ASSIGNABLE_STATUSES.contains(schedule.getStatus())) {
-            throw new IllegalArgumentException("Candidates can only be placed in an assessment schedule that is a draft or published");
+            throw new LocalizedIllegalArgumentException(AssessmentCandidateMessages.CANDIDATES_PLACED_ASSESSMENT_SCHEDULE_DRAFT_PUBLISHED);
         }
         return schedule;
     }

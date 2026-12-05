@@ -36,6 +36,8 @@ import com.sep.vox.domain.model.assessment.GradingOutcome;
 import com.sep.vox.domain.model.assessment.GradingRoundType;
 import com.sep.vox.domain.repository.AssessmentGradingAssignmentRepository;
 import com.sep.vox.domain.repository.AssessmentResultAppealRepository;
+import com.sep.vox.domain.message.AssessmentGradingMessages;
+import com.sep.vox.support.MessageTestSupport;
 
 /**
  * Reclaiming overdue assignments is one of three paths that close an assignment WITHOUT going through
@@ -141,7 +143,9 @@ class ReclaimOverdueAssignmentsUseCaseTests {
         // by row: bulk reassignment must not be a back door around it.
         assertThatThrownBy(() -> useCase.execute(reclaimAll(List.of(conflicted))))
             .isInstanceOf(IllegalArgumentException.class)
-            .hasMessageContaining("has graded a submission");
+            .hasMessage(AssessmentGradingMessages.REPLACEMENT_TEACHER_LIST_CONTAINS_SOMEONE_WHO.key());
+        assertThat(MessageTestSupport.text(AssessmentGradingMessages.REPLACEMENT_TEACHER_LIST_CONTAINS_SOMEONE_WHO, MessageTestSupport.ENGLISH)).isEqualTo("The replacement teacher list contains someone who has graded a submission that is under appeal so they cannot grade that appeal. Remove this person, or reassign it on the appeal screen if an exception reason has to be recorded.");
+        assertThat(MessageTestSupport.text(AssessmentGradingMessages.REPLACEMENT_TEACHER_LIST_CONTAINS_SOMEONE_WHO, MessageTestSupport.VIETNAMESE)).isEqualTo("Danh s\u00e1ch gi\u00e1o vi\u00ean thay th\u1ebf c\u00f3 ng\u01b0\u1eddi \u0111\u00e3 ch\u1ea5m m\u1ed9t b\u00e0i n\u1ed9p \u0111ang ph\u00fac kh\u1ea3o n\u00ean kh\u00f4ng th\u1ec3 ch\u1ea5m ph\u00fac kh\u1ea3o \u0111\u00f3. H\u00e3y b\u1ecf ng\u01b0\u1eddi n\u00e0y ra, ho\u1eb7c ph\u00e2n c\u00f4ng l\u1ea1i tr\u00ean m\u00e0n h\u00ecnh ph\u00fac kh\u1ea3o n\u1ebfu c\u1ea7n ghi nh\u1eadn l\u00fd do ngo\u1ea1i l\u1ec7.");
 
         verify(assessmentGradingAssignmentRepository, never()).saveAll(anyList());
     }

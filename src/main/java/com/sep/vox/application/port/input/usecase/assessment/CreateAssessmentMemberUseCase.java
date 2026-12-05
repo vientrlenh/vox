@@ -18,6 +18,8 @@ import com.sep.vox.domain.model.assessment.AssessmentMemberRole;
 import com.sep.vox.domain.repository.AssessmentMemberRepository;
 import com.sep.vox.domain.repository.AssessmentRepository;
 import com.sep.vox.domain.repository.SchoolUserRepository;
+import com.sep.vox.domain.message.AssessmentMessages;
+import com.sep.vox.domain.message.LocalizedIllegalArgumentException;
 
 @Service
 @RequiredArgsConstructor
@@ -32,17 +34,17 @@ public class CreateAssessmentMemberUseCase implements IUseCase<CreateAssessmentM
     @Transactional
     public AssessmentMemberDto execute(CreateAssessmentMemberCommand input) {
         Assessment assessment = assessmentRepository.findById(input.assessmentId())
-            .orElseThrow(() -> new ResourceNotFoundException("Assessment not found"));
+            .orElseThrow(() -> new ResourceNotFoundException(AssessmentMessages.ASSESSMENT_NOT_FOUND));
 
         AssessmentMemberManageAccessService.AssessmentMemberActor actor = assessmentMemberManageAccessService.requireCanManage(assessment);
         AssessmentMemberRole role = input.role();
         assessmentMemberManageAccessService.requireCanTouchRole(actor, role);
 
         if (!schoolUserRepository.existsBySchoolIdAndUserId(assessment.getSchoolId(), input.userId())) {
-            throw new IllegalArgumentException("The user does not belong to the school of the assessment");
+            throw new LocalizedIllegalArgumentException(AssessmentMessages.USER_DOES_NOT_BELONG_SCHOOL_ASSESSMENT);
         }
         if (assessmentMemberRepository.existsByAssessmentIdAndUserIdAndRole(assessment.getId(), input.userId(), role)) {
-            throw new IllegalArgumentException("The user already has this role in the assessment");
+            throw new LocalizedIllegalArgumentException(AssessmentMessages.USER_ALREADY_ROLE_ASSESSMENT);
         }
 
         AssessmentMember member = AssessmentMember.granted(

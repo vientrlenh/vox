@@ -1,5 +1,8 @@
 package com.sep.vox.application.port.input.usecase.assessmentappeal;
 
+import com.sep.vox.domain.message.AssessmentAppealMessages;
+import com.sep.vox.domain.message.LocalizedIllegalArgumentException;
+
 import com.sep.vox.domain.model.assessment.AssessmentCandidateResult;
 import com.sep.vox.domain.model.assessment.AssessmentResultAppeal;
 import java.time.Instant;
@@ -90,7 +93,7 @@ public class AssignAssessmentAppealReviewerUseCase implements IUseCase<AssignAss
         AssignAssessmentAppealReviewerCommand command, AssessmentResultAppeal appeal, Instant now) {
         Instant deadlineAt = command.deadlineAt() == null ? appeal.getDeadline() : command.deadlineAt();
         if (deadlineAt != null && deadlineAt.isBefore(now)) {
-            throw new IllegalArgumentException("The grading deadline must be in the future.");
+            throw new LocalizedIllegalArgumentException(AssessmentAppealMessages.GRADING_DEADLINE_MUST_FUTURE);
         }
         return deadlineAt;
     }
@@ -98,16 +101,16 @@ public class AssignAssessmentAppealReviewerUseCase implements IUseCase<AssignAss
     private void requireAssignableReviewer(
         AssignAssessmentAppealReviewerCommand command, AssessmentAppealAccessService.AppealContext context) {
         if (context.appeal().getStatus() != AssessmentAppealStatus.APPROVED) {
-            throw new IllegalArgumentException("A grader can only be assigned to an approved appeal.");
+            throw new LocalizedIllegalArgumentException(AssessmentAppealMessages.GRADER_CAN_ONLY_ASSIGNED_APPROVED_APPEAL);
         }
         if (command.reviewerId() == null) {
-            throw new IllegalArgumentException("The appeal grader is missing.");
+            throw new LocalizedIllegalArgumentException(AssessmentAppealMessages.APPEAL_GRADER_MISSING);
         }
         if (command.reviewerId().equals(context.studentId())) {
-            throw new IllegalArgumentException("The candidate cannot be assigned as the grader.");
+            throw new LocalizedIllegalArgumentException(AssessmentAppealMessages.CANDIDATE_CANNOT_ASSIGNED_GRADER);
         }
         if (!assessmentAppealAccessService.isTeacherOfSchool(command.reviewerId(), context.schoolId())) {
-            throw new IllegalArgumentException("The grader must be a teacher of the same school as the assessment.");
+            throw new LocalizedIllegalArgumentException(AssessmentAppealMessages.GRADER_MUST_TEACHER_SAME_SCHOOL_ASSESSMENT);
         }
     }
 
@@ -117,7 +120,7 @@ public class AssignAssessmentAppealReviewerUseCase implements IUseCase<AssignAss
      */
     private void requireNoOpenAssignment(AssessmentCandidateResult candidateResult) {
         if (assessmentGradingAssignmentRepository.findOpenByCandidateResultId(candidateResult.getId()).isPresent()) {
-            throw new ResourceDuplicatedException("This submission is being graded by a teacher in another round.");
+            throw new ResourceDuplicatedException(AssessmentAppealMessages.SUBMISSION_BEING_GRADED_TEACHER_ANOTHER_ROUND);
         }
     }
 
@@ -136,9 +139,7 @@ public class AssignAssessmentAppealReviewerUseCase implements IUseCase<AssignAss
             return;
         }
         if (overrideReason == null) {
-            throw new IllegalArgumentException(
-                "This teacher has graded this submission before. Choose someone else, "
-                    + "or enter a reason if you still want to assign them.");
+            throw new LocalizedIllegalArgumentException(AssessmentAppealMessages.TEACHER_HAS_GRADED_SUBMISSION_BEFORE_CHOOSE);
         }
         appeal.setReviewerOverrideReason(overrideReason);
     }

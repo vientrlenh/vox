@@ -29,6 +29,8 @@ import com.sep.vox.domain.model.assessment.GradingOutcome;
 import com.sep.vox.domain.model.assessment.GradingRoundType;
 import com.sep.vox.domain.repository.AssessmentGradingAssignmentRepository;
 import com.sep.vox.domain.repository.AssessmentResultAppealRepository;
+import com.sep.vox.domain.message.AssessmentGradingMessages;
+import com.sep.vox.support.MessageTestSupport;
 
 /**
  * Removing an assignment deletes the row outright, which deletes the pointer to the appeal too -- so the appeal must
@@ -120,7 +122,9 @@ class RemoveGradingAssignmentUseCaseTests {
 
         assertThatThrownBy(() -> useCase.execute(new RemoveGradingAssignmentCommand(assignmentId)))
             .isInstanceOf(IllegalArgumentException.class)
-            .hasMessageContaining("has been graded");
+            .hasMessage(AssessmentGradingMessages.ASSIGNMENT_SUBMISSION_GRADED_CANNOT_REMOVED.key());
+        assertThat(MessageTestSupport.text(AssessmentGradingMessages.ASSIGNMENT_SUBMISSION_GRADED_CANNOT_REMOVED, MessageTestSupport.ENGLISH)).isEqualTo("The assignment of a submission that has been graded cannot be removed.");
+        assertThat(MessageTestSupport.text(AssessmentGradingMessages.ASSIGNMENT_SUBMISSION_GRADED_CANNOT_REMOVED, MessageTestSupport.VIETNAMESE)).isEqualTo("Kh\u00f4ng th\u1ec3 g\u1ee1 ph\u00e2n c\u00f4ng c\u1ee7a b\u00e0i n\u1ed9p \u0111\u00e3 \u0111\u01b0\u1ee3c ch\u1ea5m \u0111i\u1ec3m.");
 
         verify(assessmentResultAppealRepository, never()).save(any());
         verify(assessmentGradingAssignmentRepository, never()).deleteById(any());

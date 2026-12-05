@@ -18,6 +18,8 @@ import com.sep.vox.application.port.output.UserContextPort;
 import com.sep.vox.domain.model.user.UserStatus;
 import com.sep.vox.domain.repository.GradeLevelRepository;
 import com.sep.vox.domain.repository.UserRepository;
+import com.sep.vox.domain.message.GradeLevelMessages;
+import com.sep.vox.domain.message.LocalizedIllegalArgumentException;
 
 @Service
 @RequiredArgsConstructor
@@ -36,7 +38,7 @@ public class UpdateGradeLevelUseCase implements IUseCase<UpdateGradeLevelCommand
         requireActiveSystemAdmin();
 
         if (gradeLevelRepository.findById(command.gradeLevelId()).isEmpty()) {
-            throw new ResourceNotFoundException("Grade level not found.");
+            throw new ResourceNotFoundException(GradeLevelMessages.GRADE_LEVEL_NOT_FOUND);
         }
 
         String name = command.name() != null ? StringNormalization.trimAndCollapseSpaces(command.name()) : null;
@@ -50,7 +52,7 @@ public class UpdateGradeLevelUseCase implements IUseCase<UpdateGradeLevelCommand
         int updatedRows = updateAtomically(command, name, description);
 
         if (updatedRows == 0) {
-            throw new ResourceNotFoundException("Grade level not found.");
+            throw new ResourceNotFoundException(GradeLevelMessages.GRADE_LEVEL_NOT_FOUND);
         }
 
         return command.gradeLevelId();
@@ -59,10 +61,10 @@ public class UpdateGradeLevelUseCase implements IUseCase<UpdateGradeLevelCommand
     private void requireActiveSystemAdmin() {
         UUID currentUserId = userContextPort.getCurrentAuthenticatedUserId();
         if (!userRepository.existsByIdAndStatus(currentUserId, UserStatus.ACTIVE)) {
-            throw new UnauthorizedException("The account does not exist or has been locked.");
+            throw new UnauthorizedException(GradeLevelMessages.ACCOUNT_DOES_NOT_EXIST_OR_LOCKED);
         }
         if (!userContextPort.isSystemAdmin()) {
-            throw new ForbiddenException("Only a system admin can edit a grade level.");
+            throw new ForbiddenException(GradeLevelMessages.ONLY_SYSTEM_ADMIN_CAN_EDIT_GRADE);
         }
     }
 
@@ -77,7 +79,7 @@ public class UpdateGradeLevelUseCase implements IUseCase<UpdateGradeLevelCommand
                     command.order()
             );
         } catch (DataConflictException e) {
-            throw new ResourceDuplicatedException("Grade level order is already in use.");
+            throw new ResourceDuplicatedException(GradeLevelMessages.GRADE_LEVEL_ORDER_ALREADY_USE);
         }
     }
 
@@ -86,22 +88,22 @@ public class UpdateGradeLevelUseCase implements IUseCase<UpdateGradeLevelCommand
             return;
         }
         if (name.isBlank()) {
-            throw new IllegalArgumentException("Grade level name must not be empty");
+            throw new LocalizedIllegalArgumentException(GradeLevelMessages.GRADE_LEVEL_NAME_MUST_NOT_EMPTY);
         }
         if (name.length() > MAX_NAME_LENGTH) {
-            throw new IllegalArgumentException("Grade level name must not exceed 255 characters");
+            throw new LocalizedIllegalArgumentException(GradeLevelMessages.GRADE_LEVEL_NAME_MUST_NOT_EXCEED);
         }
     }
 
     private void validateDescription(String description) {
         if (description != null && description.length() > MAX_DESCRIPTION_LENGTH) {
-            throw new IllegalArgumentException("Description must not exceed 2048 characters");
+            throw new LocalizedIllegalArgumentException(GradeLevelMessages.DESCRIPTION_MUST_NOT_EXCEED_2048_CHARACTERS);
         }
     }
 
     private void validateOrder(Integer order) {
         if (order != null && order <= 0) {
-            throw new IllegalArgumentException("Grade level order must be greater than 0");
+            throw new LocalizedIllegalArgumentException(GradeLevelMessages.GRADE_LEVEL_ORDER_MUST_GREATER_THAN);
         }
     }
 }

@@ -26,6 +26,8 @@ import com.sep.vox.domain.repository.AssessmentMemberRepository;
 import com.sep.vox.domain.repository.AssessmentPaperRepository;
 import com.sep.vox.domain.repository.AssessmentRepository;
 import com.sep.vox.domain.repository.GradeLevelRepository;
+import com.sep.vox.domain.message.AssessmentMessages;
+import com.sep.vox.domain.message.LocalizedIllegalArgumentException;
 
 @Service
 @RequiredArgsConstructor
@@ -47,10 +49,10 @@ public class AttachAssessmentBlueprintUseCase implements IUseCase<AttachAssessme
 
         UUID currentUserId = userContextPort.getCurrentAuthenticatedUserId();
         Assessment assessment = assessmentRepository.findById(input.assessmentId())
-            .orElseThrow(() -> new ResourceNotFoundException("Assessment not found"));
+            .orElseThrow(() -> new ResourceNotFoundException(AssessmentMessages.ASSESSMENT_NOT_FOUND));
 
         if (assessment.getKind() != AssessmentKind.CENTRALIZED) {
-            throw new ForbiddenException("Only applies to a centralized assessment");
+            throw new ForbiddenException(AssessmentMessages.APPLIES_CENTRALIZED_ASSESSMENT);
         }
 
         applyBlueprintSelection(input, assessment, currentUserId);
@@ -78,22 +80,22 @@ public class AttachAssessmentBlueprintUseCase implements IUseCase<AttachAssessme
 
     private void requireValidBlueprintSelection(AttachAssessmentBlueprintCommand input) {
         if (input.blueprintId() == null && input.blueprintVersionId() == null && input.newBlueprint() == null) {
-            throw new IllegalArgumentException("blueprintId, blueprintVersionId or newBlueprint must be provided");
+            throw new LocalizedIllegalArgumentException(AssessmentMessages.BLUEPRINTID_BLUEPRINTVERSIONID_NEWBLUEPRINT_MUST_PROVIDED);
         }
         if (input.blueprintId() != null && input.newBlueprint() != null) {
-            throw new IllegalArgumentException("Only one of blueprintId or newBlueprint may be provided, not both");
+            throw new LocalizedIllegalArgumentException(AssessmentMessages.ONE_BLUEPRINTID_NEWBLUEPRINT_MAY_PROVIDED_NOT);
         }
     }
 
     private void attachExistingBlueprint(AttachAssessmentBlueprintCommand input, Assessment assessment, boolean canAttach) {
         if (!canAttach) {
-            throw new ForbiddenException("Access denied");
+            throw new ForbiddenException(AssessmentMessages.ACCESS_DENIED);
         }
 
         AssessmentBlueprint blueprint = assessmentBlueprintRepository.findById(input.blueprintId())
-            .orElseThrow(() -> new ResourceNotFoundException("Assessment blueprint not found"));
+            .orElseThrow(() -> new ResourceNotFoundException(AssessmentMessages.ASSESSMENT_BLUEPRINT_NOT_FOUND));
         if (!assessment.getSchoolId().equals(blueprint.getSchoolId())) {
-            throw new IllegalArgumentException("The blueprint does not belong to the same school as the assessment");
+            throw new LocalizedIllegalArgumentException(AssessmentMessages.BLUEPRINT_DOES_NOT_BELONG_SAME_SCHOOL);
         }
 
         if (!input.blueprintId().equals(assessment.getBlueprintId())) {
@@ -105,7 +107,7 @@ public class AttachAssessmentBlueprintUseCase implements IUseCase<AttachAssessme
 
     private void attachNewBlueprint(AttachAssessmentBlueprintCommand input, Assessment assessment, boolean canAttach) {
         if (!canAttach) {
-            throw new ForbiddenException("Access denied");
+            throw new ForbiddenException(AssessmentMessages.ACCESS_DENIED);
         }
         requireNoExistingPapers(assessment.getId());
         AssessmentBlueprint createdBlueprint = createInlineBlueprint(input.newBlueprint(), assessment.getSchoolId(), assessment.getLanguageId());
@@ -115,14 +117,14 @@ public class AttachAssessmentBlueprintUseCase implements IUseCase<AttachAssessme
 
     private void pinBlueprintVersion(AttachAssessmentBlueprintCommand input, Assessment assessment, boolean isChair) {
         if (!isChair) {
-            throw new ForbiddenException("Only the CHAIR may lock the blueprint version");
+            throw new ForbiddenException(AssessmentMessages.CHAIR_MAY_LOCK_BLUEPRINT_VERSION);
         }
         if (assessment.getBlueprintId() == null) {
-            throw new IllegalArgumentException("The assessment has no blueprint attached");
+            throw new LocalizedIllegalArgumentException(AssessmentMessages.ASSESSMENT_NO_BLUEPRINT_ATTACHED);
         }
 
         AssessmentBlueprintVersion version = assessmentBlueprintVersionRepository.findById(input.blueprintVersionId())
-            .orElseThrow(() -> new ResourceNotFoundException("Blueprint version not found"));
+            .orElseThrow(() -> new ResourceNotFoundException(AssessmentMessages.BLUEPRINT_VERSION_NOT_FOUND));
         requirePublishedVersionOfAttachedBlueprint(version, assessment);
         assessmentTimeQuotaGuardService.requireWithinPlan(
             assessment.getSchoolId(),
@@ -138,17 +140,16 @@ public class AttachAssessmentBlueprintUseCase implements IUseCase<AttachAssessme
 
     private void requirePublishedVersionOfAttachedBlueprint(AssessmentBlueprintVersion version, Assessment assessment) {
         if (!version.getBlueprintId().equals(assessment.getBlueprintId())) {
-            throw new IllegalArgumentException("The version does not belong to the blueprint attached to the assessment");
+            throw new LocalizedIllegalArgumentException(AssessmentMessages.VERSION_DOES_NOT_BELONG_BLUEPRINT_ATTACHED);
         }
         if (version.getStatus() != AssessmentBlueprintVersionStatus.PUBLISHED) {
-            throw new IllegalArgumentException("Only a PUBLISHED version may be locked");
+            throw new LocalizedIllegalArgumentException(AssessmentMessages.PUBLISHED_VERSION_MAY_LOCKED);
         }
     }
 
     private void requireNoExistingPapers(UUID assessmentId) {
         if (assessmentPaperRepository.existsByAssessmentId(assessmentId)) {
-            throw new IllegalArgumentException(
-                "The assessment already has papers: delete every existing paper before changing the blueprint or locking another version");
+            throw new LocalizedIllegalArgumentException(AssessmentMessages.ASSESSMENT_ALREADY_PAPERS_DELETE_EVERY_EXISTING);
         }
     }
 
@@ -158,12 +159,12 @@ public class AttachAssessmentBlueprintUseCase implements IUseCase<AttachAssessme
             UUID assessmentLanguageId) {
         String name = StringNormalization.trimAndCollapseSpaces(command.name());
         if (name == null || name.isBlank()) {
-            throw new IllegalArgumentException("The blueprint name is required");
+            throw new LocalizedIllegalArgumentException(AssessmentMessages.BLUEPRINT_NAME_REQUIRED);
         }
         // Grade level is a shared catalog: it only has to exist, it no longer belongs to a school.
         if (command.gradeLevelId() != null
                 && gradeLevelRepository.findById(command.gradeLevelId()).isEmpty()) {
-            throw new ResourceNotFoundException("Grade level not found");
+            throw new ResourceNotFoundException(AssessmentMessages.GRADE_LEVEL_NOT_FOUND);
         }
         AssessmentBlueprint blueprint = AssessmentBlueprint.create(
             schoolId,

@@ -1,5 +1,6 @@
 package com.sep.vox.application.port.input.usecase.assessmentsession;
 
+import com.sep.vox.domain.message.AssessmentSessionMessages;
 import com.sep.vox.domain.dto.QuestionAssetDto;
 import com.sep.vox.domain.model.assessment.AssessmentCandidateResult;
 import com.sep.vox.domain.model.assessment.AssessmentItemResponse;
@@ -187,7 +188,7 @@ public class ViewAssessmentSessionResultUseCase implements IUseCase<ViewAssessme
         AssessmentResultAccessService.SessionAccess access = assessmentResultAccessService.authorizeSession(input.sessionId());
         AssessmentSession session = access.session();
         AssessmentCandidateResult result = assessmentCandidateResultRepository.findBySessionId(session.getId())
-            .orElseThrow(() -> new ResourceNotFoundException("Assessment session result not found"));
+            .orElseThrow(() -> new ResourceNotFoundException(AssessmentSessionMessages.SESSION_RESULT_NOT_FOUND));
         // The owner can only see an attempt that has a conclusion; teachers/admins can always see it.
         // The page still returns the record with its status -- the fields are hidden rather than blocked, so the
         // student knows where their attempt stands instead of meeting a "not found" screen.

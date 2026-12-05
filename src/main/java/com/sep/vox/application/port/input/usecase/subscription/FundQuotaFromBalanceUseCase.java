@@ -1,5 +1,7 @@
 package com.sep.vox.application.port.input.usecase.subscription;
 
+import com.sep.vox.domain.message.SubscriptionMessages;
+import com.sep.vox.domain.message.LocalizedIllegalArgumentException;
 import com.sep.vox.domain.model.school.SchoolBalance;
 import com.sep.vox.domain.model.subscription.SchoolSubscription;
 import com.sep.vox.domain.model.subscription.SchoolSubscriptionQuotaRecord;
@@ -97,13 +99,13 @@ public class FundQuotaFromBalanceUseCase implements IUseCase<FundQuotaFromBalanc
 
     private SchoolSubscription requireActiveSubscription(UUID schoolId) {
         return schoolSubscriptionRepository.findActiveBySchoolId(schoolId)
-            .orElseThrow(() -> new ResourceNotFoundException("The school has no active subscription"));
+            .orElseThrow(() -> new ResourceNotFoundException(SubscriptionMessages.SCHOOL_HAS_NO_ACTIVE_SUBSCRIPTION));
     }
 
     private SchoolSubscriptionQuotaRecord requirePool(UUID subscriptionId, QuotaType quotaType) {
         return quotaRecordRepository
             .findBySchoolSubscriptionIdAndQuotaType(subscriptionId, quotaType)
-            .orElseThrow(() -> new ResourceNotFoundException("Subscription quota not found"));
+            .orElseThrow(() -> new ResourceNotFoundException(SubscriptionMessages.SUBSCRIPTION_QUOTA_NOT_FOUND));
     }
 
     // A school in debt is blocked here, BEFORE looking at the balance -- debt means a negative balance, so the "enough
@@ -121,9 +123,7 @@ public class FundQuotaFromBalanceUseCase implements IUseCase<FundQuotaFromBalanc
         SchoolBalance balance = schoolBalanceRepository.findBySchoolIdForUpdateOrCreate(input.schoolId(), now);
 
         if (balance.getBalanceVnd().compareTo(amountVnd) < 0) {
-            throw new IllegalArgumentException(
-                "Insufficient school balance: needs " + amountVnd + " VND but only "
-                    + balance.getBalanceVnd() + " VND left");
+            throw new LocalizedIllegalArgumentException(SubscriptionMessages.INSUFFICIENT_SCHOOL_BALANCE_NEEDS_VND_BUT_VND_LEFT, String.valueOf(amountVnd), String.valueOf(balance.getBalanceVnd()));
         }
 
         // balanceAfterVnd comes from apply() itself rather than subtracting again here: the entry and the aggregate
@@ -139,7 +139,7 @@ public class FundQuotaFromBalanceUseCase implements IUseCase<FundQuotaFromBalanc
 
     private QuotaFundingResponse fundingResponse(UUID poolId, BigDecimal amountVnd, BigDecimal balanceAfterVnd) {
         SchoolSubscriptionQuotaRecord funded = quotaRecordRepository.findById(poolId)
-            .orElseThrow(() -> new ResourceNotFoundException("Subscription quota not found"));
+            .orElseThrow(() -> new ResourceNotFoundException(SubscriptionMessages.SUBSCRIPTION_QUOTA_NOT_FOUND));
         return new QuotaFundingResponse(
             SchoolSubscriptionQuotaRecordDto.toDto(funded), amountVnd, balanceAfterVnd);
     }
@@ -151,10 +151,10 @@ public class FundQuotaFromBalanceUseCase implements IUseCase<FundQuotaFromBalanc
      */
     private void requireSchoolAdminAccess(UUID schoolId) {
         if (schoolId == null) {
-            throw new IllegalArgumentException("School ID is missing");
+            throw new LocalizedIllegalArgumentException(SubscriptionMessages.SCHOOL_ID_MISSING);
         }
         if (!userContextPort.isSystemAdmin() && !schoolId.equals(userContextPort.getCurrentSchoolId())) {
-            throw new ForbiddenException("Access denied");
+            throw new ForbiddenException(SubscriptionMessages.ACCESS_DENIED);
         }
     }
 
@@ -166,7 +166,7 @@ public class FundQuotaFromBalanceUseCase implements IUseCase<FundQuotaFromBalanc
      */
     private static BigDecimal requirePositiveAmount(BigDecimal amountVnd) {
         if (amountVnd == null || amountVnd.signum() <= 0) {
-            throw new IllegalArgumentException("The amount to fund the quota must be greater than 0");
+            throw new LocalizedIllegalArgumentException(SubscriptionMessages.AMOUNT_FUND_QUOTA_MUST_GREATER_THAN_0);
         }
         return amountVnd;
     }

@@ -1,5 +1,6 @@
 package com.sep.vox.application.port.input.usecase.subscription;
 
+import com.sep.vox.domain.message.SubscriptionMessages;
 import com.sep.vox.domain.model.subscription.SchoolSubscription;
 import com.sep.vox.domain.model.subscription.SchoolSubscriptionQuotaRecord;
 import java.util.List;
@@ -28,7 +29,7 @@ public class ViewSchoolSubscriptionQuotaRecordsUseCase implements IUseCase<ViewS
     @Transactional(readOnly = true)
     public List<SchoolSubscriptionQuotaRecordDto> execute(ViewSchoolSubscriptionQuotaRecordsQuery input) {
         if (!userContextPort.isSystemAdmin() && !input.schoolId().equals(userContextPort.getCurrentSchoolId())) {
-            throw new ForbiddenException("Access denied");
+            throw new ForbiddenException(SubscriptionMessages.ACCESS_DENIED);
         }
 
         SchoolSubscription activeSubscription = schoolSubscriptionRepository.findActiveBySchoolId(input.schoolId())

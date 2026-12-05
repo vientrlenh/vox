@@ -1,5 +1,7 @@
 package com.sep.vox.application.usecase.assessmentsession;
 
+import com.sep.vox.support.MessageTestSupport;
+import com.sep.vox.domain.message.AssessmentSessionMessages;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
@@ -101,7 +103,10 @@ class RetryGradingAssessmentSessionUseCaseTests {
 
         assertThatThrownBy(() -> useCase.execute(new RetryGradingAssessmentSessionCommand(SESSION_ID)))
             .isInstanceOf(IllegalArgumentException.class)
-            .hasMessageContaining("switch to manual grading");
+            .hasMessage(AssessmentSessionMessages.AI_RE_GRADING_ATTEMPTS_SESSION_HAVE.key());
+
+        assertThat(MessageTestSupport.text(AssessmentSessionMessages.AI_RE_GRADING_ATTEMPTS_SESSION_HAVE, MessageTestSupport.ENGLISH)).isEqualTo("The AI re-grading attempts for this session have been used up, please switch to manual grading");
+        assertThat(MessageTestSupport.text(AssessmentSessionMessages.AI_RE_GRADING_ATTEMPTS_SESSION_HAVE, MessageTestSupport.VIETNAMESE)).isEqualTo("\u0110\u00e3 h\u1ebft l\u01b0\u1ee3t ch\u1ea5m \u0111i\u1ec3m l\u1ea1i b\u1eb1ng AI cho phi\u00ean l\u00e0m b\u00e0i n\u00e0y, vui l\u00f2ng chuy\u1ec3n sang ch\u1ea5m \u0111i\u1ec3m th\u1ee7 c\u00f4ng");
 
         verify(submitAssessmentSessionUseCase, never()).execute(any());
     }

@@ -1,5 +1,6 @@
 package com.sep.vox.application.port.input.usecase.subscription;
 
+import com.sep.vox.domain.message.SubscriptionMessages;
 import java.util.Comparator;
 import java.util.List;
 
@@ -24,7 +25,7 @@ public class ViewSchoolSubscriptionHistoryUseCase implements IUseCase<ViewSchool
     @Override
     public List<SchoolSubscriptionDto> execute(ViewSchoolSubscriptionHistoryQuery input) {
         if (!userContextPort.isSystemAdmin() && !input.schoolId().equals(userContextPort.getCurrentSchoolId())) {
-            throw new ForbiddenException("Access denied");
+            throw new ForbiddenException(SubscriptionMessages.ACCESS_DENIED);
         }
         return schoolSubscriptionRepository.findBySchoolId(input.schoolId()).stream()
             .sorted(Comparator.comparing((SchoolSubscription subscription) -> subscription.getCreatedAt()).reversed())

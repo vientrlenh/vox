@@ -57,6 +57,8 @@ import com.sep.vox.domain.repository.AssessmentSessionRepository;
 import com.sep.vox.domain.repository.SchoolSubscriptionRepository;
 import com.sep.vox.domain.repository.SchoolUserRepository;
 import com.sep.vox.domain.repository.SubscriptionPlanRepository;
+import com.sep.vox.domain.message.AssessmentMessages;
+import com.sep.vox.support.MessageTestSupport;
 
 /**
  * Focuses on the assessment schedule time-window guard of the SCHEDULE action. validatePlanLimits runs first, so
@@ -179,7 +181,9 @@ class UpdateAssessmentStatusUseCaseTests {
 
         assertThatThrownBy(() -> useCase.execute(new UpdateAssessmentStatusCommand(assessmentId, "SCHEDULE", null)))
             .isInstanceOf(IllegalArgumentException.class)
-            .hasMessageContaining("There are still 1 assessment schedules not published");
+            .hasMessage(AssessmentMessages.THERE_STILL_ASSESSMENT_SCHEDULES_NOT_PUBLISHED_2.key());
+        org.assertj.core.api.Assertions.assertThat(MessageTestSupport.text(AssessmentMessages.THERE_STILL_ASSESSMENT_SCHEDULES_NOT_PUBLISHED_2, MessageTestSupport.ENGLISH, "1")).isEqualTo("There are still 1 assessment schedules not published, so the class test cannot be scheduled");
+        org.assertj.core.api.Assertions.assertThat(MessageTestSupport.text(AssessmentMessages.THERE_STILL_ASSESSMENT_SCHEDULES_NOT_PUBLISHED_2, MessageTestSupport.VIETNAMESE, "1")).isEqualTo("V\u1eabn c\u00f2n 1 l\u1ecbch c\u1ee7a b\u00e0i \u0111\u00e1nh gi\u00e1 ch\u01b0a \u0111\u01b0\u1ee3c c\u00f4ng b\u1ed1 n\u00ean kh\u00f4ng th\u1ec3 l\u00ean l\u1ecbch cho b\u00e0i ki\u1ec3m tra tr\u00ean l\u1edbp");
         assertThat(schedule.getStatus()).isEqualTo(AssessmentScheduleStatus.DRAFT);
         verify(assessmentScheduleRepository, never()).save(any());
         verify(assessmentRepository, never()).save(any());
@@ -211,7 +215,9 @@ class UpdateAssessmentStatusUseCaseTests {
 
         assertThatThrownBy(() -> useCase.execute(new UpdateAssessmentStatusCommand(assessmentId, "SCHEDULE", null)))
             .isInstanceOf(IllegalArgumentException.class)
-            .hasMessageContaining("The assessment schedule has no room selected");
+            .hasMessage(AssessmentMessages.ASSESSMENT_SCHEDULE_NO_ROOM_SELECTED.key());
+        org.assertj.core.api.Assertions.assertThat(MessageTestSupport.text(AssessmentMessages.ASSESSMENT_SCHEDULE_NO_ROOM_SELECTED, MessageTestSupport.ENGLISH)).isEqualTo("The assessment schedule has no room selected");
+        org.assertj.core.api.Assertions.assertThat(MessageTestSupport.text(AssessmentMessages.ASSESSMENT_SCHEDULE_NO_ROOM_SELECTED, MessageTestSupport.VIETNAMESE)).isEqualTo("L\u1ecbch c\u1ee7a b\u00e0i \u0111\u00e1nh gi\u00e1 ch\u01b0a ch\u1ecdn ph\u00f2ng");
     }
 
     @Test
@@ -224,7 +230,9 @@ class UpdateAssessmentStatusUseCaseTests {
 
         assertThatThrownBy(() -> useCase.execute(new UpdateAssessmentStatusCommand(assessmentId, "SCHEDULE", null)))
             .isInstanceOf(IllegalArgumentException.class)
-            .hasMessageContaining("The assessment schedule has no proctor");
+            .hasMessage(AssessmentMessages.ASSESSMENT_SCHEDULE_NO_PROCTOR.key());
+        org.assertj.core.api.Assertions.assertThat(MessageTestSupport.text(AssessmentMessages.ASSESSMENT_SCHEDULE_NO_PROCTOR, MessageTestSupport.ENGLISH)).isEqualTo("The assessment schedule has no proctor");
+        org.assertj.core.api.Assertions.assertThat(MessageTestSupport.text(AssessmentMessages.ASSESSMENT_SCHEDULE_NO_PROCTOR, MessageTestSupport.VIETNAMESE)).isEqualTo("L\u1ecbch c\u1ee7a b\u00e0i \u0111\u00e1nh gi\u00e1 ch\u01b0a c\u00f3 gi\u00e1m th\u1ecb");
     }
 
     @Test
@@ -240,7 +248,9 @@ class UpdateAssessmentStatusUseCaseTests {
 
         assertThatThrownBy(() -> useCase.execute(new UpdateAssessmentStatusCommand(assessmentId, "SCHEDULE", null)))
             .isInstanceOf(IllegalArgumentException.class)
-            .hasMessageContaining("There are still 1 students not placed in an assessment schedule");
+            .hasMessage(AssessmentMessages.THERE_STILL_STUDENTS_NOT_PLACED_ASSESSMENT.key());
+        org.assertj.core.api.Assertions.assertThat(MessageTestSupport.text(AssessmentMessages.THERE_STILL_STUDENTS_NOT_PLACED_ASSESSMENT, MessageTestSupport.ENGLISH, "1")).isEqualTo("There are still 1 students not placed in an assessment schedule");
+        org.assertj.core.api.Assertions.assertThat(MessageTestSupport.text(AssessmentMessages.THERE_STILL_STUDENTS_NOT_PLACED_ASSESSMENT, MessageTestSupport.VIETNAMESE, "1")).isEqualTo("V\u1eabn c\u00f2n 1 h\u1ecdc sinh ch\u01b0a \u0111\u01b0\u1ee3c x\u1ebfp v\u00e0o l\u1ecbch c\u1ee7a b\u00e0i \u0111\u00e1nh gi\u00e1");
     }
 
     @Test
@@ -256,7 +266,9 @@ class UpdateAssessmentStatusUseCaseTests {
 
         assertThatThrownBy(() -> useCase.execute(new UpdateAssessmentStatusCommand(assessmentId, "SCHEDULE", null)))
             .isInstanceOf(IllegalArgumentException.class)
-            .hasMessageContaining("There are still 1 students not assigned a paper");
+            .hasMessage(AssessmentMessages.THERE_STILL_STUDENTS_NOT_ASSIGNED_PAPER.key());
+        org.assertj.core.api.Assertions.assertThat(MessageTestSupport.text(AssessmentMessages.THERE_STILL_STUDENTS_NOT_ASSIGNED_PAPER, MessageTestSupport.ENGLISH, "1")).isEqualTo("There are still 1 students not assigned a paper");
+        org.assertj.core.api.Assertions.assertThat(MessageTestSupport.text(AssessmentMessages.THERE_STILL_STUDENTS_NOT_ASSIGNED_PAPER, MessageTestSupport.VIETNAMESE, "1")).isEqualTo("V\u1eabn c\u00f2n 1 h\u1ecdc sinh ch\u01b0a \u0111\u01b0\u1ee3c giao \u0111\u1ec1 thi");
     }
 
     // --- Centralized assessment: it used to be schedulable with nothing in it, a "scheduled" assessment nobody could take ---
@@ -268,7 +280,9 @@ class UpdateAssessmentStatusUseCaseTests {
 
         assertThatThrownBy(() -> useCase.execute(new UpdateAssessmentStatusCommand(assessmentId, "SCHEDULE", null)))
             .isInstanceOf(IllegalArgumentException.class)
-            .hasMessageContaining("has no assessment schedule");
+            .hasMessage(AssessmentMessages.ASSESSMENT_NO_ASSESSMENT_SCHEDULE_SO_CANNOT.key());
+        org.assertj.core.api.Assertions.assertThat(MessageTestSupport.text(AssessmentMessages.ASSESSMENT_NO_ASSESSMENT_SCHEDULE_SO_CANNOT, MessageTestSupport.ENGLISH)).isEqualTo("The assessment has no assessment schedule, so it cannot be scheduled");
+        org.assertj.core.api.Assertions.assertThat(MessageTestSupport.text(AssessmentMessages.ASSESSMENT_NO_ASSESSMENT_SCHEDULE_SO_CANNOT, MessageTestSupport.VIETNAMESE)).isEqualTo("B\u00e0i \u0111\u00e1nh gi\u00e1 ch\u01b0a c\u00f3 l\u1ecbch n\u00ean kh\u00f4ng th\u1ec3 l\u00ean l\u1ecbch");
     }
 
     @Test
@@ -281,7 +295,9 @@ class UpdateAssessmentStatusUseCaseTests {
 
         assertThatThrownBy(() -> useCase.execute(new UpdateAssessmentStatusCommand(assessmentId, "SCHEDULE", null)))
             .isInstanceOf(IllegalArgumentException.class)
-            .hasMessageContaining("has no candidate");
+            .hasMessage(AssessmentMessages.ASSESSMENT_NO_CANDIDATE_SO_CANNOT_SCHEDULED.key());
+        org.assertj.core.api.Assertions.assertThat(MessageTestSupport.text(AssessmentMessages.ASSESSMENT_NO_CANDIDATE_SO_CANNOT_SCHEDULED, MessageTestSupport.ENGLISH)).isEqualTo("The assessment has no candidate, so it cannot be scheduled");
+        org.assertj.core.api.Assertions.assertThat(MessageTestSupport.text(AssessmentMessages.ASSESSMENT_NO_CANDIDATE_SO_CANNOT_SCHEDULED, MessageTestSupport.VIETNAMESE)).isEqualTo("B\u00e0i \u0111\u00e1nh gi\u00e1 ch\u01b0a c\u00f3 th\u00ed sinh n\u00ean kh\u00f4ng th\u1ec3 l\u00ean l\u1ecbch");
     }
 
     @Test
@@ -294,7 +310,9 @@ class UpdateAssessmentStatusUseCaseTests {
 
         assertThatThrownBy(() -> useCase.execute(new UpdateAssessmentStatusCommand(assessmentId, "SCHEDULE", null)))
             .isInstanceOf(IllegalArgumentException.class)
-            .hasMessageContaining("has no paper");
+            .hasMessage(AssessmentMessages.ASSESSMENT_NO_PAPER_SO_CANNOT_SCHEDULED.key());
+        org.assertj.core.api.Assertions.assertThat(MessageTestSupport.text(AssessmentMessages.ASSESSMENT_NO_PAPER_SO_CANNOT_SCHEDULED, MessageTestSupport.ENGLISH)).isEqualTo("The assessment has no paper, so it cannot be scheduled");
+        org.assertj.core.api.Assertions.assertThat(MessageTestSupport.text(AssessmentMessages.ASSESSMENT_NO_PAPER_SO_CANNOT_SCHEDULED, MessageTestSupport.VIETNAMESE)).isEqualTo("B\u00e0i \u0111\u00e1nh gi\u00e1 ch\u01b0a c\u00f3 \u0111\u1ec1 thi n\u00ean kh\u00f4ng th\u1ec3 l\u00ean l\u1ecbch");
     }
 
     /**
@@ -314,7 +332,9 @@ class UpdateAssessmentStatusUseCaseTests {
 
         assertThatThrownBy(() -> useCase.execute(new UpdateAssessmentStatusCommand(assessmentId, "SCHEDULE", null)))
             .isInstanceOf(IllegalArgumentException.class)
-            .hasMessageContaining("There are still 1 assessment schedules not published");
+            .hasMessage(AssessmentMessages.THERE_STILL_ASSESSMENT_SCHEDULES_NOT_PUBLISHED.key());
+        org.assertj.core.api.Assertions.assertThat(MessageTestSupport.text(AssessmentMessages.THERE_STILL_ASSESSMENT_SCHEDULES_NOT_PUBLISHED, MessageTestSupport.ENGLISH, "1")).isEqualTo("There are still 1 assessment schedules not published, so the assessment cannot be scheduled");
+        org.assertj.core.api.Assertions.assertThat(MessageTestSupport.text(AssessmentMessages.THERE_STILL_ASSESSMENT_SCHEDULES_NOT_PUBLISHED, MessageTestSupport.VIETNAMESE, "1")).isEqualTo("V\u1eabn c\u00f2n 1 l\u1ecbch c\u1ee7a b\u00e0i \u0111\u00e1nh gi\u00e1 ch\u01b0a \u0111\u01b0\u1ee3c c\u00f4ng b\u1ed1 n\u00ean kh\u00f4ng th\u1ec3 l\u00ean l\u1ecbch cho b\u00e0i \u0111\u00e1nh gi\u00e1");
         verify(assessmentRepository, never()).save(any());
     }
 
@@ -359,7 +379,9 @@ class UpdateAssessmentStatusUseCaseTests {
 
         assertThatThrownBy(() -> useCase.execute(new UpdateAssessmentStatusCommand(assessmentId, "SCHEDULE", null)))
             .isInstanceOf(ForbiddenException.class)
-            .hasMessageContaining("Access denied");
+            .hasMessage(AssessmentMessages.ACCESS_DENIED.key());
+        org.assertj.core.api.Assertions.assertThat(MessageTestSupport.text(AssessmentMessages.ACCESS_DENIED, MessageTestSupport.ENGLISH)).isEqualTo("Access denied");
+        org.assertj.core.api.Assertions.assertThat(MessageTestSupport.text(AssessmentMessages.ACCESS_DENIED, MessageTestSupport.VIETNAMESE)).isEqualTo("Quy\u1ec1n truy c\u1eadp b\u1ecb t\u1eeb ch\u1ed1i");
         verify(assessmentRepository, never()).save(any());
     }
 
@@ -414,7 +436,9 @@ class UpdateAssessmentStatusUseCaseTests {
 
         assertThatThrownBy(() -> useCase.execute(new UpdateAssessmentStatusCommand(assessmentId, "SCHEDULE", null)))
             .isInstanceOf(IllegalArgumentException.class)
-            .hasMessageContaining("has no assessment schedule");
+            .hasMessage(AssessmentMessages.ASSESSMENT_NO_ASSESSMENT_SCHEDULE_SO_CANNOT.key());
+        org.assertj.core.api.Assertions.assertThat(MessageTestSupport.text(AssessmentMessages.ASSESSMENT_NO_ASSESSMENT_SCHEDULE_SO_CANNOT, MessageTestSupport.ENGLISH)).isEqualTo("The assessment has no assessment schedule, so it cannot be scheduled");
+        org.assertj.core.api.Assertions.assertThat(MessageTestSupport.text(AssessmentMessages.ASSESSMENT_NO_ASSESSMENT_SCHEDULE_SO_CANNOT, MessageTestSupport.VIETNAMESE)).isEqualTo("B\u00e0i \u0111\u00e1nh gi\u00e1 ch\u01b0a c\u00f3 l\u1ecbch n\u00ean kh\u00f4ng th\u1ec3 l\u00ean l\u1ecbch");
         verify(assessmentRepository, never()).save(any());
     }
 
@@ -443,7 +467,9 @@ class UpdateAssessmentStatusUseCaseTests {
 
         assertThatThrownBy(() -> useCase.execute(new UpdateAssessmentStatusCommand(assessmentId, "SCHEDULE", null)))
             .isInstanceOf(IllegalArgumentException.class)
-            .hasMessageContaining("has no schedule");
+            .hasMessage(AssessmentMessages.CLASS_TEST_NO_SCHEDULE.key());
+        org.assertj.core.api.Assertions.assertThat(MessageTestSupport.text(AssessmentMessages.CLASS_TEST_NO_SCHEDULE, MessageTestSupport.ENGLISH)).isEqualTo("The class test has no schedule");
+        org.assertj.core.api.Assertions.assertThat(MessageTestSupport.text(AssessmentMessages.CLASS_TEST_NO_SCHEDULE, MessageTestSupport.VIETNAMESE)).isEqualTo("B\u00e0i ki\u1ec3m tra tr\u00ean l\u1edbp ch\u01b0a c\u00f3 l\u1ecbch");
         verify(assessmentRepository, never()).save(any());
     }
 
@@ -460,7 +486,9 @@ class UpdateAssessmentStatusUseCaseTests {
 
         assertThatThrownBy(() -> useCase.execute(new UpdateAssessmentStatusCommand(assessmentId, "SCHEDULE", null)))
             .isInstanceOf(IllegalArgumentException.class)
-            .hasMessageContaining("not valid for this action");
+            .hasMessage(AssessmentMessages.CURRENT_ASSESSMENT_STATUS_NOT_VALID_ACTION.key());
+        org.assertj.core.api.Assertions.assertThat(MessageTestSupport.text(AssessmentMessages.CURRENT_ASSESSMENT_STATUS_NOT_VALID_ACTION, MessageTestSupport.ENGLISH)).isEqualTo("The current assessment status is not valid for this action");
+        org.assertj.core.api.Assertions.assertThat(MessageTestSupport.text(AssessmentMessages.CURRENT_ASSESSMENT_STATUS_NOT_VALID_ACTION, MessageTestSupport.VIETNAMESE)).isEqualTo("Tr\u1ea1ng th\u00e1i hi\u1ec7n t\u1ea1i c\u1ee7a b\u00e0i \u0111\u00e1nh gi\u00e1 kh\u00f4ng h\u1ee3p l\u1ec7 cho thao t\u00e1c n\u00e0y");
     }
 
     @Test
@@ -471,7 +499,9 @@ class UpdateAssessmentStatusUseCaseTests {
 
         assertThatThrownBy(() -> useCase.execute(new UpdateAssessmentStatusCommand(assessmentId, "CANCEL", null)))
             .isInstanceOf(IllegalArgumentException.class)
-            .hasMessageContaining("not valid for this action");
+            .hasMessage(AssessmentMessages.CURRENT_ASSESSMENT_STATUS_NOT_VALID_ACTION.key());
+        org.assertj.core.api.Assertions.assertThat(MessageTestSupport.text(AssessmentMessages.CURRENT_ASSESSMENT_STATUS_NOT_VALID_ACTION, MessageTestSupport.ENGLISH)).isEqualTo("The current assessment status is not valid for this action");
+        org.assertj.core.api.Assertions.assertThat(MessageTestSupport.text(AssessmentMessages.CURRENT_ASSESSMENT_STATUS_NOT_VALID_ACTION, MessageTestSupport.VIETNAMESE)).isEqualTo("Tr\u1ea1ng th\u00e1i hi\u1ec7n t\u1ea1i c\u1ee7a b\u00e0i \u0111\u00e1nh gi\u00e1 kh\u00f4ng h\u1ee3p l\u1ec7 cho thao t\u00e1c n\u00e0y");
         assertThat(assessment.getStatus()).isEqualTo(AssessmentStatus.RESULTS_PUBLISHED);
         verify(assessmentRepository, never()).save(any());
     }
@@ -484,7 +514,9 @@ class UpdateAssessmentStatusUseCaseTests {
 
         assertThatThrownBy(() -> useCase.execute(new UpdateAssessmentStatusCommand(assessmentId, "CANCEL", null)))
             .isInstanceOf(IllegalArgumentException.class)
-            .hasMessageContaining("not valid for this action");
+            .hasMessage(AssessmentMessages.CURRENT_ASSESSMENT_STATUS_NOT_VALID_ACTION.key());
+        org.assertj.core.api.Assertions.assertThat(MessageTestSupport.text(AssessmentMessages.CURRENT_ASSESSMENT_STATUS_NOT_VALID_ACTION, MessageTestSupport.ENGLISH)).isEqualTo("The current assessment status is not valid for this action");
+        org.assertj.core.api.Assertions.assertThat(MessageTestSupport.text(AssessmentMessages.CURRENT_ASSESSMENT_STATUS_NOT_VALID_ACTION, MessageTestSupport.VIETNAMESE)).isEqualTo("Tr\u1ea1ng th\u00e1i hi\u1ec7n t\u1ea1i c\u1ee7a b\u00e0i \u0111\u00e1nh gi\u00e1 kh\u00f4ng h\u1ee3p l\u1ec7 cho thao t\u00e1c n\u00e0y");
         verify(assessmentRepository, never()).save(any());
     }
 

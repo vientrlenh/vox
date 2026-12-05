@@ -1,5 +1,6 @@
 package com.sep.vox.application.port.input.usecase.question;
 
+import com.sep.vox.domain.message.QuestionMessages;
 import com.sep.vox.domain.model.question.Question;
 import java.util.UUID;
 
@@ -34,7 +35,7 @@ public class RegenerateQuestionAssetAnalysisUseCase implements IUseCase<Regenera
         UUID currentUserId = userContextPort.getCurrentAuthenticatedUserId();
 
         Question question = questionRepository.findById(input.questionId())
-            .orElseThrow(() -> new ResourceNotFoundException("Question not found"));
+            .orElseThrow(() -> new ResourceNotFoundException(QuestionMessages.QUESTION_NOT_FOUND));
         QuestionAsset sourceAsset = questionEditAccessService.requireAssetOf(question, input.assetId());
         boolean immutable = questionEditAccessService.authorizeRegeneration(question, currentUserId);
 

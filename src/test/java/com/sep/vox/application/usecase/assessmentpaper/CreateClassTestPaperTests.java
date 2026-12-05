@@ -9,6 +9,8 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import com.sep.vox.domain.message.AssessmentPaperMessages;
+import com.sep.vox.support.MessageTestSupport;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;
@@ -191,7 +193,9 @@ class CreateClassTestPaperTests {
 
         assertThatThrownBy(() -> useCase.execute(questionsCommand()))
             .isInstanceOf(ForbiddenException.class)
-            .hasMessageContaining("Only a class test may have its questions authored directly");
+            .hasMessage(AssessmentPaperMessages.ONLY_CLASS_TEST_MAY_HAVE_ITS.key());
+        assertThat(MessageTestSupport.text(AssessmentPaperMessages.ONLY_CLASS_TEST_MAY_HAVE_ITS, MessageTestSupport.ENGLISH)).isEqualTo("Only a class test may have its questions authored directly");
+        assertThat(MessageTestSupport.text(AssessmentPaperMessages.ONLY_CLASS_TEST_MAY_HAVE_ITS, MessageTestSupport.VIETNAMESE)).isEqualTo("Ch\u1ec9 b\u00e0i ki\u1ec3m tra tr\u00ean l\u1edbp m\u1edbi \u0111\u01b0\u1ee3c so\u1ea1n c\u00e2u h\u1ecfi tr\u1ef1c ti\u1ebfp");
     }
 
     /** An assessment attached to a shared blueprint requires every paper to match the blueprint. */
@@ -201,7 +205,9 @@ class CreateClassTestPaperTests {
 
         assertThatThrownBy(() -> useCase.execute(questionsCommand()))
             .isInstanceOf(IllegalArgumentException.class)
-            .hasMessageContaining("questions cannot be authored directly");
+            .hasMessage(AssessmentPaperMessages.ASSESSMENT_USES_SHARED_BLUEPRINT_SO_QUESTIONS.key());
+        assertThat(MessageTestSupport.text(AssessmentPaperMessages.ASSESSMENT_USES_SHARED_BLUEPRINT_SO_QUESTIONS, MessageTestSupport.ENGLISH)).isEqualTo("The assessment uses a shared blueprint, so questions cannot be authored directly: create a paper from the blueprint or copy an existing paper");
+        assertThat(MessageTestSupport.text(AssessmentPaperMessages.ASSESSMENT_USES_SHARED_BLUEPRINT_SO_QUESTIONS, MessageTestSupport.VIETNAMESE)).isEqualTo("B\u00e0i \u0111\u00e1nh gi\u00e1 d\u00f9ng ma tr\u1eadn \u0111\u1ec1 d\u00f9ng chung n\u00ean kh\u00f4ng th\u1ec3 so\u1ea1n c\u00e2u h\u1ecfi tr\u1ef1c ti\u1ebfp: h\u00e3y t\u1ea1o \u0111\u1ec1 thi t\u1eeb ma tr\u1eadn \u0111\u1ec1 ho\u1eb7c sao ch\u00e9p m\u1ed9t \u0111\u1ec1 thi c\u00f3 s\u1eb5n");
     }
 
     @Test
@@ -213,7 +219,9 @@ class CreateClassTestPaperTests {
 
         assertThatThrownBy(() -> useCase.execute(command))
             .isInstanceOf(IllegalArgumentException.class)
-            .hasMessageContaining("cannot appear more than once");
+            .hasMessage(AssessmentPaperMessages.QUESTION_CANNOT_APPEAR_MORE_THAN_ONCE.key());
+        assertThat(MessageTestSupport.text(AssessmentPaperMessages.QUESTION_CANNOT_APPEAR_MORE_THAN_ONCE, MessageTestSupport.ENGLISH)).isEqualTo("A question cannot appear more than once in the same paper");
+        assertThat(MessageTestSupport.text(AssessmentPaperMessages.QUESTION_CANNOT_APPEAR_MORE_THAN_ONCE, MessageTestSupport.VIETNAMESE)).isEqualTo("M\u1ed9t c\u00e2u h\u1ecfi kh\u00f4ng \u0111\u01b0\u1ee3c xu\u1ea5t hi\u1ec7n nhi\u1ec1u h\u01a1n m\u1ed9t l\u1ea7n trong c\u00f9ng m\u1ed9t \u0111\u1ec1 thi");
     }
 
     @Test
@@ -231,7 +239,9 @@ class CreateClassTestPaperTests {
 
         assertThatThrownBy(() -> useCase.execute(command))
             .isInstanceOf(IllegalArgumentException.class)
-            .hasMessageContaining("A paper must have at least one section");
+            .hasMessage(AssessmentPaperMessages.PAPER_MUST_HAVE_LEAST_ONE_SECTION.key());
+        assertThat(MessageTestSupport.text(AssessmentPaperMessages.PAPER_MUST_HAVE_LEAST_ONE_SECTION, MessageTestSupport.ENGLISH)).isEqualTo("A paper must have at least one section");
+        assertThat(MessageTestSupport.text(AssessmentPaperMessages.PAPER_MUST_HAVE_LEAST_ONE_SECTION, MessageTestSupport.VIETNAMESE)).isEqualTo("M\u1ed9t \u0111\u1ec1 thi ph\u1ea3i c\u00f3 \u00edt nh\u1ea5t m\u1ed9t ph\u1ea7n");
     }
 
     /**

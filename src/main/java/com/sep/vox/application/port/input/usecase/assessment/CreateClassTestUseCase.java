@@ -41,6 +41,8 @@ import com.sep.vox.domain.repository.AssessmentScheduleRepository;
 import com.sep.vox.domain.model.school.SchoolClass;
 import com.sep.vox.domain.repository.SchoolClassRepository;
 import com.sep.vox.domain.repository.SchoolClassUserRepository;
+import com.sep.vox.domain.message.AssessmentMessages;
+import com.sep.vox.domain.message.LocalizedIllegalArgumentException;
 
 /**
  * Creates the "shell" of a class test: DRAFT assessment + draft session + CHAIR + the list of students of the class.
@@ -78,7 +80,7 @@ public class CreateClassTestUseCase implements IUseCase<CreateClassTestCommand, 
 
         requireTeacher(currentUserId);
         SchoolClass schoolClass = schoolClassRepository.findById(command.schoolClassId())
-            .orElseThrow(() -> new ResourceNotFoundException("Class not found"));
+            .orElseThrow(() -> new ResourceNotFoundException(AssessmentMessages.CLASS_NOT_FOUND));
         requireActiveClassMember(currentUserId, schoolClass);
 
         schoolSubscriptionActiveGuardService.requireActiveForSchool(schoolClass.getSchoolId(), "create a class test");
@@ -96,15 +98,15 @@ public class CreateClassTestUseCase implements IUseCase<CreateClassTestCommand, 
     private void requireTeacher(UUID currentUserId) {
         if (userRoleQueryRepository.findByUserIdWithRoleInfo(currentUserId).stream()
                 .noneMatch(role -> "TEACHER".equals(role.roleCode()))) {
-            throw new ForbiddenException("Access denied");
+            throw new ForbiddenException(AssessmentMessages.ACCESS_DENIED);
         }
     }
 
     private void requireActiveClassMember(UUID currentUserId, SchoolClass schoolClass) {
         SchoolClassUser membership = schoolClassUserRepository.findByUserIdAndSchoolClassId(currentUserId, schoolClass.getId())
-            .orElseThrow(() -> new ForbiddenException("Access denied"));
+            .orElseThrow(() -> new ForbiddenException(AssessmentMessages.ACCESS_DENIED));
         if (!membership.isActive()) {
-            throw new ForbiddenException("Access denied");
+            throw new ForbiddenException(AssessmentMessages.ACCESS_DENIED);
         }
     }
 
@@ -186,7 +188,7 @@ public class CreateClassTestUseCase implements IUseCase<CreateClassTestCommand, 
      */
     private AssessmentSchedule createDraftSchedule(Assessment assessment, UUID schoolRoomId) {
         if (assessment.getOpenAt() == null || assessment.getCloseAt() == null) {
-            throw new IllegalArgumentException("A class test must have an opening time and a closing time");
+            throw new LocalizedIllegalArgumentException(AssessmentMessages.CLASS_TEST_MUST_OPENING_TIME_CLOSING);
         }
         if (schoolRoomId != null) {
             assessmentScheduleRoomValidator.validateForNewSchedule(
@@ -239,10 +241,10 @@ public class CreateClassTestUseCase implements IUseCase<CreateClassTestCommand, 
 
     private void validateOpenClose(Instant open, Instant close, UUID schoolId) {
         if (open == null || close == null) {
-            throw new IllegalArgumentException("A class test must have an opening time and a closing time");
+            throw new LocalizedIllegalArgumentException(AssessmentMessages.CLASS_TEST_MUST_OPENING_TIME_CLOSING);
         }
         if (!open.isBefore(close)) {
-            throw new IllegalArgumentException("The opening time must be earlier than the closing time");
+            throw new LocalizedIllegalArgumentException(AssessmentMessages.OPENING_TIME_MUST_EARLIER_THAN_CLOSING);
         }
         subscriptionPeriodGuardService.requireWithinSubscriptionPeriod(schoolId, open, close);
     }

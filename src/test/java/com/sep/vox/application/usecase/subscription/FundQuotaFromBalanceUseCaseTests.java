@@ -9,6 +9,8 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import com.sep.vox.domain.message.SubscriptionMessages;
+import com.sep.vox.support.MessageTestSupport;
 import java.math.BigDecimal;
 import java.util.Optional;
 import java.util.UUID;
@@ -166,7 +168,7 @@ class FundQuotaFromBalanceUseCaseTests {
     void funding_is_refused_when_the_wallet_holds_less_than_requested() {
         assertThatThrownBy(() -> useCase.execute(fund(2_500_000)))
             .isInstanceOf(IllegalArgumentException.class)
-            .hasMessageContaining("Insufficient");
+            .hasMessage(SubscriptionMessages.INSUFFICIENT_SCHOOL_BALANCE_NEEDS_VND_BUT_VND_LEFT.key());
 
         verify(schoolBalanceEntryRepository, never()).save(any());
         verify(quotaRecordRepository, never()).addFundingFromBalance(any(), any());
@@ -190,11 +192,11 @@ class FundQuotaFromBalanceUseCaseTests {
     void funding_is_refused_for_a_non_positive_amount() {
         assertThatThrownBy(() -> useCase.execute(fund(0)))
             .isInstanceOf(IllegalArgumentException.class)
-            .hasMessageContaining("greater than 0");
+            .hasMessage(SubscriptionMessages.AMOUNT_FUND_QUOTA_MUST_GREATER_THAN_0.key());
 
         assertThatThrownBy(() -> useCase.execute(fund(-500_000)))
             .isInstanceOf(IllegalArgumentException.class)
-            .hasMessageContaining("greater than 0");
+            .hasMessage(SubscriptionMessages.AMOUNT_FUND_QUOTA_MUST_GREATER_THAN_0.key());
 
         verify(schoolBalanceRepository, never()).save(any());
     }
@@ -251,5 +253,11 @@ class FundQuotaFromBalanceUseCaseTests {
             .build();
         when(schoolBalanceRepository.findBySchoolId(schoolId)).thenReturn(Optional.of(balance));
         when(schoolBalanceRepository.findBySchoolIdForUpdateOrCreate(eq(schoolId), any())).thenReturn(balance);
+    }
+
+    @Test
+    void insufficient_balance_text_is_available_in_english_and_vietnamese() {
+        assertThat(MessageTestSupport.text(SubscriptionMessages.INSUFFICIENT_SCHOOL_BALANCE_NEEDS_VND_BUT_VND_LEFT, MessageTestSupport.ENGLISH, "2500000", "1000000")).isEqualTo("Insufficient school balance: needs 2500000 VND but only 1000000 VND left");
+        assertThat(MessageTestSupport.text(SubscriptionMessages.INSUFFICIENT_SCHOOL_BALANCE_NEEDS_VND_BUT_VND_LEFT, MessageTestSupport.VIETNAMESE, "2500000", "1000000")).isEqualTo("S\u1ed1 d\u01b0 c\u1ee7a tr\u01b0\u1eddng kh\u00f4ng \u0111\u1ee7: c\u1ea7n 2500000 VND nh\u01b0ng ch\u1ec9 c\u00f2n 1000000 VND");
     }
 }

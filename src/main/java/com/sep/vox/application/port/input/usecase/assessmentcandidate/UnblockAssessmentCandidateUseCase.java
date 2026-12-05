@@ -1,5 +1,7 @@
 package com.sep.vox.application.port.input.usecase.assessmentcandidate;
 
+import com.sep.vox.domain.message.AssessmentCandidateMessages;
+import com.sep.vox.domain.message.LocalizedIllegalArgumentException;
 import com.sep.vox.domain.model.assessment.Assessment;
 import com.sep.vox.domain.model.assessment.AssessmentCandidate;
 import com.sep.vox.domain.model.assessment.AssessmentSession;
@@ -50,15 +52,15 @@ public class UnblockAssessmentCandidateUseCase implements IUseCase<UnblockAssess
     @Transactional
     public AssessmentCandidateDto execute(UnblockAssessmentCandidateCommand input) {
         AssessmentCandidate candidate = assessmentCandidateRepository.findById(input.candidateId())
-            .orElseThrow(() -> new ResourceNotFoundException("Candidate not found"));
+            .orElseThrow(() -> new ResourceNotFoundException(AssessmentCandidateMessages.CANDIDATE_FOUND));
         Assessment assessment = assessmentRepository.findById(candidate.getAssessmentId())
-            .orElseThrow(() -> new ResourceNotFoundException("Assessment of the candidate not found"));
+            .orElseThrow(() -> new ResourceNotFoundException(AssessmentCandidateMessages.ASSESSMENT_CANDIDATE_FOUND));
 
         moderationAccessService.authorize(assessment, candidate);
         // G.4: the only hard cut-off is RESULTS_PUBLISHED -- before that a block can still be lifted,
         // even after the assessment has closed (while it is in the review phase before publishing).
         if (assessment.getStatus() == AssessmentStatus.RESULTS_PUBLISHED) {
-            throw new IllegalArgumentException("The assessment results have been published, no further change is possible");
+            throw new LocalizedIllegalArgumentException(AssessmentCandidateMessages.ASSESSMENT_RESULTS_PUBLISHED_NO_FURTHER_CHANGE);
         }
 
         Instant now = Instant.now();

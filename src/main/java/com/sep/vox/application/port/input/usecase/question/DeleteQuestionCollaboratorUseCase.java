@@ -1,5 +1,7 @@
 package com.sep.vox.application.port.input.usecase.question;
 
+import com.sep.vox.domain.message.QuestionMessages;
+import com.sep.vox.domain.message.LocalizedIllegalArgumentException;
 import com.sep.vox.domain.model.question.Question;
 import com.sep.vox.domain.model.question.QuestionBank;
 import com.sep.vox.domain.model.question.QuestionCollaborator;
@@ -33,20 +35,20 @@ public class DeleteQuestionCollaboratorUseCase implements IUseCase<DeleteQuestio
         UUID currentUserId = userContextPort.getCurrentAuthenticatedUserId();
 
         Question question = questionRepository.findById(input.questionId())
-            .orElseThrow(() -> new ResourceNotFoundException("Question not found"));
+            .orElseThrow(() -> new ResourceNotFoundException(QuestionMessages.QUESTION_NOT_FOUND));
         QuestionBank bank = questionBankRepository.findById(question.getQuestionBankId())
-            .orElseThrow(() -> new ResourceNotFoundException("Question bank not found"));
+            .orElseThrow(() -> new ResourceNotFoundException(QuestionMessages.QUESTION_BANK_NOT_FOUND));
         if (!question.isCreatedBy(currentUserId)) {
-            throw new ForbiddenException("Only the owner can manage collaborators");
+            throw new ForbiddenException(QuestionMessages.OWNER_MANAGE_COLLABORATORS);
         }
         if (bank.getOwnerType() != QuestionBankOwnerType.SCHOOL) {
-            throw new IllegalArgumentException("Only a question in a school bank can have collaborators");
+            throw new LocalizedIllegalArgumentException(QuestionMessages.QUESTION_SCHOOL_BANK_HAVE_COLLABORATORS);
         }
 
         QuestionCollaborator collaborator = questionCollaboratorRepository.findById(input.collaboratorId())
-            .orElseThrow(() -> new ResourceNotFoundException("Collaborator not found"));
+            .orElseThrow(() -> new ResourceNotFoundException(QuestionMessages.COLLABORATOR_NOT_FOUND));
         if (!collaborator.getQuestionId().equals(question.getId())) {
-            throw new ForbiddenException("The collaborator does not belong to this question");
+            throw new ForbiddenException(QuestionMessages.COLLABORATOR_DOES_NOT_BELONG_QUESTION);
         }
 
         questionCollaboratorRepository.deleteById(collaborator.getId());

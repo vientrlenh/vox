@@ -23,6 +23,7 @@ import com.sep.vox.domain.model.registerform.RegisterForm;
 import com.sep.vox.domain.model.registerform.RegisterFormVerificationMethod;
 import com.sep.vox.domain.repository.RegisterFormRepository;
 import com.sep.vox.domain.repository.SchoolDirectoryRepository;
+import com.sep.vox.domain.message.RegistrationMessages;
 
 @Service
 @RequiredArgsConstructor
@@ -43,12 +44,12 @@ public class VerifyRegisterFormOtpUseCase implements IUseCase<VerifyRegisterForm
         String key = CacheKey.registerVerificationKey(command.email());
         CachePayload.RegisterVerificationPayload payload = cacheManagerPort.get(key, CachePayload.RegisterVerificationPayload.class);
         if (payload == null) {
-            throw new UnauthorizedException("Verification request failed");
+            throw new UnauthorizedException(RegistrationMessages.VERIFICATION_REQUEST_FAILED);
         }
         requireMatchingOtp(payload, command.otp());
 
         SchoolDirectory schoolDirectory = schoolDirectoryRepository.findById(payload.schoolDirectoryId())
-            .orElseThrow(() -> new ResourceNotFoundException("School directory entry not found"));
+            .orElseThrow(() -> new ResourceNotFoundException(RegistrationMessages.SCHOOL_DIRECTORY_ENTRY_NOT_FOUND));
 
         Instant now = Instant.now();
         provisionSchoolService.provision(toProvisionSchoolCommand(schoolDirectory, payload, now));
@@ -66,7 +67,7 @@ public class VerifyRegisterFormOtpUseCase implements IUseCase<VerifyRegisterForm
 
         String hashedFromRequest = oneTimePasswordPort.hash(otp);
         if (!hashedFromRequest.equals(otpHash)) {
-            throw new UnauthorizedException("Verification request failed");
+            throw new UnauthorizedException(RegistrationMessages.VERIFICATION_REQUEST_FAILED);
         }
     }
 

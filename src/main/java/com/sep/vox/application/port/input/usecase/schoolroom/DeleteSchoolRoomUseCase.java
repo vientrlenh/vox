@@ -1,5 +1,7 @@
 package com.sep.vox.application.port.input.usecase.schoolroom;
 
+import com.sep.vox.domain.message.LocalizedIllegalArgumentException;
+import com.sep.vox.domain.message.SchoolRoomMessages;
 import com.sep.vox.application.exception.ForbiddenException;
 import com.sep.vox.application.exception.ResourceNotFoundException;
 import com.sep.vox.application.exception.UnauthorizedException;
@@ -35,16 +37,16 @@ public class DeleteSchoolRoomUseCase implements IUseCase<DeleteSchoolRoomCommand
         requireCallerMayDeleteRoomsOf(command.schoolId());
 
         SchoolRoom room = schoolRoomRepository.findById(command.id())
-                .orElseThrow(() -> new ResourceNotFoundException("No room found with the given ID."));
+                .orElseThrow(() -> new ResourceNotFoundException(SchoolRoomMessages.NO_ROOM_FOUND_GIVEN_ID));
 
         // SECURITY GUARD 2: the room must really belong to this school
         if (!room.getSchoolId().equals(command.schoolId())) {
-            throw new ForbiddenException("SECURITY: This room does not belong to the specified school.");
+            throw new ForbiddenException(SchoolRoomMessages.SECURITY_ROOM_DOES_NOT_BELONG_SPECIFIED);
         }
 
         // Soft delete
         if (!room.isActive()) {
-            throw new IllegalArgumentException("This room was already deleted (deactivated).");
+            throw new LocalizedIllegalArgumentException(SchoolRoomMessages.ROOM_WAS_ALREADY_DELETED_DEACTIVATED);
         }
 
         room.setActive(false); // Switch the status to false
@@ -58,7 +60,7 @@ public class DeleteSchoolRoomUseCase implements IUseCase<DeleteSchoolRoomCommand
         // exists call instead of loading the user, for performance
         UUID currentUserId = userContextPort.getCurrentAuthenticatedUserId();
         if (!userRepository.existsByIdAndStatus(currentUserId, UserStatus.ACTIVE)) {
-            throw new UnauthorizedException("Your account does not exist or has been locked.");
+            throw new UnauthorizedException(SchoolRoomMessages.YOUR_ACCOUNT_DOES_NOT_EXIST_OR);
         }
 
         // SECURITY GUARD 1: check the school user's rights
@@ -66,7 +68,7 @@ public class DeleteSchoolRoomUseCase implements IUseCase<DeleteSchoolRoomCommand
         if (schoolUserOpt.isPresent()) {
             SchoolUser schoolUser = schoolUserOpt.get();
             if (!schoolUser.getSchoolId().equals(schoolId)) {
-                throw new ForbiddenException("SECURITY: You are not allowed to delete another school's room.");
+                throw new ForbiddenException(SchoolRoomMessages.SECURITY_YOU_NOT_ALLOWED_DELETE_ANOTHER);
             }
         }
     }

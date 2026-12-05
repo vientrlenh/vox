@@ -20,6 +20,7 @@ import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import com.sep.vox.domain.message.RubricSystemMessages;
 
 @Service
 @RequiredArgsConstructor
@@ -52,16 +53,16 @@ public class ViewSystemRubricVersionsUseCase implements IUseCase<ViewSystemRubri
     private void requireActiveCurrentUser() {
         UUID currentUserId = userContextPort.getCurrentAuthenticatedUserId();
         if (!userRepository.existsByIdAndStatus(currentUserId, UserStatus.ACTIVE)) {
-            throw new UnauthorizedException("The account does not exist or is locked.");
+            throw new UnauthorizedException(RubricSystemMessages.ACCOUNT_DOES_NOT_EXIST_LOCKED);
         }
     }
 
     private void requireSystemOwnedRubric(UUID rubricId) {
         Rubric rubric = rubricRepository.findById(rubricId)
-                .orElseThrow(() -> new ResourceNotFoundException("Parent Rubric not found."));
+                .orElseThrow(() -> new ResourceNotFoundException(RubricSystemMessages.PARENT_RUBRIC_NOT_FOUND));
 
         if (rubric.getOwnerType() != RubricOwnerType.SYSTEM) {
-            throw new ForbiddenException("Action denied: this Rubric does not belong to the System.");
+            throw new ForbiddenException(RubricSystemMessages.ACTION_DENIED_RUBRIC_DOES_NOT_BELONG);
         }
     }
 }

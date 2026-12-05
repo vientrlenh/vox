@@ -1,5 +1,6 @@
 package com.sep.vox.application.port.input.usecase.assessmentgrading;
 
+import com.sep.vox.domain.message.AssessmentGradingMessages;
 import com.sep.vox.domain.model.assessment.Assessment;
 import com.sep.vox.domain.model.assessment.AssessmentCandidateResult;
 import java.util.List;
@@ -48,7 +49,7 @@ public class ViewResultStatusHistoryUseCase implements IUseCase<UUID, List<Resul
     public List<ResultStatusHistoryInfo> execute(UUID candidateResultId) {
         UUID currentUserId = assessmentGradingAccessService.requireActiveUserId();
         AssessmentCandidateResult result = assessmentCandidateResultRepository.findById(candidateResultId)
-            .orElseThrow(() -> new ResourceNotFoundException("Submission result not found."));
+            .orElseThrow(() -> new ResourceNotFoundException(AssessmentGradingMessages.SUBMISSION_RESULT_NOT_FOUND));
 
         // The owner of the attempt can always see their own history -- checked first so a student does not
         // go through the admin authorization branch and receive ForbiddenException.
@@ -83,7 +84,7 @@ public class ViewResultStatusHistoryUseCase implements IUseCase<UUID, List<Resul
             return;
         }
         Assessment assessment = assessmentRepository.findById(result.getAssessmentId())
-            .orElseThrow(() -> new ResourceNotFoundException("Assessment not found."));
+            .orElseThrow(() -> new ResourceNotFoundException(AssessmentGradingMessages.ASSESSMENT_NOT_FOUND));
         assessmentGradingAccessService.authorizeSchoolAdmin(assessment.getSchoolId(), currentUserId);
     }
 }

@@ -32,6 +32,8 @@ import com.sep.vox.domain.model.assessment.GradingRoundType;
 import com.sep.vox.domain.model.assessment.GradingSampleSelectionMode;
 import com.sep.vox.domain.repository.AssessmentCandidateResultRepository;
 import com.sep.vox.domain.repository.AssessmentGradingAssignmentRepository;
+import com.sep.vox.domain.message.AssessmentGradingMessages;
+import com.sep.vox.support.MessageTestSupport;
 
 public class AutoAssignGradingUseCaseTests {
 
@@ -170,7 +172,9 @@ public class AutoAssignGradingUseCaseTests {
             useCase.execute(new AutoAssignGradingCommand(null, null, GradingRoundType.INITIAL,
                 GradingSampleSelectionMode.ALL, null, null, null, List.of(anh))))
             .isInstanceOf(IllegalArgumentException.class)
-            .hasMessageContaining("assessment or an assessment schedule");
+            .hasMessage(AssessmentGradingMessages.ASSESSMENT_ASSESSMENT_SCHEDULE_MUST_SELECTED_AUTOMATIC.key());
+        assertThat(MessageTestSupport.text(AssessmentGradingMessages.ASSESSMENT_ASSESSMENT_SCHEDULE_MUST_SELECTED_AUTOMATIC, MessageTestSupport.ENGLISH)).isEqualTo("An assessment or an assessment schedule must be selected for automatic assignment.");
+        assertThat(MessageTestSupport.text(AssessmentGradingMessages.ASSESSMENT_ASSESSMENT_SCHEDULE_MUST_SELECTED_AUTOMATIC, MessageTestSupport.VIETNAMESE)).isEqualTo("Ph\u1ea3i ch\u1ecdn m\u1ed9t b\u00e0i \u0111\u00e1nh gi\u00e1 ho\u1eb7c m\u1ed9t l\u1ecbch b\u00e0i \u0111\u00e1nh gi\u00e1 \u0111\u1ec3 ph\u00e2n c\u00f4ng t\u1ef1 \u0111\u1ed9ng.");
 
         verify(assessmentGradingAssignmentRepository, never()).saveAll(anyList());
     }
@@ -179,14 +183,18 @@ public class AutoAssignGradingUseCaseTests {
     void should_reject_an_empty_teacher_group() {
         assertThatThrownBy(() -> useCase.execute(command()))
             .isInstanceOf(IllegalArgumentException.class)
-            .hasMessageContaining("At least one teacher");
+            .hasMessage(AssessmentGradingMessages.AT_LEAST_ONE_TEACHER_MUST_SELECTED.key());
+        assertThat(MessageTestSupport.text(AssessmentGradingMessages.AT_LEAST_ONE_TEACHER_MUST_SELECTED, MessageTestSupport.ENGLISH)).isEqualTo("At least one teacher must be selected for assignment.");
+        assertThat(MessageTestSupport.text(AssessmentGradingMessages.AT_LEAST_ONE_TEACHER_MUST_SELECTED, MessageTestSupport.VIETNAMESE)).isEqualTo("Ph\u1ea3i ch\u1ecdn \u00edt nh\u1ea5t m\u1ed9t gi\u00e1o vi\u00ean \u0111\u1ec3 ph\u00e2n c\u00f4ng.");
     }
 
     @Test
     void should_reject_duplicate_teachers() {
         assertThatThrownBy(() -> useCase.execute(command(anh, anh)))
             .isInstanceOf(ResourceDuplicatedException.class)
-            .hasMessageContaining("same teacher");
+            .hasMessage(AssessmentGradingMessages.SAME_TEACHER_MUST_NOT_SELECTED_TWICE.key());
+        assertThat(MessageTestSupport.text(AssessmentGradingMessages.SAME_TEACHER_MUST_NOT_SELECTED_TWICE, MessageTestSupport.ENGLISH)).isEqualTo("The same teacher must not be selected twice.");
+        assertThat(MessageTestSupport.text(AssessmentGradingMessages.SAME_TEACHER_MUST_NOT_SELECTED_TWICE, MessageTestSupport.VIETNAMESE)).isEqualTo("Kh\u00f4ng \u0111\u01b0\u1ee3c ch\u1ecdn c\u00f9ng m\u1ed9t gi\u00e1o vi\u00ean hai l\u1ea7n.");
     }
 
     @Test
@@ -197,7 +205,9 @@ public class AutoAssignGradingUseCaseTests {
 
         assertThatThrownBy(() -> useCase.execute(command(anh, binh)))
             .isInstanceOf(IllegalArgumentException.class)
-            .hasMessageContaining("same school");
+            .hasMessage(AssessmentGradingMessages.GRADER_MUST_TEACHER_SAME_SCHOOL_ASSESSMENT.key());
+        assertThat(MessageTestSupport.text(AssessmentGradingMessages.GRADER_MUST_TEACHER_SAME_SCHOOL_ASSESSMENT, MessageTestSupport.ENGLISH)).isEqualTo("The grader must be a teacher of the same school as the assessment.");
+        assertThat(MessageTestSupport.text(AssessmentGradingMessages.GRADER_MUST_TEACHER_SAME_SCHOOL_ASSESSMENT, MessageTestSupport.VIETNAMESE)).isEqualTo("Ng\u01b0\u1eddi ch\u1ea5m ph\u1ea3i l\u00e0 gi\u00e1o vi\u00ean c\u1ee7a c\u00f9ng tr\u01b0\u1eddng v\u1edbi b\u00e0i \u0111\u00e1nh gi\u00e1.");
 
         verify(assessmentGradingAssignmentRepository, never()).saveAll(anyList());
     }

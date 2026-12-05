@@ -1,5 +1,7 @@
 package com.sep.vox.application.port.input.usecase.schoolroom;
 
+import com.sep.vox.domain.message.LocalizedIllegalArgumentException;
+import com.sep.vox.domain.message.SchoolRoomMessages;
 import com.sep.vox.domain.model.school.School;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
@@ -53,7 +55,7 @@ public class PreviewSchoolRoomImportFromFileUseCase
     @Transactional
     public PreviewSchoolRoomImportResponse execute(PreviewSchoolRoomImportFromFileCommand input) {
         if (input == null || input.file() == null) {
-            throw new IllegalArgumentException("The import file must not be empty");
+            throw new LocalizedIllegalArgumentException(SchoolRoomMessages.IMPORT_FILE_MUST_NOT_EMPTY);
         }
 
         Instant now = Instant.now();
@@ -86,33 +88,33 @@ public class PreviewSchoolRoomImportFromFileUseCase
 
     private User findCurrentUser(UUID currentUserId) {
         User user = userRepository.findById(currentUserId)
-            .orElseThrow(() -> new ResourceNotFoundException("Current user not found"));
+            .orElseThrow(() -> new ResourceNotFoundException(SchoolRoomMessages.CURRENT_USER_NOT_FOUND));
         if (user.getStatus() != UserStatus.ACTIVE) {
-            throw new IllegalArgumentException("The current user is not active");
+            throw new LocalizedIllegalArgumentException(SchoolRoomMessages.CURRENT_USER_NOT_ACTIVE);
         }
         return user;
     }
 
     private UUID getSchoolId(User currentUser) {
         SchoolUser schoolUser = schoolUserRepository.findByUserId(currentUser.getId())
-            .orElseThrow(() -> new IllegalArgumentException("The current user does not belong to any school"));
+            .orElseThrow(() -> new LocalizedIllegalArgumentException(SchoolRoomMessages.CURRENT_USER_DOES_NOT_BELONG_ANY));
         return schoolUser.getSchoolId();
     }
 
     private void validateSchool(UUID schoolId) {
         School school = schoolRepository.findById(schoolId)
-            .orElseThrow(() -> new ResourceNotFoundException("School not found"));
+            .orElseThrow(() -> new ResourceNotFoundException(SchoolRoomMessages.SCHOOL_NOT_FOUND));
         if (!school.isActive()) {
-            throw new IllegalArgumentException("The school is not active");
+            throw new LocalizedIllegalArgumentException(SchoolRoomMessages.SCHOOL_NOT_ACTIVE);
         }
     }
 
     private void validateRequestedSchool(UUID requestedSchoolId, UUID currentSchoolId) {
         if (requestedSchoolId == null) {
-            throw new IllegalArgumentException("The school must not be empty");
+            throw new LocalizedIllegalArgumentException(SchoolRoomMessages.SCHOOL_MUST_NOT_EMPTY);
         }
         if (!Objects.equals(requestedSchoolId, currentSchoolId)) {
-            throw new IllegalArgumentException("The school does not match the current user");
+            throw new LocalizedIllegalArgumentException(SchoolRoomMessages.SCHOOL_DOES_NOT_MATCH_CURRENT_USER);
         }
     }
 

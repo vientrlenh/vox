@@ -16,6 +16,7 @@ import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import com.sep.vox.domain.message.RubricSystemMessages;
 
 
 @Service
@@ -33,7 +34,7 @@ public class ViewSystemRubricsUseCase implements IUseCase<ViewSystemRubricsQuery
 
 
         if (!userRepository.existsByIdAndStatus(currentUserId, UserStatus.ACTIVE)) {
-            throw new UnauthorizedException("The account does not exist or is locked.");
+            throw new UnauthorizedException(RubricSystemMessages.ACCOUNT_DOES_NOT_EXIST_LOCKED);
         }
 
         PageResult<Rubric> rubricPage = rubricRepository.findAllByOwnerType(

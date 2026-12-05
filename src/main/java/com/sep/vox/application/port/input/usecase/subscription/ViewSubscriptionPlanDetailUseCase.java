@@ -1,5 +1,6 @@
 package com.sep.vox.application.port.input.usecase.subscription;
 
+import com.sep.vox.domain.message.SubscriptionMessages;
 import com.sep.vox.domain.model.subscription.SubscriptionPlan;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -24,13 +25,13 @@ public class ViewSubscriptionPlanDetailUseCase implements IUseCase<ViewSubscript
     @Transactional(readOnly = true)
     public SubscriptionPlanDto execute(ViewSubscriptionPlanDetailQuery input) {
         SubscriptionPlan plan = subscriptionPlanRepository.findById(input.id())
-            .orElseThrow(() -> new ResourceNotFoundException("Plan not found"));
+            .orElseThrow(() -> new ResourceNotFoundException(SubscriptionMessages.PLAN_NOT_FOUND));
 
         // Only the System Admin manages plans and so may see every status (DRAFT/ARCHIVED, to know which plans are
         // unpublished/discontinued). Other roles only see plans on sale -- the existence of a DRAFT/ARCHIVED plan is
         // hidden entirely instead of returning a permission error, consistent with ViewPlansUseCase.
         if (!userContextPort.isSystemAdmin() && plan.getStatus() != SubscriptionPlanStatus.ACTIVE) {
-            throw new ResourceNotFoundException("Plan not found");
+            throw new ResourceNotFoundException(SubscriptionMessages.PLAN_NOT_FOUND);
         }
 
         return SubscriptionPlanDto.toDto(plan);

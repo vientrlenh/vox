@@ -1,5 +1,7 @@
 package com.sep.vox.application.port.input.usecase.assessmentpolicyschool;
 
+import com.sep.vox.domain.message.AssessmentPolicySchoolMessages;
+import com.sep.vox.domain.message.LocalizedIllegalArgumentException;
 import com.sep.vox.application.exception.ForbiddenException;
 import com.sep.vox.application.exception.ResourceNotFoundException;
 import com.sep.vox.application.exception.UnauthorizedException;
@@ -45,7 +47,7 @@ public class PublishSchoolAssessmentPolicyUseCase implements IUseCase<PublishSch
         AssessmentPolicy policy = loadPolicyOfSchool(command);
 
         if (policy.getStatus() != AssessmentPolicyStatus.DRAFT) {
-            throw new IllegalArgumentException("Only an Assessment Policy in the DRAFT status can be published (PUBLISH).");
+            throw new LocalizedIllegalArgumentException(AssessmentPolicySchoolMessages.ONLY_ASSESSMENT_POLICY_DRAFT_STATUS_CAN_PUBLISHED);
         }
 
         requireLinkedVersionsUsable(policy);
@@ -59,42 +61,42 @@ public class PublishSchoolAssessmentPolicyUseCase implements IUseCase<PublishSch
     private void requireActiveSchoolAdmin(UUID schoolId) {
         UUID currentUserId = userContextPort.getCurrentAuthenticatedUserId();
         User currentUser = userRepository.findById(currentUserId)
-                .orElseThrow(() -> new UnauthorizedException("Account not found."));
+                .orElseThrow(() -> new UnauthorizedException(AssessmentPolicySchoolMessages.ACCOUNT_NOT_FOUND));
         if (currentUser.getStatus() != UserStatus.ACTIVE) {
-            throw new UnauthorizedException("The account has been locked.");
+            throw new UnauthorizedException(AssessmentPolicySchoolMessages.ACCOUNT_HAS_BEEN_LOCKED);
         }
 
         SchoolUser schoolUser = schoolUserRepository.findByUserId(currentUserId)
-                .orElseThrow(() -> new ForbiddenException("Your account is not assigned to any school."));
+                .orElseThrow(() -> new ForbiddenException(AssessmentPolicySchoolMessages.YOUR_ACCOUNT_NOT_ASSIGNED_ANY_SCHOOL));
         if (!schoolUser.getSchoolId().equals(schoolId)) {
-            throw new ForbiddenException("SECURITY: You are not allowed to modify the Assessment Policy of another school.");
+            throw new ForbiddenException(AssessmentPolicySchoolMessages.SECURITY_YOU_NOT_ALLOWED_MODIFY_ASSESSMENT);
         }
 
         School school = schoolRepository.findById(schoolId)
-                .orElseThrow(() -> new ResourceNotFoundException("School not found."));
+                .orElseThrow(() -> new ResourceNotFoundException(AssessmentPolicySchoolMessages.SCHOOL_NOT_FOUND));
         if (!school.isActive()) {
-            throw new ForbiddenException("Action denied: this school has been deactivated in the system.");
+            throw new ForbiddenException(AssessmentPolicySchoolMessages.ACTION_DENIED_SCHOOL_HAS_BEEN_DEACTIVATED);
         }
     }
 
     private AssessmentPolicy loadPolicyOfSchool(PublishSchoolAssessmentPolicyCommand command) {
         AssessmentPolicy policy = assessmentPolicyRepository.findById(command.policyId())
-                .orElseThrow(() -> new ResourceNotFoundException("Assessment Policy not found."));
+                .orElseThrow(() -> new ResourceNotFoundException(AssessmentPolicySchoolMessages.ASSESSMENT_POLICY_NOT_FOUND));
         if (policy.getSchoolId() == null || !policy.getSchoolId().equals(command.schoolId())) {
-            throw new ForbiddenException("SECURITY: You are not allowed to modify the Assessment Policy of another school.");
+            throw new ForbiddenException(AssessmentPolicySchoolMessages.SECURITY_YOU_NOT_ALLOWED_MODIFY_ASSESSMENT);
         }
         return policy;
     }
 
     private void requireLinkedVersionsUsable(AssessmentPolicy policy) {
         FrameworkVersion frameworkVersion = frameworkVersionRepository.findById(policy.getFrameworkVersionId())
-                .orElseThrow(() -> new ResourceNotFoundException("The linked Framework Version was not found."));
+                .orElseThrow(() -> new ResourceNotFoundException(AssessmentPolicySchoolMessages.LINKED_FRAMEWORK_VERSION_WAS_NOT_FOUND));
         if (frameworkVersion.getStatus() != FrameworkVersionStatus.PUBLISHED) {
-            throw new IllegalArgumentException("Cannot publish this Assessment Policy because the linked Framework Version is no longer PUBLISHED.");
+            throw new LocalizedIllegalArgumentException(AssessmentPolicySchoolMessages.CANNOT_PUBLISH_ASSESSMENT_POLICY_BECAUSE_LINKED);
         }
 
         // The linked Rubric Version is published AFTER this Assessment Policy is published, so only its existence is checked
         rubricVersionRepository.findById(policy.getRubricVersionId())
-                .orElseThrow(() -> new ResourceNotFoundException("The linked rubric version was not found."));
+                .orElseThrow(() -> new ResourceNotFoundException(AssessmentPolicySchoolMessages.LINKED_RUBRIC_VERSION_WAS_NOT_FOUND));
     }
 }

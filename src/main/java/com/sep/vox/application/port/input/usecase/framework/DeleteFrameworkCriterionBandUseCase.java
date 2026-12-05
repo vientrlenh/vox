@@ -15,6 +15,8 @@ import com.sep.vox.domain.model.framework.FrameworkVersionStatus;
 import com.sep.vox.domain.repository.FrameworkCriterionBandRepository;
 import com.sep.vox.domain.repository.FrameworkCriterionRepository;
 import com.sep.vox.domain.repository.FrameworkVersionRepository;
+import com.sep.vox.domain.message.FrameworkMessages;
+import com.sep.vox.domain.message.LocalizedIllegalArgumentException;
 
 @Service
 @RequiredArgsConstructor
@@ -39,31 +41,31 @@ public class DeleteFrameworkCriterionBandUseCase
 
     private FrameworkVersion getVersion(DeleteFrameworkCriterionBandCommand command) {
         return frameworkVersionRepository.findById(command.versionId())
-            .orElseThrow(() -> new ResourceNotFoundException("Framework version not found"));
+            .orElseThrow(() -> new ResourceNotFoundException(FrameworkMessages.FRAMEWORK_VERSION_NOT_FOUND));
     }
 
     private FrameworkCriterion getCriterion(DeleteFrameworkCriterionBandCommand command) {
         return frameworkCriterionRepository.findById(command.criterionId())
-            .orElseThrow(() -> new ResourceNotFoundException("Criterion not found"));
+            .orElseThrow(() -> new ResourceNotFoundException(FrameworkMessages.CRITERION_NOT_FOUND));
     }
 
     private FrameworkCriterionBand getBand(DeleteFrameworkCriterionBandCommand command) {
         return frameworkCriterionBandRepository.findById(command.bandId())
-            .orElseThrow(() -> new ResourceNotFoundException("Band not found"));
+            .orElseThrow(() -> new ResourceNotFoundException(FrameworkMessages.BAND_NOT_FOUND));
     }
 
     private void checkValidRequest(DeleteFrameworkCriterionBandCommand command, FrameworkVersion version,
             FrameworkCriterion criterion, FrameworkCriterionBand band) {
         if (!version.getFrameworkId().equals(command.frameworkId()))
-            throw new IllegalArgumentException("The version does not belong to this framework");
+            throw new LocalizedIllegalArgumentException(FrameworkMessages.VERSION_DOES_NOT_BELONG_FRAMEWORK);
 
         if (version.getStatus() != FrameworkVersionStatus.DRAFT)
-            throw new IllegalArgumentException("Only a version in DRAFT status can be edited");
+            throw new LocalizedIllegalArgumentException(FrameworkMessages.ONLY_VERSION_DRAFT_STATUS_CAN_EDITED);
 
         if (!criterion.getFrameworkVersionId().equals(command.versionId()))
-            throw new IllegalArgumentException("The criterion does not belong to this version");
+            throw new LocalizedIllegalArgumentException(FrameworkMessages.CRITERION_DOES_NOT_BELONG_VERSION);
 
         if (!band.getFrameworkCriterionId().equals(command.criterionId()))
-            throw new IllegalArgumentException("The band does not belong to this criterion");
+            throw new LocalizedIllegalArgumentException(FrameworkMessages.BAND_DOES_NOT_BELONG_CRITERION);
     }
 }

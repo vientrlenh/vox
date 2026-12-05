@@ -1,5 +1,8 @@
 package com.sep.vox.application.port.input.usecase.assessmentappeal;
 
+import com.sep.vox.domain.message.AssessmentAppealMessages;
+import com.sep.vox.domain.message.LocalizedIllegalArgumentException;
+
 import com.sep.vox.domain.model.assessment.AssessmentCandidateResult;
 import com.sep.vox.domain.model.assessment.AssessmentItemResponse;
 import java.time.Instant;
@@ -74,15 +77,14 @@ public class CreateAssessmentAppealUseCase implements IUseCase<CreateAssessmentA
 
     private void requireAppealable(CreateAssessmentAppealCommand command, AssessmentCandidateResult candidateResult) {
         if (candidateResult.getStatus() != AssessmentCandidateResultStatus.RELEASED) {
-            throw new IllegalArgumentException("Only a published result can be appealed.");
+            throw new LocalizedIllegalArgumentException(AssessmentAppealMessages.ONLY_PUBLISHED_RESULT_CAN_APPEALED);
         }
         if (assessmentResultAppealRepository.existsOpenByCandidateResultId(command.candidateResultId())) {
-            throw new ResourceDuplicatedException("An appeal is already being processed for this result.");
+            throw new ResourceDuplicatedException(AssessmentAppealMessages.APPEAL_ALREADY_BEING_PROCESSED_RESULT);
         }
         if (assessmentResultAppealRepository.countPublishedByCandidateResultId(command.candidateResultId())
                 >= MAX_APPEAL_ROUNDS) {
-            throw new IllegalArgumentException(
-                "Each result can be appealed at most " + MAX_APPEAL_ROUNDS + " times.");
+            throw new LocalizedIllegalArgumentException(AssessmentAppealMessages.EACH_RESULT_CAN_APPEALED_MOST_TIMES, MAX_APPEAL_ROUNDS);
         }
     }
 
@@ -93,7 +95,7 @@ public class CreateAssessmentAppealUseCase implements IUseCase<CreateAssessmentA
         }
         LinkedHashSet<UUID> selected = new LinkedHashSet<>(requested);
         if (selected.size() != requested.size()) {
-            throw new IllegalArgumentException("The same assessment part must not be selected twice.");
+            throw new LocalizedIllegalArgumentException(AssessmentAppealMessages.SAME_ASSESSMENT_PART_MUST_NOT_SELECTED);
         }
         return selected;
     }
@@ -118,12 +120,12 @@ public class CreateAssessmentAppealUseCase implements IUseCase<CreateAssessmentA
             // each question: the comparison screen of the school administrator takes baselineScores + turns from exactly
             // those rows, and dropping them would lose the comparison data.
             if (responsesByPaperItem.isEmpty()) {
-                throw new ResourceNotFoundException("This submission has no answer to appeal.");
+                throw new ResourceNotFoundException(AssessmentAppealMessages.SUBMISSION_HAS_NO_ANSWER_APPEAL);
             }
             return new LinkedHashSet<>(responsesByPaperItem.keySet());
         }
         if (!responsesByPaperItem.keySet().containsAll(selected)) {
-            throw new ResourceNotFoundException("The answer of the assessment part to appeal was not found.");
+            throw new ResourceNotFoundException(AssessmentAppealMessages.ANSWER_ASSESSMENT_PART_APPEAL_WAS_NOT);
         }
         return selected;
     }

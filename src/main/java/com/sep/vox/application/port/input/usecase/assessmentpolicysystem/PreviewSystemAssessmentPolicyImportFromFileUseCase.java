@@ -1,5 +1,7 @@
 package com.sep.vox.application.port.input.usecase.assessmentpolicysystem;
 
+import com.sep.vox.domain.message.AssessmentPolicySystemMessages;
+import com.sep.vox.domain.message.LocalizedIllegalArgumentException;
 import com.sep.vox.application.exception.UnauthorizedException;
 import com.sep.vox.application.port.input.command.assessmentpolicysystem.PreviewSystemAssessmentPolicyImportFromFileCommand;
 import com.sep.vox.application.port.input.usecase.IUseCase;
@@ -44,7 +46,7 @@ public class PreviewSystemAssessmentPolicyImportFromFileUseCase implements IUseC
 
         ParseImportFileResult parsedResult = fileProcessingPort.parse(command.file(), ImportType.ASSESSMENT_POLICY);
         if (parsedResult.rows() == null || parsedResult.rows().isEmpty()) {
-            throw new IllegalArgumentException("The uploaded file is empty or contains no valid data row.");
+            throw new LocalizedIllegalArgumentException(AssessmentPolicySystemMessages.UPLOADED_FILE_EMPTY_OR_CONTAINS_NO);
         }
 
         Instant now = Instant.now();
@@ -67,9 +69,9 @@ public class PreviewSystemAssessmentPolicyImportFromFileUseCase implements IUseC
     private void requireActiveUser() {
         UUID currentUserId = userContextPort.getCurrentAuthenticatedUserId();
         User currentUser = userRepository.findById(currentUserId)
-                .orElseThrow(() -> new UnauthorizedException("Account not found."));
+                .orElseThrow(() -> new UnauthorizedException(AssessmentPolicySystemMessages.ACCOUNT_NOT_FOUND));
         if (currentUser.getStatus() != UserStatus.ACTIVE) {
-            throw new UnauthorizedException("Your account has been locked.");
+            throw new UnauthorizedException(AssessmentPolicySystemMessages.YOUR_ACCOUNT_HAS_BEEN_LOCKED);
         }
     }
 

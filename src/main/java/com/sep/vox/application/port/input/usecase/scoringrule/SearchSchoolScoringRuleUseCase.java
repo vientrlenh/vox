@@ -1,5 +1,7 @@
 package com.sep.vox.application.port.input.usecase.scoringrule;
 
+import com.sep.vox.domain.message.ScoringRuleMessages;
+
 import com.sep.vox.domain.model.assessmentpolicy.AssessmentPolicy;
 import com.sep.vox.domain.model.school.SchoolUser;
 import com.sep.vox.domain.model.scoringrule.ScoringRule;
@@ -58,23 +60,23 @@ public class SearchSchoolScoringRuleUseCase implements IUseCase<SearchSchoolScor
     private void requireActiveSchoolAdminOf(UUID schoolId) {
         UUID currentUserId = userContextPort.getCurrentAuthenticatedUserId();
         User currentUser = userRepository.findById(currentUserId)
-                .orElseThrow(() -> new UnauthorizedException("Account not found."));
+                .orElseThrow(() -> new UnauthorizedException(ScoringRuleMessages.ACCOUNT_NOT_FOUND));
         if (currentUser.getStatus() != UserStatus.ACTIVE) {
-            throw new UnauthorizedException("The account has been locked.");
+            throw new UnauthorizedException(ScoringRuleMessages.ACCOUNT_HAS_BEEN_LOCKED);
         }
 
         SchoolUser schoolUser = schoolUserRepository.findByUserId(currentUserId)
-                .orElseThrow(() -> new ForbiddenException("Your account is not assigned to any school."));
+                .orElseThrow(() -> new ForbiddenException(ScoringRuleMessages.YOUR_ACCOUNT_NOT_ASSIGNED_ANY_SCHOOL));
         if (!schoolUser.getSchoolId().equals(schoolId)) {
-            throw new ForbiddenException("SECURITY: You are not allowed to view the Scoring Rules of another school.");
+            throw new ForbiddenException(ScoringRuleMessages.SECURITY_YOU_NOT_ALLOWED_VIEW_SCORING);
         }
     }
 
     private void requirePolicyOfSchool(UUID policyId, UUID schoolId) {
         AssessmentPolicy policy = assessmentPolicyRepository.findById(policyId)
-                .orElseThrow(() -> new ResourceNotFoundException("Assessment Policy not found."));
+                .orElseThrow(() -> new ResourceNotFoundException(ScoringRuleMessages.ASSESSMENT_POLICY_NOT_FOUND));
         if (policy.getSchoolId() == null || !policy.getSchoolId().equals(schoolId)) {
-            throw new ForbiddenException("SECURITY: You are not allowed to view the Scoring Rules of another school.");
+            throw new ForbiddenException(ScoringRuleMessages.SECURITY_YOU_NOT_ALLOWED_VIEW_SCORING);
         }
     }
 

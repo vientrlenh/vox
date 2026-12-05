@@ -1,5 +1,8 @@
 package com.sep.vox.application.port.input.usecase.assessmentappeal;
 
+import com.sep.vox.domain.message.AssessmentAppealMessages;
+import com.sep.vox.domain.message.LocalizedIllegalArgumentException;
+
 import com.sep.vox.domain.model.assessment.AssessmentCandidateResult;
 import com.sep.vox.domain.model.assessment.AssessmentResultAppeal;
 import java.time.Instant;
@@ -46,7 +49,7 @@ public class WithdrawAssessmentAppealUseCase implements IUseCase<UUID, UUID> {
 
         AssessmentResultAppeal appeal = context.appeal();
         if (appeal.getStatus() != AssessmentAppealStatus.PENDING) {
-            throw new IllegalArgumentException("An appeal can only be withdrawn while it is pending.");
+            throw new LocalizedIllegalArgumentException(AssessmentAppealMessages.APPEAL_CAN_ONLY_WITHDRAWN_WHILE_PENDING);
         }
 
         Instant now = Instant.now();

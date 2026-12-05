@@ -1,5 +1,7 @@
 package com.sep.vox.application.port.input.usecase.subscription;
 
+import com.sep.vox.domain.message.SubscriptionMessages;
+import com.sep.vox.domain.message.LocalizedIllegalArgumentException;
 import com.sep.vox.domain.model.subscription.SchoolSubscription;
 import java.time.Instant;
 import java.util.UUID;
@@ -67,16 +69,16 @@ public class ForceSuspendSubscriptionUseCase implements IUseCase<ForceSuspendSub
     private String requireReason(ForceSuspendSubscriptionCommand input) {
         String reason = StringNormalization.trimAndCollapseSpaces(input.reason());
         if (reason == null || reason.isBlank()) {
-            throw new IllegalArgumentException("A reason for suspending the subscription is required.");
+            throw new LocalizedIllegalArgumentException(SubscriptionMessages.REASON_SUSPENDING_SUBSCRIPTION_REQUIRED);
         }
         return reason;
     }
 
     private SchoolSubscription requireActiveSubscription(UUID subscriptionId) {
         SchoolSubscription subscription = schoolSubscriptionRepository.findById(subscriptionId)
-            .orElseThrow(() -> new ResourceNotFoundException("Subscription not found"));
+            .orElseThrow(() -> new ResourceNotFoundException(SubscriptionMessages.SUBSCRIPTION_NOT_FOUND));
         if (subscription.getStatus() != SchoolSubscriptionStatus.ACTIVE) {
-            throw new IllegalArgumentException("Only an active subscription can be suspended");
+            throw new LocalizedIllegalArgumentException(SubscriptionMessages.ACTIVE_SUBSCRIPTION_SUSPENDED);
         }
         return subscription;
     }
@@ -87,8 +89,7 @@ public class ForceSuspendSubscriptionUseCase implements IUseCase<ForceSuspendSub
         boolean hasOngoingAssessment = assessmentScheduleRepository.findBySchoolId(subscription.getSchoolId()).stream()
             .anyMatch(schedule -> schedule.isOngoingAt(now));
         if (hasOngoingAssessment) {
-            throw new IllegalArgumentException(
-                "An assessment schedule is in progress at the school, so it cannot be suspended right now. Please try again after the schedule ends.");
+            throw new LocalizedIllegalArgumentException(SubscriptionMessages.ASSESSMENT_SCHEDULE_PROGRESS_SCHOOL_SO_CANNOT_SUSPENDED_RIGHT);
         }
     }
 

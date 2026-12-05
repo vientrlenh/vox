@@ -22,6 +22,8 @@ import com.sep.vox.domain.model.order.OrderStatus;
 import com.sep.vox.domain.model.payment.PaymentStatus;
 import com.sep.vox.domain.repository.OrderRepository;
 import com.sep.vox.domain.repository.PaymentRecordRepository;
+import com.sep.vox.domain.message.LocalizedIllegalArgumentException;
+import com.sep.vox.domain.message.OrderMessages;
 
 /**
  * The school abandons an order it has not paid yet.
@@ -56,13 +58,13 @@ public class CancelOrderUseCase implements IUseCase<CancelOrderCommand, UUID> {
         // order as PENDING, one closes it CANCELLED and the other closes it SUCCESS -- the write order decides the outcome, and one
         // of the two outcomes is wrong.
         Order order = orderRepository.findByIdForUpdate(input.orderId())
-            .orElseThrow(() -> new ResourceNotFoundException("Order not found"));
+            .orElseThrow(() -> new ResourceNotFoundException(OrderMessages.ORDER_NOT_FOUND));
 
         if (!order.getSchoolId().equals(userContextPort.getCurrentSchoolId())) {
-            throw new ForbiddenException("Access denied");
+            throw new ForbiddenException(OrderMessages.ACCESS_DENIED);
         }
         if (order.getStatus() != OrderStatus.PENDING) {
-            throw new IllegalArgumentException("The order is no longer awaiting payment, so it cannot be cancelled.");
+            throw new LocalizedIllegalArgumentException(OrderMessages.ORDER_NO_LONGER_AWAITING_PAYMENT_SO_IT);
         }
 
         closeLivePaymentAttempt(order);
@@ -101,8 +103,7 @@ public class CancelOrderUseCase implements IUseCase<CancelOrderCommand, UUID> {
 
     private void requireNotPaidAndNotJustOpened(PaymentLinkRemoteStatus remoteStatus, PaymentRecord attempt) {
         if (remoteStatus == PaymentLinkRemoteStatus.PAID) {
-            throw new IllegalArgumentException(
-                "This order has already been paid and the system is recording it. It cannot be cancelled.");
+            throw new LocalizedIllegalArgumentException(OrderMessages.THIS_ORDER_ALREADY_PAID_AND_SYSTEM_RECORDING);
         }
 
         // An attempt that was just opened but the gateway says does not exist: most likely another tab's
@@ -111,8 +112,7 @@ public class CancelOrderUseCase implements IUseCase<CancelOrderCommand, UUID> {
         // to do: this case only needs a retry in a few minutes, not "wait for the order to expire".
         if (remoteStatus == PaymentLinkRemoteStatus.NOT_FOUND
                 && !attempt.canRetireOnGatewayNotFound(Instant.now())) {
-            throw new IllegalArgumentException(
-                "The order has just opened a payment session that the gateway has not confirmed yet. Please try again in a few minutes.");
+            throw new LocalizedIllegalArgumentException(OrderMessages.ORDER_JUST_OPENED_PAYMENT_SESSION_THAT_GATEWAY);
         }
     }
 
@@ -122,9 +122,7 @@ public class CancelOrderUseCase implements IUseCase<CancelOrderCommand, UUID> {
             // SePay lands here EVERY time because the gateway has no API to cancel an unpaid session -- see
             // PaymentProcessPort.cancelPaymentLink. We accept making the school wait for expiry (at most 24
             // hours, and that deadline is already shown on the order) instead of opening a payment for a closed order.
-            throw new IllegalArgumentException(
-                "The order has a pending payment session that the gateway does not let you cancel early. "
-                    + "Please complete that session or wait for the order to expire.");
+            throw new LocalizedIllegalArgumentException(OrderMessages.ORDER_PENDING_PAYMENT_SESSION_THAT_GATEWAY_DOES);
         }
     }
 
@@ -147,11 +145,10 @@ public class CancelOrderUseCase implements IUseCase<CancelOrderCommand, UUID> {
      */
     private void markAttemptFailed(Order order, UUID attemptId) {
         PaymentRecord current = paymentRecordRepository.findById(attemptId)
-            .orElseThrow(() -> new ResourceNotFoundException("Payment attempt of the order not found"));
+            .orElseThrow(() -> new ResourceNotFoundException(OrderMessages.PAYMENT_ATTEMPT_ORDER_NOT_FOUND));
 
         if (current.getStatus() == PaymentStatus.PAID) {
-            throw new IllegalArgumentException(
-                "This order has just been paid and the system is recording it. It cannot be cancelled.");
+            throw new LocalizedIllegalArgumentException(OrderMessages.THIS_ORDER_JUST_PAID_AND_SYSTEM_RECORDING);
         }
         if (current.isSettled()) {
             return;

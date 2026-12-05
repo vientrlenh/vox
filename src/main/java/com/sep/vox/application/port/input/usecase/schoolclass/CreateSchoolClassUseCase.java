@@ -1,5 +1,7 @@
 package com.sep.vox.application.port.input.usecase.schoolclass;
 
+import com.sep.vox.domain.message.LocalizedIllegalArgumentException;
+import com.sep.vox.domain.message.SchoolClassMessages;
 import com.sep.vox.domain.model.school.School;
 import com.sep.vox.domain.model.school.SchoolGrade;
 import com.sep.vox.domain.model.supportedlanguage.SupportedLanguage;
@@ -82,64 +84,64 @@ public class CreateSchoolClassUseCase implements IUseCase<CreateSchoolClassComma
 
     private User findCurrentUser(UUID currentUserId) {
         User user = userRepository.findById(currentUserId)
-            .orElseThrow(() -> new ResourceNotFoundException("Current user not found"));
+            .orElseThrow(() -> new ResourceNotFoundException(SchoolClassMessages.CURRENT_USER_NOT_FOUND));
         validateCurrentUserIsActive(user);
         return user;
     }
 
     private void validateCurrentUserIsActive(User currentUser) {
         if (currentUser.getStatus() != UserStatus.ACTIVE) {
-            throw new IllegalArgumentException("The current user is not active");
+            throw new LocalizedIllegalArgumentException(SchoolClassMessages.CURRENT_USER_NOT_ACTIVE);
         }
     }
 
     private UUID getSchoolId(User currentUser) {
         SchoolUser schoolUser = schoolUserRepository.findByUserId(currentUser.getId())
-            .orElseThrow(() -> new IllegalArgumentException("The current user does not belong to any school"));
+            .orElseThrow(() -> new LocalizedIllegalArgumentException(SchoolClassMessages.CURRENT_USER_DOES_NOT_BELONG_ANY));
         return schoolUser.getSchoolId();
     }
 
     private void validateSchool(UUID schoolId) {
         School school = schoolRepository.findById(schoolId)
-            .orElseThrow(() -> new ResourceNotFoundException("School not found"));
+            .orElseThrow(() -> new ResourceNotFoundException(SchoolClassMessages.SCHOOL_NOT_FOUND));
         if (!school.isActive()) {
-            throw new IllegalArgumentException("The school is not active");
+            throw new LocalizedIllegalArgumentException(SchoolClassMessages.SCHOOL_NOT_ACTIVE);
         }
     }
 
     private void validateLanguage(UUID languageId) {
         SupportedLanguage language = supportedLanguageRepository.findById(languageId)
-            .orElseThrow(() -> new ResourceNotFoundException("Language not found"));
+            .orElseThrow(() -> new ResourceNotFoundException(SchoolClassMessages.LANGUAGE_NOT_FOUND));
         if (!language.isActive()) {
-            throw new IllegalArgumentException("The language is not active");
+            throw new LocalizedIllegalArgumentException(SchoolClassMessages.LANGUAGE_NOT_ACTIVE);
         }
     }
 
     private void validateRequestedSchool(UUID requestedSchoolId, UUID currentSchoolId) {
         if (requestedSchoolId == null) {
-            throw new IllegalArgumentException("The school must not be empty");
+            throw new LocalizedIllegalArgumentException(SchoolClassMessages.SCHOOL_MUST_NOT_EMPTY);
         }
         if (!Objects.equals(requestedSchoolId, currentSchoolId)) {
-            throw new IllegalArgumentException("The school does not match the current user");
+            throw new LocalizedIllegalArgumentException(SchoolClassMessages.SCHOOL_DOES_NOT_MATCH_CURRENT_USER);
         }
     }
 
     private void validateSchoolGrade(UUID schoolGradeId, UUID schoolId) {
         SchoolGrade grade = schoolGradeRepository.findById(schoolGradeId)
-            .orElseThrow(() -> new ResourceNotFoundException("Grade level not found"));
+            .orElseThrow(() -> new ResourceNotFoundException(SchoolClassMessages.GRADE_LEVEL_NOT_FOUND));
         // The school year stores schoolId directly -- no need to go through the Grade to find the owning school.
         if (!Objects.equals(grade.getSchoolId(), schoolId)) {
-            throw new IllegalArgumentException("The grade level does not belong to the current school");
+            throw new LocalizedIllegalArgumentException(SchoolClassMessages.GRADE_LEVEL_DOES_NOT_BELONG_CURRENT);
         }
         if (grade.getStatus() != SchoolGradeStatus.ACTIVE) {
-            throw new IllegalArgumentException("The grade level is not active");
+            throw new LocalizedIllegalArgumentException(SchoolClassMessages.GRADE_LEVEL_NOT_ACTIVE);
         }
     }
 
 
     private void validateClassCodeIsUnique(UUID schoolId, String code) {
         if (schoolClassRepository.findBySchoolIdAndCode(schoolId, code).isPresent()) {
-            throw new ResourceDuplicatedException("The class code already exists in the school");
+            throw new ResourceDuplicatedException(SchoolClassMessages.CLASS_CODE_ALREADY_EXISTS_SCHOOL);
         }
     }
 }

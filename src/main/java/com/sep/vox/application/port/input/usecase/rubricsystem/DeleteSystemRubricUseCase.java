@@ -23,6 +23,8 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 import java.util.UUID;
+import com.sep.vox.domain.message.RubricSystemMessages;
+import com.sep.vox.domain.message.LocalizedIllegalArgumentException;
 
 @Service
 @RequiredArgsConstructor
@@ -55,20 +57,20 @@ public class DeleteSystemRubricUseCase implements IUseCase<DeleteSystemRubricCom
     private void requireActiveCurrentUser() {
         UUID currentUserId = userContextPort.getCurrentAuthenticatedUserId();
         User currentUser = userRepository.findById(currentUserId)
-                .orElseThrow(() -> new UnauthorizedException("Account not found."));
+                .orElseThrow(() -> new UnauthorizedException(RubricSystemMessages.ACCOUNT_NOT_FOUND));
 
         if (currentUser.getStatus() != UserStatus.ACTIVE) {
-            throw new UnauthorizedException("Your account has been locked.");
+            throw new UnauthorizedException(RubricSystemMessages.YOUR_ACCOUNT_BEEN_LOCKED);
         }
     }
 
     private Rubric loadSystemOwnedRubric(UUID rubricId) {
         Rubric rubric = rubricRepository.findById(rubricId)
-                .orElseThrow(() -> new ResourceNotFoundException("This system Rubric was not found."));
+                .orElseThrow(() -> new ResourceNotFoundException(RubricSystemMessages.SYSTEM_RUBRIC_NOT_FOUND));
 
         // Hard rule: a System Admin must never delete a school's rubric.
         if (rubric.getOwnerType() != RubricOwnerType.SYSTEM) {
-            throw new ForbiddenException("Action denied: a System Admin cannot interfere with the Rubrics of schools.");
+            throw new ForbiddenException(RubricSystemMessages.ACTION_DENIED_SYSTEM_ADMIN_CANNOT_INTERFERE);
         }
         return rubric;
     }
@@ -78,7 +80,7 @@ public class DeleteSystemRubricUseCase implements IUseCase<DeleteSystemRubricCom
                 .anyMatch(v -> v.getStatus() != RubricStatus.DRAFT);
 
         if (hasLockedVersion) {
-            throw new IllegalArgumentException("Cannot delete this Rubric because it contains a published (PUBLISHED) or archived (ARCHIVED) version.");
+            throw new LocalizedIllegalArgumentException(RubricSystemMessages.CANNOT_DELETE_RUBRIC_BECAUSE_CONTAINS_PUBLISHED);
         }
     }
 

@@ -13,6 +13,7 @@ import com.sep.vox.application.port.input.usecase.IUseCase;
 import com.sep.vox.application.port.output.UserContextPort;
 import com.sep.vox.application.response.input.assessment.AssessmentTokenEstimateResponse;
 import com.sep.vox.domain.repository.AssessmentRepository;
+import com.sep.vox.domain.message.AssessmentMessages;
 
 /**
  * Warns about the estimated AI cost RIGHT WHEN an assessment is created (before publish). It never throws; it only
@@ -31,10 +32,10 @@ public class EstimateAssessmentTokenQuotaUseCase implements IUseCase<EstimateAss
     @Transactional(readOnly = true)
     public AssessmentTokenEstimateResponse execute(EstimateAssessmentTokenQuotaQuery input) {
         Assessment assessment = assessmentRepository.findById(input.assessmentId())
-            .orElseThrow(() -> new ResourceNotFoundException("Assessment not found"));
+            .orElseThrow(() -> new ResourceNotFoundException(AssessmentMessages.ASSESSMENT_NOT_FOUND));
 
         if (!userContextPort.isSystemAdmin() && !assessment.getSchoolId().equals(userContextPort.getCurrentSchoolId())) {
-            throw new ForbiddenException("Access denied");
+            throw new ForbiddenException(AssessmentMessages.ACCESS_DENIED);
         }
 
         return classTestTokenQuotaGuardService.estimateTokenQuota(assessment);

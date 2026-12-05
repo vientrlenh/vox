@@ -31,6 +31,8 @@ import com.sep.vox.domain.model.assessment.AssessmentSession;
 import com.sep.vox.domain.model.assessment.GradingOutcome;
 import com.sep.vox.domain.model.assessment.GradingRoundType;
 import com.sep.vox.domain.repository.AssessmentGradingAssignmentRepository;
+import com.sep.vox.domain.message.AssessmentGradingMessages;
+import com.sep.vox.support.MessageTestSupport;
 
 /**
  * Bulk deadline setting. Two easy mistakes: writing half way and only then discovering that one row is
@@ -101,7 +103,9 @@ class SetGradingDeadlineUseCaseTests {
         assertThatThrownBy(() -> useCase.execute(
             command(List.of(assignment.getId()), Instant.now().minus(1, ChronoUnit.HOURS))))
             .isInstanceOf(IllegalArgumentException.class)
-            .hasMessageContaining("in the future");
+            .hasMessage(AssessmentGradingMessages.GRADING_DEADLINE_MUST_FUTURE.key());
+        assertThat(MessageTestSupport.text(AssessmentGradingMessages.GRADING_DEADLINE_MUST_FUTURE, MessageTestSupport.ENGLISH)).isEqualTo("The grading deadline must be in the future.");
+        assertThat(MessageTestSupport.text(AssessmentGradingMessages.GRADING_DEADLINE_MUST_FUTURE, MessageTestSupport.VIETNAMESE)).isEqualTo("H\u1ea1n ch\u1ea5m \u0111i\u1ec3m ph\u1ea3i \u1edf trong t\u01b0\u01a1ng lai.");
 
         verify(assessmentGradingAssignmentRepository, never()).saveAll(anyList());
     }
@@ -110,7 +114,9 @@ class SetGradingDeadlineUseCaseTests {
     void should_reject_an_empty_selection() {
         assertThatThrownBy(() -> useCase.execute(command(List.of(), Instant.now().plus(1, ChronoUnit.DAYS))))
             .isInstanceOf(IllegalArgumentException.class)
-            .hasMessageContaining("At least one");
+            .hasMessage(AssessmentGradingMessages.AT_LEAST_ONE_ASSIGNMENT_MUST_SELECTED.key());
+        assertThat(MessageTestSupport.text(AssessmentGradingMessages.AT_LEAST_ONE_ASSIGNMENT_MUST_SELECTED, MessageTestSupport.ENGLISH)).isEqualTo("At least one assignment must be selected to set a deadline.");
+        assertThat(MessageTestSupport.text(AssessmentGradingMessages.AT_LEAST_ONE_ASSIGNMENT_MUST_SELECTED, MessageTestSupport.VIETNAMESE)).isEqualTo("Ph\u1ea3i ch\u1ecdn \u00edt nh\u1ea5t m\u1ed9t ph\u00e2n c\u00f4ng \u0111\u1ec3 \u0111\u1eb7t h\u1ea1n ch\u1ea5m.");
     }
 
     @Test
@@ -122,7 +128,9 @@ class SetGradingDeadlineUseCaseTests {
         assertThatThrownBy(() -> useCase.execute(
             command(List.of(open.getId(), closed.getId()), Instant.now().plus(2, ChronoUnit.DAYS))))
             .isInstanceOf(IllegalArgumentException.class)
-            .hasMessageContaining("finalized");
+            .hasMessage(AssessmentGradingMessages.DEADLINE_CANNOT_SET_FINALIZED_ASSIGNMENT.key());
+        assertThat(MessageTestSupport.text(AssessmentGradingMessages.DEADLINE_CANNOT_SET_FINALIZED_ASSIGNMENT, MessageTestSupport.ENGLISH)).isEqualTo("A deadline cannot be set for a finalized assignment.");
+        assertThat(MessageTestSupport.text(AssessmentGradingMessages.DEADLINE_CANNOT_SET_FINALIZED_ASSIGNMENT, MessageTestSupport.VIETNAMESE)).isEqualTo("Kh\u00f4ng th\u1ec3 \u0111\u1eb7t h\u1ea1n ch\u1ea5m cho ph\u00e2n c\u00f4ng \u0111\u00e3 ch\u1ed1t.");
 
         // No row is written: a partly broken batch is harder to clean up than a batch that is
         // rejected entirely.

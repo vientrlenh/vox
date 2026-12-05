@@ -18,6 +18,8 @@ import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import com.sep.vox.domain.message.AssessmentCandidateMessages;
+import com.sep.vox.support.MessageTestSupport;
 import com.sep.vox.application.exception.ResourceDuplicatedException;
 import com.sep.vox.application.exception.ForbiddenException;
 import com.sep.vox.application.exception.BusinessRuleViolationException;
@@ -182,7 +184,9 @@ class AddAssessmentCandidateUseCaseTests {
 
         assertThatThrownBy(() -> useCase.execute(new AddAssessmentCandidateCommand(assessmentId, studentId)))
             .isInstanceOf(ForbiddenException.class)
-            .hasMessage("The student is not in a class you are in charge of");
+            .hasMessage(AssessmentCandidateMessages.STUDENT_CLASS_CHARGE.key());
+        assertThat(MessageTestSupport.text(AssessmentCandidateMessages.STUDENT_CLASS_CHARGE, MessageTestSupport.ENGLISH)).isEqualTo("The student is not in a class you are in charge of");
+        assertThat(MessageTestSupport.text(AssessmentCandidateMessages.STUDENT_CLASS_CHARGE, MessageTestSupport.VIETNAMESE)).isEqualTo("H\u1ecdc sinh kh\u00f4ng thu\u1ed9c l\u1edbp h\u1ecdc m\u00e0 b\u1ea1n ph\u1ee5 tr\u00e1ch");
         verify(assessmentCandidateRepository, never()).save(any());
     }
 

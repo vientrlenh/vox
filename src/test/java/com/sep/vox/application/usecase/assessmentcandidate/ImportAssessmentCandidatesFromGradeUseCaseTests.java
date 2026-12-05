@@ -21,6 +21,8 @@ import java.util.stream.Collectors;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import com.sep.vox.domain.message.AssessmentCandidateMessages;
+import com.sep.vox.support.MessageTestSupport;
 import com.sep.vox.application.exception.ForbiddenException;
 import com.sep.vox.application.port.input.command.assessmentcandidate.ImportAssessmentCandidatesFromGradeCommand;
 import com.sep.vox.application.port.input.service.ClassTestTokenQuotaGuardService;
@@ -103,7 +105,9 @@ class ImportAssessmentCandidatesFromGradeUseCaseTests {
 
         assertThatThrownBy(() -> useCase.execute(new ImportAssessmentCandidatesFromGradeCommand(assessmentId, gradeId)))
             .isInstanceOf(ForbiddenException.class)
-            .hasMessage("A class test does not support importing candidates by school year");
+            .hasMessage(AssessmentCandidateMessages.CLASS_TEST_DOES_SUPPORT_IMPORTING_CANDIDATES.key());
+        assertThat(MessageTestSupport.text(AssessmentCandidateMessages.CLASS_TEST_DOES_SUPPORT_IMPORTING_CANDIDATES, MessageTestSupport.ENGLISH)).isEqualTo("A class test does not support importing candidates by school year");
+        assertThat(MessageTestSupport.text(AssessmentCandidateMessages.CLASS_TEST_DOES_SUPPORT_IMPORTING_CANDIDATES, MessageTestSupport.VIETNAMESE)).isEqualTo("B\u00e0i ki\u1ec3m tra l\u1edbp kh\u00f4ng h\u1ed7 tr\u1ee3 nh\u1eadp th\u00ed sinh theo n\u0103m h\u1ecdc");
         verify(assessmentCandidateRepository, never()).saveAll(anyCollection());
     }
 

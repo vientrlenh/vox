@@ -1,5 +1,8 @@
 package com.sep.vox.application.port.input.usecase.assessmentschedule;
 
+import com.sep.vox.domain.message.AssessmentScheduleMessages;
+import com.sep.vox.domain.message.LocalizedIllegalArgumentException;
+
 import com.sep.vox.domain.model.assessment.Assessment;
 import com.sep.vox.domain.model.assessment.AssessmentSchedule;
 import java.time.Duration;
@@ -45,16 +48,16 @@ public class GetAssessmentScheduleOtpUseCase implements IUseCase<GetAssessmentSc
         Instant now = Instant.now();
         UUID userId = userContextPort.getCurrentAuthenticatedUserId();
         AssessmentSchedule schedule = assessmentScheduleRepository.findByIdAndInSchedule(input.scheduleId(), now)
-            .orElseThrow(() -> new ResourceNotFoundException("The requested assessment schedule was not found or has expired"));
+            .orElseThrow(() -> new ResourceNotFoundException(AssessmentScheduleMessages.REQUESTED_ASSESSMENT_SCHEDULE_WAS_NOT_FOUND));
 
         if (!schedule.getAssessmentId().equals(input.assessmentId())) {
-            throw new IllegalArgumentException("The requested assessment schedule does not belong to this assessment");
+            throw new LocalizedIllegalArgumentException(AssessmentScheduleMessages.REQUESTED_ASSESSMENT_SCHEDULE_DOES_NOT_BELONG);
         }
 
         Assessment assessment = assessmentRepository.findById(schedule.getAssessmentId())
-            .orElseThrow(() -> new ResourceNotFoundException("Assessment of this assessment schedule not found"));
+            .orElseThrow(() -> new ResourceNotFoundException(AssessmentScheduleMessages.ASSESSMENT_ASSESSMENT_SCHEDULE_NOT_FOUND));
         if (!hasAccess(input.scheduleId(), assessment.getSchoolId(), userId)) {
-            throw new ForbiddenException("You are not a proctor of this assessment schedule");
+            throw new ForbiddenException(AssessmentScheduleMessages.YOU_NOT_PROCTOR_ASSESSMENT_SCHEDULE);
         }
 
         String otpKey = CacheKey.assessmentScheduleOtpKey(input.scheduleId());

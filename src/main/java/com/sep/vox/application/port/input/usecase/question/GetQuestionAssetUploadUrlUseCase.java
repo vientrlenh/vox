@@ -1,5 +1,7 @@
 package com.sep.vox.application.port.input.usecase.question;
 
+import com.sep.vox.domain.message.QuestionMessages;
+import com.sep.vox.domain.message.LocalizedIllegalArgumentException;
 import com.sep.vox.domain.model.question.Question;
 import com.sep.vox.domain.model.question.QuestionBank;
 import java.time.Duration;
@@ -37,9 +39,9 @@ public class GetQuestionAssetUploadUrlUseCase implements IUseCase<GetQuestionAss
     @Override
     public QuestionAssetUploadUrlResponse execute(GetQuestionAssetUploadUrlQuery input) {
         Question question = questionRepository.findById(input.questionId())
-            .orElseThrow(() -> new ResourceNotFoundException("Question not found"));
+            .orElseThrow(() -> new ResourceNotFoundException(QuestionMessages.QUESTION_NOT_FOUND));
         QuestionBank bank = questionBankRepository.findById(question.getQuestionBankId())
-            .orElseThrow(() -> new ResourceNotFoundException("Question bank not found"));
+            .orElseThrow(() -> new ResourceNotFoundException(QuestionMessages.QUESTION_BANK_NOT_FOUND));
 
         UUID currentUserId = userContextPort.getCurrentAuthenticatedUserId();
         boolean owner = question.isCreatedBy(currentUserId);
@@ -49,7 +51,7 @@ public class GetQuestionAssetUploadUrlUseCase implements IUseCase<GetQuestionAss
         boolean systemAdminOnSystemBank = userContextPort.isSystemAdmin()
             && bank.getOwnerType() == QuestionBankOwnerType.SYSTEM;
         if (!systemAdminOnSystemBank && !owner && !editorCollaborator) {
-            throw new ForbiddenException("Access denied");
+            throw new ForbiddenException(QuestionMessages.ACCESS_DENIED);
         }
 
         String normalizedContentType = normalizeContentType(input.contentType());
@@ -63,7 +65,7 @@ public class GetQuestionAssetUploadUrlUseCase implements IUseCase<GetQuestionAss
 
     private static String normalizeContentType(String contentType) {
         if (contentType == null) {
-            throw new IllegalArgumentException("Content type must not be empty");
+            throw new LocalizedIllegalArgumentException(QuestionMessages.CONTENT_TYPE_MUST_NOT_EMPTY);
         }
 
         String normalized = contentType.trim().toLowerCase(Locale.ROOT);
@@ -77,7 +79,7 @@ public class GetQuestionAssetUploadUrlUseCase implements IUseCase<GetQuestionAss
         if (!(contentType.startsWith("image/")
                 || contentType.startsWith("video/")
                 || contentType.startsWith("audio/"))) {
-            throw new IllegalArgumentException("Only image/*, video/* or audio/* assets can be uploaded");
+            throw new LocalizedIllegalArgumentException(QuestionMessages.IMAGE_VIDEO_AUDIO_ASSETS_UPLOADED);
         }
     }
 

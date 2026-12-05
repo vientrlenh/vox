@@ -1,5 +1,7 @@
 package com.sep.vox.application.port.input.usecase.schoolclassuser;
 
+import com.sep.vox.domain.message.LocalizedIllegalArgumentException;
+import com.sep.vox.domain.message.SchoolClassUserMessages;
 import com.sep.vox.domain.model.school.School;
 import java.time.Instant;
 import java.util.ArrayList;
@@ -129,7 +131,7 @@ public class BulkCreateSchoolClassUsersUseCase
             schoolClassUserRepository.saveAll(toSave);
         } catch (DataConflictException e) {
             // Race-condition guard: another request just added the same member and hit the unique index.
-            throw new ResourceDuplicatedException("Some users already belong to the class");
+            throw new ResourceDuplicatedException(SchoolClassUserMessages.SOME_USERS_ALREADY_BELONG_CLASS);
         }
     }
 
@@ -170,61 +172,61 @@ public class BulkCreateSchoolClassUsersUseCase
 
     private List<UUID> validateCommand(BulkCreateSchoolClassUsersCommand input) {
         if (input.schoolId() == null) {
-            throw new IllegalArgumentException("The school must not be empty");
+            throw new LocalizedIllegalArgumentException(SchoolClassUserMessages.SCHOOL_MUST_NOT_EMPTY);
         }
         if (input.classId() == null) {
-            throw new IllegalArgumentException("The class must not be empty");
+            throw new LocalizedIllegalArgumentException(SchoolClassUserMessages.CLASS_MUST_NOT_EMPTY);
         }
         if (input.userIds() == null || input.userIds().isEmpty()) {
-            throw new IllegalArgumentException("The user list must not be empty");
+            throw new LocalizedIllegalArgumentException(SchoolClassUserMessages.USER_LIST_MUST_NOT_EMPTY);
         }
 
         Set<UUID> distinctUserIds = input.userIds().stream()
             .filter(Objects::nonNull)
             .collect(Collectors.toCollection(LinkedHashSet::new));
         if (distinctUserIds.isEmpty()) {
-            throw new IllegalArgumentException("The user list must not be empty");
+            throw new LocalizedIllegalArgumentException(SchoolClassUserMessages.USER_LIST_MUST_NOT_EMPTY);
         }
         return List.copyOf(distinctUserIds);
     }
 
     private User findCurrentUser(UUID currentUserId) {
         User user = userRepository.findById(currentUserId)
-            .orElseThrow(() -> new ResourceNotFoundException("Current user not found"));
+            .orElseThrow(() -> new ResourceNotFoundException(SchoolClassUserMessages.CURRENT_USER_NOT_FOUND));
         if (user.getStatus() != UserStatus.ACTIVE) {
-            throw new IllegalArgumentException("The current user is not active");
+            throw new LocalizedIllegalArgumentException(SchoolClassUserMessages.CURRENT_USER_NOT_ACTIVE);
         }
         return user;
     }
 
     private UUID getSchoolId(User currentUser) {
         SchoolUser schoolUser = schoolUserRepository.findByUserId(currentUser.getId())
-            .orElseThrow(() -> new IllegalArgumentException("The current user does not belong to any school"));
+            .orElseThrow(() -> new LocalizedIllegalArgumentException(SchoolClassUserMessages.CURRENT_USER_DOES_NOT_BELONG_ANY));
         return schoolUser.getSchoolId();
     }
 
     private void validateRequestedSchool(UUID requestedSchoolId, UUID currentSchoolId) {
         if (!Objects.equals(requestedSchoolId, currentSchoolId)) {
-            throw new IllegalArgumentException("The school does not match the current user");
+            throw new LocalizedIllegalArgumentException(SchoolClassUserMessages.SCHOOL_DOES_NOT_MATCH_CURRENT_USER);
         }
     }
 
     private void validateSchool(UUID schoolId) {
         School school = schoolRepository.findById(schoolId)
-            .orElseThrow(() -> new ResourceNotFoundException("School not found"));
+            .orElseThrow(() -> new ResourceNotFoundException(SchoolClassUserMessages.SCHOOL_NOT_FOUND));
         if (!school.isActive()) {
-            throw new IllegalArgumentException("The school is not active");
+            throw new LocalizedIllegalArgumentException(SchoolClassUserMessages.SCHOOL_NOT_ACTIVE);
         }
     }
 
     private SchoolClass validateSchoolClass(UUID classId, UUID schoolId) {
         SchoolClass schoolClass = schoolClassRepository.findById(classId)
-            .orElseThrow(() -> new ResourceNotFoundException("Class not found"));
+            .orElseThrow(() -> new ResourceNotFoundException(SchoolClassUserMessages.CLASS_NOT_FOUND));
         if (!Objects.equals(schoolClass.getSchoolId(), schoolId)) {
-            throw new ResourceNotFoundException("Class not found");
+            throw new ResourceNotFoundException(SchoolClassUserMessages.CLASS_NOT_FOUND);
         }
         if (schoolClass.getStatus() != SchoolClassStatus.ACTIVE) {
-            throw new IllegalArgumentException("The class is not active");
+            throw new LocalizedIllegalArgumentException(SchoolClassUserMessages.CLASS_NOT_ACTIVE);
         }
         return schoolClass;
     }

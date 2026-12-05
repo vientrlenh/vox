@@ -16,6 +16,8 @@ import com.sep.vox.domain.model.assessment.AssessmentKind;
 import com.sep.vox.domain.model.assessment.AssessmentStatus;
 import com.sep.vox.domain.repository.AssessmentBlueprintRepository;
 import com.sep.vox.domain.repository.AssessmentRepository;
+import com.sep.vox.domain.message.AssessmentBlueprintMessages;
+import com.sep.vox.domain.message.LocalizedIllegalArgumentException;
 
 @Service
 @RequiredArgsConstructor
@@ -35,8 +37,7 @@ public class UpdateAssessmentBlueprintUseCase implements IUseCase<UpdateAssessme
         );
         AssessmentBlueprint blueprint = assessmentBlueprintEditAccessService.requireEditableBlueprint(command.blueprintId());
         if (assessmentRepository.existsByBlueprintIdAndKindAndStatusNot(blueprint.getId(), AssessmentKind.CENTRALIZED, AssessmentStatus.DRAFT)) {
-            throw new IllegalArgumentException(
-                "The blueprint is used by a centralized assessment and is locked, so it cannot be edited or deleted directly: duplicate it as a new version");
+            throw new LocalizedIllegalArgumentException(AssessmentBlueprintMessages.BLUEPRINT_USED_CENTRALIZED_ASSESSMENT_LOCKED_SO);
         }
 
         if (command.name() != null) {

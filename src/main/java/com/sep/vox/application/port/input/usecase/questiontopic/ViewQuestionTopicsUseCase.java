@@ -1,5 +1,6 @@
 package com.sep.vox.application.port.input.usecase.questiontopic;
 
+import com.sep.vox.domain.message.QuestionTopicMessages;
 import com.sep.vox.domain.model.question.QuestionTopic;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
@@ -38,7 +39,7 @@ public class ViewQuestionTopicsUseCase implements IUseCase<ViewQuestionTopicsQue
             .anyMatch(role -> "SCHOOL_ADMIN".equals(role.roleCode()));
 
         if (!systemAdmin && currentSchoolId == null) {
-            throw new ForbiddenException("Access denied");
+            throw new ForbiddenException(QuestionTopicMessages.ACCESS_DENIED);
         }
 
         PageResult<QuestionTopic> result = questionTopicRepository.findAccessible(

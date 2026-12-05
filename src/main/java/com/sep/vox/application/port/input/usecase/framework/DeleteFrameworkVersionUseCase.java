@@ -16,6 +16,8 @@ import com.sep.vox.domain.repository.FrameworkCriterionBandRepository;
 import com.sep.vox.domain.repository.FrameworkCriterionRepository;
 import com.sep.vox.domain.repository.FrameworkResultBandRepository;
 import com.sep.vox.domain.repository.FrameworkVersionRepository;
+import com.sep.vox.domain.message.FrameworkMessages;
+import com.sep.vox.domain.message.LocalizedIllegalArgumentException;
 
 @Service
 @RequiredArgsConstructor
@@ -31,17 +33,17 @@ public class DeleteFrameworkVersionUseCase implements IUseCase<DeleteFrameworkVe
     @Transactional
     public Void execute(DeleteFrameworkVersionCommand input) {
         FrameworkVersion version = frameworkVersionRepository.findByIdForUpdate(input.versionId())
-            .orElseThrow(() -> new ResourceNotFoundException("Framework version not found"));
+            .orElseThrow(() -> new ResourceNotFoundException(FrameworkMessages.FRAMEWORK_VERSION_NOT_FOUND));
 
         if (!version.getFrameworkId().equals(input.frameworkId())) {
-            throw new IllegalArgumentException("The version does not belong to this framework");
+            throw new LocalizedIllegalArgumentException(FrameworkMessages.VERSION_DOES_NOT_BELONG_FRAMEWORK);
         }
 
         if (version.getStatus() == FrameworkVersionStatus.DRAFT) {
             deleteVersionAndChildren(input.versionId());
         } else {
             if (assessmentPolicyRepository.existsByFrameworkVersionId(input.versionId())) {
-                throw new IllegalArgumentException("Cannot archive a framework version that a policy is using");
+                throw new LocalizedIllegalArgumentException(FrameworkMessages.CANNOT_ARCHIVE_FRAMEWORK_VERSION_POLICY_USING);
             }
             frameworkVersionRepository.updateStatus(input.versionId(), FrameworkVersionStatus.ARCHIVED);
         }

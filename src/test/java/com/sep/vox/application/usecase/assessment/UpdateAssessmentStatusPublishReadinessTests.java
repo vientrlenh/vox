@@ -46,6 +46,8 @@ import com.sep.vox.domain.repository.AssessmentSessionRepository;
 import com.sep.vox.domain.repository.SchoolSubscriptionRepository;
 import com.sep.vox.domain.repository.SchoolUserRepository;
 import com.sep.vox.domain.repository.SubscriptionPlanRepository;
+import com.sep.vox.domain.message.AssessmentMessages;
+import com.sep.vox.support.MessageTestSupport;
 
 /**
  * A student fails the attempt, the grader soft-deletes that session ({@code DeleteAssessmentSessionUseCase}), and the student
@@ -194,7 +196,9 @@ class UpdateAssessmentStatusPublishReadinessTests {
 
         assertThatThrownBy(() -> useCase.execute(new UpdateAssessmentStatusCommand(assessmentId, "PUBLISH_RESULTS", null)))
             .isInstanceOf(IllegalArgumentException.class)
-            .hasMessageContaining("neither RELEASED nor INVALID");
+            .hasMessage(AssessmentMessages.THERE_STILL_RESULTS_NEITHER_RELEASED_NOR.key());
+        org.assertj.core.api.Assertions.assertThat(MessageTestSupport.text(AssessmentMessages.THERE_STILL_RESULTS_NEITHER_RELEASED_NOR, MessageTestSupport.ENGLISH)).isEqualTo("There are still {0} results that are neither RELEASED nor INVALID, so the results cannot be published");
+        org.assertj.core.api.Assertions.assertThat(MessageTestSupport.text(AssessmentMessages.THERE_STILL_RESULTS_NEITHER_RELEASED_NOR, MessageTestSupport.VIETNAMESE)).isEqualTo("V\u1eabn c\u00f2n {0} k\u1ebft qu\u1ea3 kh\u00f4ng \u1edf tr\u1ea1ng th\u00e1i RELEASED hay INVALID n\u00ean kh\u00f4ng th\u1ec3 c\u00f4ng b\u1ed1 k\u1ebft qu\u1ea3");
     }
 
     private Assessment closedAssessment() {

@@ -17,6 +17,8 @@ import com.sep.vox.domain.dto.AssessmentBlueprintSectionDto;
 import com.sep.vox.domain.mapper.AssessmentBlueprintSectionDtoMapper;
 import com.sep.vox.domain.model.assessment.AssessmentBlueprintVersionStatus;
 import com.sep.vox.domain.repository.AssessmentBlueprintSectionRepository;
+import com.sep.vox.domain.message.AssessmentBlueprintMessages;
+import com.sep.vox.domain.message.LocalizedIllegalArgumentException;
 
 @Service
 @RequiredArgsConstructor
@@ -34,13 +36,13 @@ public class UpdateAssessmentBlueprintSectionUseCase implements IUseCase<UpdateA
         AssessmentBlueprintSection section = editable.section();
         AssessmentBlueprintVersion version = editable.version();
         if (version.getStatus() != AssessmentBlueprintVersionStatus.DRAFT) {
-            throw new IllegalArgumentException("A section can only be edited while the version is DRAFT");
+            throw new LocalizedIllegalArgumentException(AssessmentBlueprintMessages.SECTION_EDITED_VERSION_DRAFT);
         }
 
         if (command.order() != section.getOrder()) {
             List<AssessmentBlueprintSection> siblings = assessmentBlueprintSectionRepository.findByBlueprintVersionId(version.getId());
             if (siblings.stream().anyMatch(s -> !s.getId().equals(section.getId()) && s.getOrder() == command.order())) {
-                throw new IllegalArgumentException("The section order already exists in this version");
+                throw new LocalizedIllegalArgumentException(AssessmentBlueprintMessages.SECTION_ORDER_ALREADY_EXISTS_VERSION);
             }
         }
 

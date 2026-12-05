@@ -1,5 +1,7 @@
 package com.sep.vox.application.port.input.usecase.assessmentschedule;
 
+import com.sep.vox.domain.message.AssessmentScheduleMessages;
+
 import com.sep.vox.domain.model.assessment.AssessmentSchedule;
 import com.sep.vox.domain.model.assessment.AssessmentScheduleProctor;
 import java.util.UUID;
@@ -39,19 +41,19 @@ public class RemoveAssessmentScheduleProctorUseCase implements IUseCase<DeleteAs
     @Transactional
     public UUID execute(DeleteAssessmentScheduleProctorCommand input) {
         AssessmentSchedule schedule = assessmentScheduleRepository.findById(input.scheduleId())
-            .orElseThrow(() -> new ResourceNotFoundException("Assessment schedule not found"));
+            .orElseThrow(() -> new ResourceNotFoundException(AssessmentScheduleMessages.ASSESSMENT_SCHEDULE_NOT_FOUND));
         if (!schedule.getAssessmentId().equals(input.assessmentId())) {
-            throw new ResourceNotFoundException("Assessment schedule not found");
+            throw new ResourceNotFoundException(AssessmentScheduleMessages.ASSESSMENT_SCHEDULE_NOT_FOUND);
         }
         Assessment assessment = assessmentRepository.findById(schedule.getAssessmentId())
-            .orElseThrow(() -> new ResourceNotFoundException("Assessment not found"));
+            .orElseThrow(() -> new ResourceNotFoundException(AssessmentScheduleMessages.ASSESSMENT_NOT_FOUND));
         authorize(assessment);
         AssessmentEditingGuard.requireScheduleEditable(assessment);
 
         AssessmentScheduleProctor proctor = assessmentScheduleProctorRepository.findById(input.proctorId())
-            .orElseThrow(() -> new ResourceNotFoundException("Proctor not found"));
+            .orElseThrow(() -> new ResourceNotFoundException(AssessmentScheduleMessages.PROCTOR_NOT_FOUND));
         if (!proctor.getScheduleId().equals(schedule.getId())) {
-            throw new ResourceNotFoundException("Proctor not found");
+            throw new ResourceNotFoundException(AssessmentScheduleMessages.PROCTOR_NOT_FOUND);
         }
 
         assessmentScheduleProctorRepository.deleteById(proctor.getId());
@@ -71,6 +73,6 @@ public class RemoveAssessmentScheduleProctorUseCase implements IUseCase<DeleteAs
         if (assessmentMemberRepository.existsByAssessmentIdAndUserIdAndRole(assessment.getId(), currentUserId, AssessmentMemberRole.CHAIR)) {
             return currentUserId;
         }
-        throw new ForbiddenException("Access denied");
+        throw new ForbiddenException(AssessmentScheduleMessages.ACCESS_DENIED);
     }
 }

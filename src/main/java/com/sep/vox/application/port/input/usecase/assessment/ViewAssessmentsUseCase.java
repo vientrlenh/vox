@@ -16,6 +16,7 @@ import com.sep.vox.domain.dto.AssessmentDto;
 import com.sep.vox.domain.mapper.AssessmentDtoMapper;
 import com.sep.vox.domain.repository.AssessmentRepository;
 import com.sep.vox.domain.repository.SchoolUserRepository;
+import com.sep.vox.domain.message.AssessmentMessages;
 
 @Service
 @RequiredArgsConstructor
@@ -38,7 +39,7 @@ public class ViewAssessmentsUseCase implements IUseCase<ViewAssessmentsQuery, Pa
             .anyMatch(role -> "SCHOOL_ADMIN".equals(role.roleCode()));
 
         if (!systemAdmin && currentSchoolId == null) {
-            throw new ForbiddenException("Access denied");
+            throw new ForbiddenException(AssessmentMessages.ACCESS_DENIED);
         }
 
         return findAccessibleAssessments(input, currentUserId, currentSchoolId, systemAdmin, schoolAdmin);

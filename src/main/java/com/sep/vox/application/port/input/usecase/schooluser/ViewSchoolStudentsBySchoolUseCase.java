@@ -13,6 +13,7 @@ import com.sep.vox.domain.common.PageResult;
 import com.sep.vox.domain.dto.SchoolUserDto;
 import com.sep.vox.domain.model.user.SchoolRoleCodes;
 import com.sep.vox.domain.repository.RoleRepository;
+import com.sep.vox.domain.message.SchoolUserMessages;
 
 @Service
 @RequiredArgsConstructor
@@ -25,7 +26,7 @@ public class ViewSchoolStudentsBySchoolUseCase implements IUseCase<ViewSchoolStu
     @Transactional(readOnly = true)
     public PageResult<SchoolUserDto> execute(ViewSchoolStudentsBySchoolQuery input) {
         Role role = roleRepository.findByCode(SchoolRoleCodes.STUDENT)
-            .orElseThrow(() -> new ResourceNotFoundException("Student role not found"));
+            .orElseThrow(() -> new ResourceNotFoundException(SchoolUserMessages.STUDENT_ROLE_NOT_FOUND));
 
         return viewSchoolUsersBySchoolUseCase.execute(new ViewSchoolUsersBySchoolQuery(
             input.schoolId(),

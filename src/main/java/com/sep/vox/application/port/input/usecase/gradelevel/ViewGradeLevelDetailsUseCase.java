@@ -16,6 +16,7 @@ import com.sep.vox.domain.model.gradelevel.GradeLevel;
 import com.sep.vox.domain.model.user.UserStatus;
 import com.sep.vox.domain.repository.GradeLevelRepository;
 import com.sep.vox.domain.repository.UserRepository;
+import com.sep.vox.domain.message.GradeLevelMessages;
 
 @Service
 @RequiredArgsConstructor
@@ -30,11 +31,11 @@ public class ViewGradeLevelDetailsUseCase implements IUseCase<ViewGradeLevelDeta
     public GradeLevelDto execute(ViewGradeLevelDetailsQuery input) {
         UUID currentUserId = userContextPort.getCurrentAuthenticatedUserId();
         if (!userRepository.existsByIdAndStatus(currentUserId, UserStatus.ACTIVE)) {
-            throw new UnauthorizedException("The account does not exist or has been locked.");
+            throw new UnauthorizedException(GradeLevelMessages.ACCOUNT_DOES_NOT_EXIST_OR_LOCKED);
         }
 
         GradeLevel gradeLevel = gradeLevelRepository.findById(input.gradeLevelId())
-            .orElseThrow(() -> new ResourceNotFoundException("Grade level not found."));
+            .orElseThrow(() -> new ResourceNotFoundException(GradeLevelMessages.GRADE_LEVEL_NOT_FOUND));
 
         return GradeLevelDto.toDto(gradeLevel);
     }

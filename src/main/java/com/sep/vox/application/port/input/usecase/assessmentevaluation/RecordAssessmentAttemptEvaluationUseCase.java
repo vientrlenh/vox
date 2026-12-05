@@ -1,5 +1,7 @@
 package com.sep.vox.application.port.input.usecase.assessmentevaluation;
 
+import com.sep.vox.domain.message.AssessmentEvaluationMessages;
+import com.sep.vox.domain.message.LocalizedIllegalArgumentException;
 import com.sep.vox.domain.model.assessmentpolicy.AssessmentPolicy;
 import com.sep.vox.domain.model.assessment.Assessment;
 import com.sep.vox.domain.model.assessment.AssessmentCandidateResult;
@@ -101,7 +103,7 @@ public class RecordAssessmentAttemptEvaluationUseCase implements IUseCase<Record
             () -> persistEvaluationInNewTransaction(input));
 
         if (persisted == null) {
-            throw new IllegalArgumentException("Cannot save the grading result for the answer");
+            throw new LocalizedIllegalArgumentException(AssessmentEvaluationMessages.CANNOT_SAVE_GRADING_RESULT_ANSWER);
         }
         return persisted;
     }
@@ -109,7 +111,7 @@ public class RecordAssessmentAttemptEvaluationUseCase implements IUseCase<Record
     private PersistedEvaluation persistEvaluationInNewTransaction(RecordAssessmentAttemptEvaluationCommand input) {
         UUID responseId = UUID.fromString(input.answerId());
         AssessmentItemResponse response = assessmentItemResponseRepository.findById(responseId)
-            .orElseThrow(() -> new ResourceNotFoundException("Could not find the answer for the evaluation"));
+            .orElseThrow(() -> new ResourceNotFoundException(AssessmentEvaluationMessages.COULD_NOT_FIND_ANSWER_EVALUATION));
 
         // A score finalized by a person beats the AI. There is no optimistic lock on
         // assessment_item_evaluations, so a regrading run by the AI (re-run, Kafka replay)
@@ -626,16 +628,16 @@ public class RecordAssessmentAttemptEvaluationUseCase implements IUseCase<Record
 
     private EvaluationContext resolveEvaluationContext(UUID sessionId) {
         AssessmentSession session = assessmentSessionRepository.findById(sessionId)
-            .orElseThrow(() -> new ResourceNotFoundException("Could not find the assessment session for the evaluation"));
+            .orElseThrow(() -> new ResourceNotFoundException(AssessmentEvaluationMessages.COULD_NOT_FIND_ASSESSMENT_SESSION_EVALUATION));
         Assessment assessment = assessmentRepository.findById(session.getAssessmentId())
-            .orElseThrow(() -> new ResourceNotFoundException("Could not find the assessment for the evaluation"));
+            .orElseThrow(() -> new ResourceNotFoundException(AssessmentEvaluationMessages.COULD_NOT_FIND_ASSESSMENT_EVALUATION));
         if (assessment.getAssessmentPolicyId() == null) {
-            throw new ResourceNotFoundException("The assessment has no assessment policy attached");
+            throw new ResourceNotFoundException(AssessmentEvaluationMessages.ASSESSMENT_HAS_NO_ASSESSMENT_POLICY_ATTACHED);
         }
         AssessmentPolicy policy = assessmentPolicyRepository.findById(assessment.getAssessmentPolicyId())
-            .orElseThrow(() -> new ResourceNotFoundException("Could not find the assessment policy for the assessment"));
+            .orElseThrow(() -> new ResourceNotFoundException(AssessmentEvaluationMessages.COULD_NOT_FIND_ASSESSMENT_POLICY_ASSESSMENT));
         RubricVersion rubricVersion = rubricVersionRepository.findById(policy.getRubricVersionId())
-            .orElseThrow(() -> new ResourceNotFoundException("Could not find the rubric version for the assessment"));
+            .orElseThrow(() -> new ResourceNotFoundException(AssessmentEvaluationMessages.COULD_NOT_FIND_RUBRIC_VERSION_ASSESSMENT));
         return new EvaluationContext(
             policy.getRubricVersionId(),
             assessment.getKind(),

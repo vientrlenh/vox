@@ -11,6 +11,7 @@ import com.sep.vox.application.port.input.service.AssessmentGradingAccessService
 import com.sep.vox.application.port.input.usecase.IUseCase;
 import com.sep.vox.application.query.dto.GradingTaskDetailInfo;
 import com.sep.vox.application.query.repository.AssessmentGradingQueryRepository;
+import com.sep.vox.domain.message.AssessmentGradingMessages;
 
 /**
  * The teacher's grading screen.
@@ -32,6 +33,6 @@ public class ViewGradingTaskDetailUseCase implements IUseCase<UUID, GradingTaskD
     public GradingTaskDetailInfo execute(UUID assignmentId) {
         UUID currentUserId = assessmentGradingAccessService.requireActiveUserId();
         return assessmentGradingQueryRepository.findTaskDetail(assignmentId, currentUserId)
-            .orElseThrow(() -> new ForbiddenException("SECURITY: You are not assigned to grade this submission."));
+            .orElseThrow(() -> new ForbiddenException(AssessmentGradingMessages.SECURITY_YOU_NOT_ASSIGNED_GRADE_SUBMISSION));
     }
 }

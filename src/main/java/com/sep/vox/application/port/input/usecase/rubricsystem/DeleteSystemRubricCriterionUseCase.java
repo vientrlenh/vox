@@ -15,6 +15,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.UUID;
+import com.sep.vox.domain.message.RubricSystemMessages;
+import com.sep.vox.domain.message.LocalizedIllegalArgumentException;
 
 @Service
 @RequiredArgsConstructor
@@ -33,9 +35,9 @@ public class DeleteSystemRubricCriterionUseCase implements IUseCase<DeleteSystem
         RubricVersion version = loadDraftVersionOfSystemRubric(command.versionId());
 
         RubricCriterion criterion = rubricCriterionRepository.findById(command.criterionId())
-                .orElseThrow(() -> new ResourceNotFoundException("Criterion not found."));
+                .orElseThrow(() -> new ResourceNotFoundException(RubricSystemMessages.CRITERION_NOT_FOUND));
         if (!criterion.getRubricVersionId().equals(version.getId())) {
-            throw new IllegalArgumentException("The criterion belongs to a different version.");
+            throw new LocalizedIllegalArgumentException(RubricSystemMessages.CRITERION_BELONGS_DIFFERENT_VERSION);
         }
 
         rubricCriterionRepository.deleteById(criterion.getId());
@@ -45,21 +47,21 @@ public class DeleteSystemRubricCriterionUseCase implements IUseCase<DeleteSystem
 
     private void requireActiveCurrentUser() {
         UUID currentUserId = userContextPort.getCurrentAuthenticatedUserId();
-        User currentUser = userRepository.findById(currentUserId).orElseThrow(() -> new UnauthorizedException("Account error."));
-        if (currentUser.getStatus() != UserStatus.ACTIVE) throw new UnauthorizedException("The account is locked.");
+        User currentUser = userRepository.findById(currentUserId).orElseThrow(() -> new UnauthorizedException(RubricSystemMessages.ACCOUNT_ERROR));
+        if (currentUser.getStatus() != UserStatus.ACTIVE) throw new UnauthorizedException(RubricSystemMessages.ACCOUNT_LOCKED);
     }
 
     private RubricVersion loadDraftVersionOfSystemRubric(UUID versionId) {
         RubricVersion version = rubricVersionRepository.findById(versionId)
-                .orElseThrow(() -> new ResourceNotFoundException("Version not found."));
+                .orElseThrow(() -> new ResourceNotFoundException(RubricSystemMessages.VERSION_NOT_FOUND));
         if (version.getStatus() != RubricStatus.DRAFT) {
-            throw new IllegalArgumentException("Can only be deleted while DRAFT.");
+            throw new LocalizedIllegalArgumentException(RubricSystemMessages.DELETED_WHILE_DRAFT);
         }
 
         Rubric rubric = rubricRepository.findById(version.getRubricId())
-                .orElseThrow(() -> new ResourceNotFoundException("Rubric not found."));
+                .orElseThrow(() -> new ResourceNotFoundException(RubricSystemMessages.RUBRIC_NOT_FOUND));
         if (rubric.getOwnerType() != RubricOwnerType.SYSTEM) {
-            throw new ForbiddenException("Cannot delete data of a school.");
+            throw new ForbiddenException(RubricSystemMessages.CANNOT_DELETE_DATA_SCHOOL);
         }
         return version;
     }

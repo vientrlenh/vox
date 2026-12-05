@@ -1,5 +1,7 @@
 package com.sep.vox.application.port.input.usecase.assessmentgrading;
 
+import com.sep.vox.domain.message.AssessmentGradingMessages;
+import com.sep.vox.domain.message.LocalizedIllegalArgumentException;
 import com.sep.vox.domain.model.assessment.AssessmentGradingAssignment;
 import java.time.Instant;
 import java.util.List;
@@ -58,14 +60,14 @@ public class ReassignGradingUseCase implements IUseCase<ReassignGradingCommand, 
 
     private void requireReassignable(AssessmentGradingAssignment assignment, UUID teacherId, UUID schoolId) {
         if (assignment.isCompleted()) {
-            throw new IllegalArgumentException("The teacher cannot be changed for a submission that has been graded.");
+            throw new LocalizedIllegalArgumentException(AssessmentGradingMessages.TEACHER_CANNOT_CHANGED_SUBMISSION_GRADED);
         }
         if (teacherId == null) {
-            throw new IllegalArgumentException("The teacher to assign is missing.");
+            throw new LocalizedIllegalArgumentException(AssessmentGradingMessages.TEACHER_ASSIGN_MISSING);
         }
         assessmentGradingAccessService.rejectClassTestCoordination(assignment.getCandidateResultId());
         if (!assessmentGradingAccessService.isTeacherOfSchool(teacherId, schoolId)) {
-            throw new IllegalArgumentException("The grader must be a teacher of the same school as the assessment.");
+            throw new LocalizedIllegalArgumentException(AssessmentGradingMessages.GRADER_MUST_TEACHER_SAME_SCHOOL_ASSESSMENT);
         }
         if (assignment.getRoundType() == GradingRoundType.APPEAL) {
             rejectPreviousGrader(assignment, teacherId);
@@ -76,9 +78,7 @@ public class ReassignGradingUseCase implements IUseCase<ReassignGradingCommand, 
         Set<UUID> conflicted = assessmentGradingQueryRepository
             .findTeacherIdsWithHumanEvaluation(assignment.getCandidateResultId());
         if (conflicted.contains(teacherId)) {
-            throw new IllegalArgumentException(
-                "This teacher has graded this submission before, so they cannot grade the appeal. "
-                    + "Change the grader on the appeal screen if an exception reason has to be recorded.");
+            throw new LocalizedIllegalArgumentException(AssessmentGradingMessages.TEACHER_GRADED_SUBMISSION_BEFORE_SO_THEY);
         }
     }
 

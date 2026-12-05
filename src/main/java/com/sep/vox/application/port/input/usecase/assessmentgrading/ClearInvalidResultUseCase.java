@@ -1,5 +1,6 @@
 package com.sep.vox.application.port.input.usecase.assessmentgrading;
 
+import com.sep.vox.domain.message.AssessmentGradingMessages;
 import com.sep.vox.domain.model.assessment.AssessmentCandidate;
 import com.sep.vox.domain.model.assessment.AssessmentCandidateResult;
 import java.time.Instant;
@@ -83,7 +84,7 @@ public class ClearInvalidResultUseCase implements IUseCase<GradingDecisionComman
 
     private void unblockCandidate(AssessmentCandidateResult result, UUID currentUserId, Instant now) {
         AssessmentCandidate candidate = assessmentCandidateRepository.findById(result.getCandidateId())
-            .orElseThrow(() -> new ResourceNotFoundException("Candidate of the submission not found."));
+            .orElseThrow(() -> new ResourceNotFoundException(AssessmentGradingMessages.CANDIDATE_SUBMISSION_NOT_FOUND));
         if (candidate.getBlockedAt() != null) {
             candidate.setBlockedAt(null);
             candidate.setUpdatedAt(now);

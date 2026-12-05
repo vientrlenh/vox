@@ -1,5 +1,8 @@
 package com.sep.vox.application.port.input.usecase.scoringrule;
 
+import com.sep.vox.domain.message.ScoringRuleMessages;
+import com.sep.vox.domain.message.LocalizedIllegalArgumentException;
+
 import com.sep.vox.domain.model.school.School;
 import com.sep.vox.domain.model.school.SchoolUser;
 import com.sep.vox.domain.model.user.User;
@@ -50,9 +53,9 @@ public class DeleteSchoolScoringRuleUseCase implements IUseCase<DeleteSchoolScor
 
     private ScoringRule requireRuleForPolicy(UUID ruleId, UUID policyId) {
         ScoringRule rule = scoringRuleRepository.findById(ruleId)
-                .orElseThrow(() -> new ResourceNotFoundException("Scoring Rule not found."));
+                .orElseThrow(() -> new ResourceNotFoundException(ScoringRuleMessages.SCORING_RULE_NOT_FOUND));
         if (!rule.getPolicyId().equals(policyId)) {
-            throw new ForbiddenException("SECURITY: This Scoring Rule does not belong to the specified Assessment Policy.");
+            throw new ForbiddenException(ScoringRuleMessages.SECURITY_SCORING_RULE_DOES_NOT_BELONG);
         }
         return rule;
     }
@@ -61,36 +64,36 @@ public class DeleteSchoolScoringRuleUseCase implements IUseCase<DeleteSchoolScor
     // scoring rules of a PUBLISHED Policy that is grading real exams). Call it after the ownership/scope checks.
     private void requireDraftStatus(AssessmentPolicy policy) {
         if (policy.getStatus() != AssessmentPolicyStatus.DRAFT) {
-            throw new IllegalArgumentException("A Scoring Rule can only be deleted while the Assessment Policy is in DRAFT status.");
+            throw new LocalizedIllegalArgumentException(ScoringRuleMessages.SCORING_RULE_CAN_ONLY_DELETED_WHILE);
         }
     }
 
     private void requireActiveSchoolAdminOf(UUID schoolId) {
         UUID currentUserId = userContextPort.getCurrentAuthenticatedUserId();
         User currentUser = userRepository.findById(currentUserId)
-                .orElseThrow(() -> new UnauthorizedException("Account not found."));
+                .orElseThrow(() -> new UnauthorizedException(ScoringRuleMessages.ACCOUNT_NOT_FOUND));
         if (currentUser.getStatus() != UserStatus.ACTIVE) {
-            throw new UnauthorizedException("The account has been locked.");
+            throw new UnauthorizedException(ScoringRuleMessages.ACCOUNT_HAS_BEEN_LOCKED);
         }
 
         SchoolUser schoolUser = schoolUserRepository.findByUserId(currentUserId)
-                .orElseThrow(() -> new ForbiddenException("Your account is not assigned to any school."));
+                .orElseThrow(() -> new ForbiddenException(ScoringRuleMessages.YOUR_ACCOUNT_NOT_ASSIGNED_ANY_SCHOOL));
         if (!schoolUser.getSchoolId().equals(schoolId)) {
-            throw new ForbiddenException("SECURITY: You are not allowed to interfere with the Assessment Policy of another school.");
+            throw new ForbiddenException(ScoringRuleMessages.SECURITY_YOU_NOT_ALLOWED_INTERFERE_ASSESSMENT);
         }
 
         School school = schoolRepository.findById(schoolId)
-                .orElseThrow(() -> new ResourceNotFoundException("School not found."));
+                .orElseThrow(() -> new ResourceNotFoundException(ScoringRuleMessages.SCHOOL_NOT_FOUND));
         if (!school.isActive()) {
-            throw new ForbiddenException("Action denied: this school is disabled in the system.");
+            throw new ForbiddenException(ScoringRuleMessages.ACTION_DENIED_SCHOOL_DISABLED_SYSTEM);
         }
     }
 
     private AssessmentPolicy requirePolicyOfSchool(UUID policyId, UUID schoolId) {
         AssessmentPolicy policy = assessmentPolicyRepository.findById(policyId)
-                .orElseThrow(() -> new ResourceNotFoundException("Assessment Policy not found."));
+                .orElseThrow(() -> new ResourceNotFoundException(ScoringRuleMessages.ASSESSMENT_POLICY_NOT_FOUND));
         if (policy.getSchoolId() == null || !policy.getSchoolId().equals(schoolId)) {
-            throw new ForbiddenException("SECURITY: You are not allowed to interfere with the Assessment Policy of another school.");
+            throw new ForbiddenException(ScoringRuleMessages.SECURITY_YOU_NOT_ALLOWED_INTERFERE_ASSESSMENT);
         }
         return policy;
     }

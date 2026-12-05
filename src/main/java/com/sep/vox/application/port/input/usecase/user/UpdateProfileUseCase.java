@@ -25,6 +25,8 @@ import com.sep.vox.domain.repository.UserRepository;
 import com.sep.vox.domain.valueobject.DateOfBirth;
 import com.sep.vox.domain.valueobject.FullName;
 import com.sep.vox.domain.valueobject.Phone;
+import com.sep.vox.domain.message.LocalizedIllegalArgumentException;
+import com.sep.vox.domain.message.UserMessages;
 
 /**
  * Lets users edit their own profile. Previously the {@code usecase/user} package had only three READ use cases,
@@ -51,9 +53,9 @@ public class UpdateProfileUseCase implements IUseCase<UpdateProfileCommand, User
         UUID callerId = userContextPort.getCurrentAuthenticatedUserId();
 
         User target = userRepository.findByIdForUpdate(callerId)
-            .orElseThrow(() -> new ResourceNotFoundException("User not found"));
+            .orElseThrow(() -> new ResourceNotFoundException(UserMessages.USER_NOT_FOUND));
         if (target.getStatus() != UserStatus.ACTIVE) {
-            throw new ForbiddenException("The account is not active");
+            throw new ForbiddenException(UserMessages.ACCOUNT_NOT_ACTIVE);
         }
 
         applyProvidedFields(target, input);
@@ -61,7 +63,7 @@ public class UpdateProfileUseCase implements IUseCase<UpdateProfileCommand, User
         try {
             userRepository.saveAndFlush(target);
         } catch (DataConflictException e) {
-            throw new ResourceDuplicatedException("Phone number already exists");
+            throw new ResourceDuplicatedException(UserMessages.PHONE_NUMBER_ALREADY_EXISTS);
         }
 
         return UserDtoMapper.toUserDto(target);
@@ -73,7 +75,7 @@ public class UpdateProfileUseCase implements IUseCase<UpdateProfileCommand, User
                 && !input.addressProvided()
                 && !input.dateOfBirthProvided()
                 && !input.avatarUrlProvided()) {
-            throw new IllegalArgumentException("At least one field must be provided to update");
+            throw new LocalizedIllegalArgumentException(UserMessages.AT_LEAST_ONE_FIELD_MUST_PROVIDED_UPDATE);
         }
     }
 
@@ -102,7 +104,7 @@ public class UpdateProfileUseCase implements IUseCase<UpdateProfileCommand, User
     private void applyFullName(User target, UpdateProfileCommand input) {
         String normalized = StringNormalization.trimAndCollapseSpaces(input.fullName());
         if (normalized == null || normalized.isBlank()) {
-            throw new IllegalArgumentException("Full name must not be empty");
+            throw new LocalizedIllegalArgumentException(UserMessages.FULL_NAME_MUST_NOT_EMPTY);
         }
         target.setFullName(new FullName(normalized));
     }
@@ -110,11 +112,11 @@ public class UpdateProfileUseCase implements IUseCase<UpdateProfileCommand, User
     private void applyPhone(User target, UpdateProfileCommand input) {
         String normalized = StringNormalization.normalizePhone(input.phone());
         if (normalized == null || normalized.isBlank()) {
-            throw new IllegalArgumentException("Phone number must not be empty");
+            throw new LocalizedIllegalArgumentException(UserMessages.PHONE_NUMBER_MUST_NOT_EMPTY);
         }
         Optional<User> existing = userRepository.findByPhone(normalized);
         if (existing.isPresent() && !existing.get().getId().equals(target.getId())) {
-            throw new ResourceDuplicatedException("Phone number already exists");
+            throw new ResourceDuplicatedException(UserMessages.PHONE_NUMBER_ALREADY_EXISTS);
         }
         target.setPhone(new Phone(normalized));
     }
@@ -137,7 +139,7 @@ public class UpdateProfileUseCase implements IUseCase<UpdateProfileCommand, User
             || userContextPort.isSchoolAdmin()
             || userContextPort.isTeacher();
         if (!mayManageOwnAvatar) {
-            throw new ForbiddenException("A student's avatar is updated by the school");
+            throw new ForbiddenException(UserMessages.STUDENTS_AVATAR_UPDATED_BY_SCHOOL);
         }
 
         // null/empty = request to REMOVE the photo; told apart from "field not sent" by the avatarUrlProvided flag.

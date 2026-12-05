@@ -1,5 +1,7 @@
 package com.sep.vox.application.port.input.usecase.assessmentpolicyschool;
 
+import com.sep.vox.domain.message.AssessmentPolicySchoolMessages;
+import com.sep.vox.domain.message.LocalizedIllegalArgumentException;
 import com.sep.vox.application.exception.ForbiddenException;
 import com.sep.vox.application.exception.ResourceNotFoundException;
 import com.sep.vox.application.exception.UnauthorizedException;
@@ -46,7 +48,7 @@ public class UpdateSchoolAssessmentPolicyUseCase implements IUseCase<UpdateAsses
         AssessmentPolicy policy = loadPolicyOfSchool(command);
 
         if (policy.getStatus() != AssessmentPolicyStatus.DRAFT) {
-            throw new IllegalArgumentException("An Assessment Policy can only be updated while it is DRAFT.");
+            throw new LocalizedIllegalArgumentException(AssessmentPolicySchoolMessages.ASSESSMENT_POLICY_CAN_ONLY_UPDATED_WHILE);
         }
 
         requireTargetBandWithinScope(command, policy);
@@ -60,29 +62,29 @@ public class UpdateSchoolAssessmentPolicyUseCase implements IUseCase<UpdateAsses
     private void requireActiveSchoolAdmin(UUID schoolId) {
         UUID currentUserId = userContextPort.getCurrentAuthenticatedUserId();
         User currentUser = userRepository.findById(currentUserId)
-                .orElseThrow(() -> new UnauthorizedException("Account not found."));
+                .orElseThrow(() -> new UnauthorizedException(AssessmentPolicySchoolMessages.ACCOUNT_NOT_FOUND));
         if (currentUser.getStatus() != UserStatus.ACTIVE) {
-            throw new UnauthorizedException("The account has been locked.");
+            throw new UnauthorizedException(AssessmentPolicySchoolMessages.ACCOUNT_HAS_BEEN_LOCKED);
         }
 
         SchoolUser schoolUser = schoolUserRepository.findByUserId(currentUserId)
-                .orElseThrow(() -> new ForbiddenException("Your account is not assigned to any school."));
+                .orElseThrow(() -> new ForbiddenException(AssessmentPolicySchoolMessages.YOUR_ACCOUNT_NOT_ASSIGNED_ANY_SCHOOL));
         if (!schoolUser.getSchoolId().equals(schoolId)) {
-            throw new ForbiddenException("SECURITY: You are not allowed to modify the Assessment Policy of another school.");
+            throw new ForbiddenException(AssessmentPolicySchoolMessages.SECURITY_YOU_NOT_ALLOWED_MODIFY_ASSESSMENT);
         }
 
         School school = schoolRepository.findById(schoolId)
-                .orElseThrow(() -> new ResourceNotFoundException("School not found."));
+                .orElseThrow(() -> new ResourceNotFoundException(AssessmentPolicySchoolMessages.SCHOOL_NOT_FOUND));
         if (!school.isActive()) {
-            throw new ForbiddenException("Action denied: this school has been deactivated in the system.");
+            throw new ForbiddenException(AssessmentPolicySchoolMessages.ACTION_DENIED_SCHOOL_HAS_BEEN_DEACTIVATED);
         }
     }
 
     private AssessmentPolicy loadPolicyOfSchool(UpdateAssessmentPolicyCommand command) {
         AssessmentPolicy policy = assessmentPolicyRepository.findById(command.policyId())
-                .orElseThrow(() -> new ResourceNotFoundException("Assessment Policy not found."));
+                .orElseThrow(() -> new ResourceNotFoundException(AssessmentPolicySchoolMessages.ASSESSMENT_POLICY_NOT_FOUND));
         if (policy.getSchoolId() == null || !policy.getSchoolId().equals(command.schoolId())) {
-            throw new ForbiddenException("SECURITY: You are not allowed to modify the Assessment Policy of another school.");
+            throw new ForbiddenException(AssessmentPolicySchoolMessages.SECURITY_YOU_NOT_ALLOWED_MODIFY_ASSESSMENT);
         }
         return policy;
     }
@@ -90,9 +92,9 @@ public class UpdateSchoolAssessmentPolicyUseCase implements IUseCase<UpdateAsses
     private void requireTargetBandWithinScope(UpdateAssessmentPolicyCommand command, AssessmentPolicy policy) {
         // frameworkVersionId stays the same and cannot be changed
         FrameworkResultBand targetBand = frameworkResultBandRepository.findById(command.targetFrameworkBandId())
-                .orElseThrow(() -> new ResourceNotFoundException("Target band (targetFrameworkBandId) not found."));
+                .orElseThrow(() -> new ResourceNotFoundException(AssessmentPolicySchoolMessages.TARGET_BAND_TARGETFRAMEWORKBANDID_NOT_FOUND));
         if (!targetBand.getFrameworkVersionId().equals(policy.getFrameworkVersionId())) {
-            throw new IllegalArgumentException("The target band must belong to the Framework Version of this Policy.");
+            throw new LocalizedIllegalArgumentException(AssessmentPolicySchoolMessages.TARGET_BAND_MUST_BELONG_FRAMEWORK_VERSION);
         }
 
         // Band ceiling per grade level. The scope cannot be edited here, so it is taken straight from the existing policy --
@@ -106,11 +108,11 @@ public class UpdateSchoolAssessmentPolicyUseCase implements IUseCase<UpdateAsses
     /** Validates the effective period against the end date that will be stored (omitted keeps the stored one). */
     private Instant effectiveToAfterValidation(UpdateAssessmentPolicyCommand command, AssessmentPolicy policy) {
         if (command.effectiveFrom() == null) {
-            throw new IllegalArgumentException("The effective start date (effectiveFrom) must not be empty.");
+            throw new LocalizedIllegalArgumentException(AssessmentPolicySchoolMessages.EFFECTIVE_START_DATE_EFFECTIVEFROM_MUST_NOT);
         }
         Instant effectiveTo = command.effectiveToProvided() ? command.effectiveTo() : policy.getEffectiveTo();
         if (effectiveTo != null && command.effectiveFrom().isAfter(effectiveTo)) {
-            throw new IllegalArgumentException("The effective start date must not be after the effective end date.");
+            throw new LocalizedIllegalArgumentException(AssessmentPolicySchoolMessages.EFFECTIVE_START_DATE_MUST_NOT_AFTER);
         }
         return effectiveTo;
     }

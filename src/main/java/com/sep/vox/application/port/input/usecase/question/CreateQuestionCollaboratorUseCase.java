@@ -1,5 +1,7 @@
 package com.sep.vox.application.port.input.usecase.question;
 
+import com.sep.vox.domain.message.QuestionMessages;
+import com.sep.vox.domain.message.LocalizedIllegalArgumentException;
 import com.sep.vox.domain.model.question.Question;
 import com.sep.vox.domain.model.question.QuestionBank;
 import java.time.Instant;
@@ -42,9 +44,9 @@ public class CreateQuestionCollaboratorUseCase implements IUseCase<CreateQuestio
         UUID currentUserId = userContextPort.getCurrentAuthenticatedUserId();
 
         Question question = questionRepository.findById(command.questionId())
-            .orElseThrow(() -> new ResourceNotFoundException("Question not found"));
+            .orElseThrow(() -> new ResourceNotFoundException(QuestionMessages.QUESTION_NOT_FOUND));
         QuestionBank bank = questionBankRepository.findById(question.getQuestionBankId())
-            .orElseThrow(() -> new ResourceNotFoundException("Question bank not found"));
+            .orElseThrow(() -> new ResourceNotFoundException(QuestionMessages.QUESTION_BANK_NOT_FOUND));
 
         validateCanAddCollaborator(question, bank, command, currentUserId);
 
@@ -64,11 +66,11 @@ public class CreateQuestionCollaboratorUseCase implements IUseCase<CreateQuestio
         validateSchoolQuestion(bank.getOwnerType());
 
         if (question.getStatus() == QuestionStatus.ARCHIVED) {
-            throw new IllegalArgumentException("Cannot add a collaborator to an ARCHIVED question");
+            throw new LocalizedIllegalArgumentException(QuestionMessages.CANNOT_ADD_COLLABORATOR_ARCHIVED_QUESTION);
         }
 
         if (currentUserId.equals(command.userId())) {
-            throw new IllegalArgumentException("Cannot add yourself as a collaborator");
+            throw new LocalizedIllegalArgumentException(QuestionMessages.CANNOT_ADD_YOURSELF_COLLABORATOR);
         }
 
         validateCollaboratorEligibility(bank, command);
@@ -77,29 +79,29 @@ public class CreateQuestionCollaboratorUseCase implements IUseCase<CreateQuestio
     private void validateCollaboratorEligibility(QuestionBank bank, CreateQuestionCollaboratorCommand command) {
         UUID schoolId = bank.getSchoolId();
         if (schoolId == null || !schoolUserRepository.existsBySchoolIdAndUserId(schoolId, command.userId())) {
-            throw new ForbiddenException("The collaborator must belong to the same school");
+            throw new ForbiddenException(QuestionMessages.COLLABORATOR_MUST_BELONG_SAME_SCHOOL);
         }
 
         boolean isTeacher = userRoleQueryRepository.findByUserIdWithRoleInfo(command.userId()).stream()
             .anyMatch(role -> "TEACHER".equals(role.roleCode()));
         if (!isTeacher) {
-            throw new IllegalArgumentException("A question can only be shared with a teacher");
+            throw new LocalizedIllegalArgumentException(QuestionMessages.QUESTION_SHARED_TEACHER);
         }
 
         if (questionCollaboratorRepository.findByQuestionIdAndUserId(command.questionId(), command.userId()).isPresent()) {
-            throw new IllegalArgumentException("This user is already a collaborator of the question");
+            throw new LocalizedIllegalArgumentException(QuestionMessages.USER_ALREADY_COLLABORATOR_QUESTION);
         }
     }
 
     private void validateOwner(Question question, UUID currentUserId) {
         if (!question.isCreatedBy(currentUserId)) {
-            throw new ForbiddenException("Only the owner can manage collaborators");
+            throw new ForbiddenException(QuestionMessages.OWNER_MANAGE_COLLABORATORS);
         }
     }
 
     private void validateSchoolQuestion(QuestionBankOwnerType ownerType) {
         if (ownerType != QuestionBankOwnerType.SCHOOL) {
-            throw new IllegalArgumentException("Only a question in a school bank can have collaborators");
+            throw new LocalizedIllegalArgumentException(QuestionMessages.QUESTION_SCHOOL_BANK_HAVE_COLLABORATORS);
         }
     }
 }

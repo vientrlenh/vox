@@ -1,5 +1,7 @@
 package com.sep.vox.application.port.input.usecase.question;
 
+import com.sep.vox.domain.message.QuestionMessages;
+import com.sep.vox.domain.message.LocalizedIllegalArgumentException;
 import com.sep.vox.domain.model.question.Question;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
@@ -36,7 +38,7 @@ public class CreateQuestionAssetUseCase implements IUseCase<CreateQuestionAssetM
         UUID currentUserId = userContextPort.getCurrentAuthenticatedUserId();
 
         Question question = questionRepository.findById(command.questionId())
-            .orElseThrow(() -> new ResourceNotFoundException("Question not found"));
+            .orElseThrow(() -> new ResourceNotFoundException(QuestionMessages.QUESTION_NOT_FOUND));
         boolean immutable = questionEditAccessService.authorizeEditing(question, currentUserId);
 
         Question targetQuestion = immutable
@@ -54,7 +56,7 @@ public class CreateQuestionAssetUseCase implements IUseCase<CreateQuestionAssetM
 
     private void validateNewAsset(UUID questionId, CreateQuestionAssetMutationCommand command) {
         if (questionAssetRepository.existsByQuestionId(questionId)) {
-            throw new IllegalArgumentException("The question already has an asset; edit or delete the existing asset first");
+            throw new LocalizedIllegalArgumentException(QuestionMessages.QUESTION_ALREADY_HAS_ASSET_EDIT_DELETE);
         }
 
         validateAssetOrder(questionId, command.order(), null);
@@ -84,7 +86,7 @@ public class CreateQuestionAssetUseCase implements IUseCase<CreateQuestionAssetM
         boolean duplicated = questionAssetRepository.findByQuestionId(questionId).stream()
             .anyMatch(asset -> asset.getOrder() == order && !asset.getId().equals(currentAssetId));
         if (duplicated) {
-            throw new IllegalArgumentException("Question asset order must not be duplicated");
+            throw new LocalizedIllegalArgumentException(QuestionMessages.QUESTION_ASSET_ORDER_MUST_NOT_DUPLICATED);
         }
     }
 

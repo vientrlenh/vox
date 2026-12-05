@@ -26,6 +26,9 @@ import org.springframework.transaction.annotation.Transactional;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.UUID;
+import com.sep.vox.domain.message.RubricSystemMessages;
+import com.sep.vox.domain.message.MessageKey;
+import com.sep.vox.domain.message.LocalizedIllegalArgumentException;
 
 @Service
 @RequiredArgsConstructor
@@ -47,7 +50,7 @@ public class UpdateSystemRubricVersionUseCase
 
         String safeName = normalizeRequiredText(
                 command.name(),
-                "The Rubric version name must not be empty."
+                RubricSystemMessages.RUBRIC_VERSION_NAME_MUST_NOT_EMPTY
         );
 
         boolean descriptionBlank = isBlankDescription(command.description());
@@ -76,30 +79,30 @@ public class UpdateSystemRubricVersionUseCase
         UUID currentUserId = userContextPort.getCurrentAuthenticatedUserId();
 
         if (!userRepository.existsByIdAndStatus(currentUserId, UserStatus.ACTIVE)) {
-            throw new UnauthorizedException("The account does not exist or is locked.");
+            throw new UnauthorizedException(RubricSystemMessages.ACCOUNT_DOES_NOT_EXIST_LOCKED);
         }
     }
 
     private RubricVersion loadDraftVersionOfSystemRubric(UUID versionId) {
         RubricVersion version = rubricVersionRepository.findById(versionId)
                 .orElseThrow(() ->
-                        new ResourceNotFoundException("Rubric Version not found.")
+                        new ResourceNotFoundException(RubricSystemMessages.RUBRIC_VERSION_NOT_FOUND_3)
                 );
 
         if (version.getStatus() != RubricStatus.DRAFT) {
-            throw new IllegalArgumentException(
-                    "Information can only be updated while the version is in DRAFT status."
+            throw new LocalizedIllegalArgumentException(
+                    RubricSystemMessages.INFORMATION_UPDATED_WHILE_VERSION_DRAFT_STATUS
             );
         }
 
         Rubric rubric = rubricRepository.findById(version.getRubricId())
                 .orElseThrow(() ->
-                        new ResourceNotFoundException("Parent Rubric not found.")
+                        new ResourceNotFoundException(RubricSystemMessages.PARENT_RUBRIC_NOT_FOUND)
                 );
 
         if (rubric.getOwnerType() != RubricOwnerType.SYSTEM) {
             throw new ForbiddenException(
-                    "Action denied: this Rubric belongs to a School."
+                    RubricSystemMessages.ACTION_DENIED_RUBRIC_BELONGS_SCHOOL
             );
         }
         return version;
@@ -117,8 +120,8 @@ public class UpdateSystemRubricVersionUseCase
 
         if (finalEffectiveTo != null
                 && finalEffectiveFrom.isAfter(finalEffectiveTo)) {
-            throw new IllegalArgumentException(
-                    "The effective start date must not be later than the effective end date."
+            throw new LocalizedIllegalArgumentException(
+                    RubricSystemMessages.EFFECTIVE_START_DATE_MUST_NOT_LATER
             );
         }
     }
@@ -131,8 +134,8 @@ public class UpdateSystemRubricVersionUseCase
                 ? command.scoringScaleMax() : version.getScoringScaleMax();
 
         if (finalScoreMin.compareTo(finalScoreMax) > 0) {
-            throw new IllegalArgumentException(
-                    "The minimum score must not be greater than the maximum score."
+            throw new LocalizedIllegalArgumentException(
+                    RubricSystemMessages.MINIMUM_SCORE_MUST_NOT_GREATER_THAN
             );
         }
 
@@ -168,21 +171,21 @@ public class UpdateSystemRubricVersionUseCase
                     safeMethod
             );
         } catch (DataConflictException e) {
-            throw new IllegalArgumentException(
-                    "Cannot update the Rubric Version because the data is duplicated or invalid."
+            throw new LocalizedIllegalArgumentException(
+                    RubricSystemMessages.CANNOT_UPDATE_RUBRIC_VERSION_BECAUSE_DATA
             );
         }
     }
 
-    private String normalizeRequiredText(String value, String errorMessage) {
+    private String normalizeRequiredText(String value, MessageKey errorMessage) {
         if (value == null) {
-            throw new IllegalArgumentException(errorMessage);
+            throw new LocalizedIllegalArgumentException(errorMessage);
         }
 
         String normalizedValue = StringNormalization.trimAndCollapseSpaces(value);
 
         if (normalizedValue.isBlank()) {
-            throw new IllegalArgumentException(errorMessage);
+            throw new LocalizedIllegalArgumentException(errorMessage);
         }
 
         return normalizedValue;

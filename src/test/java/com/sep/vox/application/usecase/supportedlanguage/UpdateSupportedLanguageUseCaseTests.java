@@ -26,6 +26,8 @@ import com.sep.vox.application.response.input.supportedlanguage.UpdateSupportedL
 import com.sep.vox.domain.model.supportedlanguage.SupportedLanguage;
 import com.sep.vox.domain.repository.SupportedLanguageRepository;
 import com.sep.vox.domain.valueobject.LanguageCode;
+import com.sep.vox.domain.message.SupportedLanguageMessages;
+import com.sep.vox.support.MessageTestSupport;
 
 class UpdateSupportedLanguageUseCaseTests {
 
@@ -121,7 +123,9 @@ class UpdateSupportedLanguageUseCaseTests {
 
         ResourceDuplicatedException exception = assertThrows(ResourceDuplicatedException.class, () -> useCase.execute(command));
 
-        assertThat(exception).hasMessage("Language already exists with code: FR");
+        assertThat(exception).hasMessage(SupportedLanguageMessages.LANGUAGE_ALREADY_EXISTS_WITH_CODE.key());
+        assertThat(MessageTestSupport.text(SupportedLanguageMessages.LANGUAGE_ALREADY_EXISTS_WITH_CODE, MessageTestSupport.ENGLISH, "FR")).isEqualTo("Language already exists with code: FR");
+        assertThat(MessageTestSupport.text(SupportedLanguageMessages.LANGUAGE_ALREADY_EXISTS_WITH_CODE, MessageTestSupport.VIETNAMESE, "FR")).isEqualTo("\u0110\u00e3 t\u1ed3n t\u1ea1i ng\u00f4n ng\u1eef v\u1edbi m\u00e3: FR");
         verify(supportedLanguageRepository, never()).updateMutableFields(any(), any(), any(Boolean.class), any(), any(Boolean.class),
             any(), any(Boolean.class), any(), any(Boolean.class));
     }
@@ -156,7 +160,9 @@ class UpdateSupportedLanguageUseCaseTests {
 
         IllegalArgumentException exception = assertThrows(IllegalArgumentException.class, () -> useCase.execute(command));
 
-        assertThat(exception).hasMessage("At least one field must be provided to update");
+        assertThat(exception).hasMessage(SupportedLanguageMessages.AT_LEAST_ONE_FIELD_MUST_PROVIDED_UPDATE.key());
+        assertThat(MessageTestSupport.text(SupportedLanguageMessages.AT_LEAST_ONE_FIELD_MUST_PROVIDED_UPDATE, MessageTestSupport.ENGLISH)).isEqualTo("At least one field must be provided to update");
+        assertThat(MessageTestSupport.text(SupportedLanguageMessages.AT_LEAST_ONE_FIELD_MUST_PROVIDED_UPDATE, MessageTestSupport.VIETNAMESE)).isEqualTo("C\u1ea7n cung c\u1ea5p \u00edt nh\u1ea5t m\u1ed9t tr\u01b0\u1eddng \u0111\u1ec3 c\u1eadp nh\u1eadt");
         verify(supportedLanguageRepository, never()).updateMutableFields(any(), any(), any(Boolean.class), any(), any(Boolean.class),
             any(), any(Boolean.class), any(), any(Boolean.class));
     }
@@ -168,7 +174,9 @@ class UpdateSupportedLanguageUseCaseTests {
 
         IllegalArgumentException exception = assertThrows(IllegalArgumentException.class, () -> useCase.execute(command));
 
-        assertThat(exception).hasMessage("Language name must not be empty");
+        assertThat(exception).hasMessage(SupportedLanguageMessages.LANGUAGE_NAME_MUST_NOT_EMPTY.key());
+        assertThat(MessageTestSupport.text(SupportedLanguageMessages.LANGUAGE_NAME_MUST_NOT_EMPTY, MessageTestSupport.ENGLISH)).isEqualTo("Language name must not be empty");
+        assertThat(MessageTestSupport.text(SupportedLanguageMessages.LANGUAGE_NAME_MUST_NOT_EMPTY, MessageTestSupport.VIETNAMESE)).isEqualTo("T\u00ean ng\u00f4n ng\u1eef kh\u00f4ng \u0111\u01b0\u1ee3c \u0111\u1ec3 tr\u1ed1ng");
         verify(supportedLanguageRepository, never()).updateMutableFields(any(), any(), any(Boolean.class), any(), any(Boolean.class),
             any(), any(Boolean.class), any(), any(Boolean.class));
     }
@@ -191,7 +199,9 @@ class UpdateSupportedLanguageUseCaseTests {
 
         IllegalArgumentException exception = assertThrows(IllegalArgumentException.class, () -> useCase.execute(command));
 
-        assertThat(exception).hasMessage("Language description must not exceed 2048 characters");
+        assertThat(exception).hasMessage(SupportedLanguageMessages.LANGUAGE_DESCRIPTION_MUST_NOT_EXCEED_CHARACTERS.key());
+        assertThat(MessageTestSupport.text(SupportedLanguageMessages.LANGUAGE_DESCRIPTION_MUST_NOT_EXCEED_CHARACTERS, MessageTestSupport.ENGLISH)).isEqualTo("Language description must not exceed 2048 characters");
+        assertThat(MessageTestSupport.text(SupportedLanguageMessages.LANGUAGE_DESCRIPTION_MUST_NOT_EXCEED_CHARACTERS, MessageTestSupport.VIETNAMESE)).isEqualTo("M\u00f4 t\u1ea3 ng\u00f4n ng\u1eef kh\u00f4ng \u0111\u01b0\u1ee3c v\u01b0\u1ee3t qu\u00e1 2048 k\u00fd t\u1ef1");
         verify(supportedLanguageRepository, never()).updateMutableFields(any(), any(), any(Boolean.class), any(), any(Boolean.class),
             any(), any(Boolean.class), any(), any(Boolean.class));
     }
@@ -215,7 +225,9 @@ class UpdateSupportedLanguageUseCaseTests {
 
         ResourceNotFoundException exception = assertThrows(ResourceNotFoundException.class, () -> useCase.execute(command));
 
-        assertThat(exception).hasMessage("Language not found");
+        assertThat(exception).hasMessage(SupportedLanguageMessages.LANGUAGE_NOT_FOUND.key());
+        assertThat(MessageTestSupport.text(SupportedLanguageMessages.LANGUAGE_NOT_FOUND, MessageTestSupport.ENGLISH)).isEqualTo("Language not found");
+        assertThat(MessageTestSupport.text(SupportedLanguageMessages.LANGUAGE_NOT_FOUND, MessageTestSupport.VIETNAMESE)).isEqualTo("Kh\u00f4ng t\u00ecm th\u1ea5y ng\u00f4n ng\u1eef");
     }
 
     @Test
@@ -237,7 +249,9 @@ class UpdateSupportedLanguageUseCaseTests {
 
         ResourceDuplicatedException exception = assertThrows(ResourceDuplicatedException.class, () -> useCase.execute(command));
 
-        assertThat(exception).hasMessage("Language already exists with code: FR");
+        assertThat(exception).hasMessage(SupportedLanguageMessages.LANGUAGE_ALREADY_EXISTS_WITH_CODE.key());
+        assertThat(MessageTestSupport.text(SupportedLanguageMessages.LANGUAGE_ALREADY_EXISTS_WITH_CODE, MessageTestSupport.ENGLISH, "FR")).isEqualTo("Language already exists with code: FR");
+        assertThat(MessageTestSupport.text(SupportedLanguageMessages.LANGUAGE_ALREADY_EXISTS_WITH_CODE, MessageTestSupport.VIETNAMESE, "FR")).isEqualTo("\u0110\u00e3 t\u1ed3n t\u1ea1i ng\u00f4n ng\u1eef v\u1edbi m\u00e3: FR");
     }
 
     private static SupportedLanguage language(UUID id, String code, String name, String description, boolean active) {

@@ -1,5 +1,7 @@
 package com.sep.vox.application.port.input.usecase.assessmentpolicyteacher;
 
+import com.sep.vox.domain.message.AssessmentPolicyTeacherMessages;
+import com.sep.vox.domain.message.LocalizedIllegalArgumentException;
 import com.sep.vox.application.exception.ForbiddenException;
 import com.sep.vox.application.exception.ResourceNotFoundException;
 import com.sep.vox.application.exception.UnauthorizedException;
@@ -40,7 +42,7 @@ public class ViewTeacherAssessmentPoliciesUseCase implements IUseCase<ViewTeache
         UUID schoolId = requireActiveSchoolOfCaller();
 
         if (query.effectiveFrom() != null && query.effectiveTo() != null && query.effectiveFrom().isAfter(query.effectiveTo())) {
-            throw new IllegalArgumentException("The effectiveFrom/effectiveTo period is invalid.");
+            throw new LocalizedIllegalArgumentException(AssessmentPolicyTeacherMessages.EFFECTIVEFROM_EFFECTIVETO_PERIOD_INVALID);
         }
 
         // A Teacher may only see PUBLISHED policies
@@ -53,18 +55,18 @@ public class ViewTeacherAssessmentPoliciesUseCase implements IUseCase<ViewTeache
     private UUID requireActiveSchoolOfCaller() {
         UUID currentUserId = userContextPort.getCurrentAuthenticatedUserId();
         User currentUser = userRepository.findById(currentUserId)
-                .orElseThrow(() -> new UnauthorizedException("The account does not exist."));
+                .orElseThrow(() -> new UnauthorizedException(AssessmentPolicyTeacherMessages.ACCOUNT_DOES_NOT_EXIST));
         if (currentUser.getStatus() != UserStatus.ACTIVE) {
-            throw new UnauthorizedException("The account is locked.");
+            throw new UnauthorizedException(AssessmentPolicyTeacherMessages.ACCOUNT_LOCKED);
         }
 
         SchoolUser schoolUser = schoolUserRepository.findByUserId(currentUserId)
-                .orElseThrow(() -> new ForbiddenException("Your account is not linked to any school."));
+                .orElseThrow(() -> new ForbiddenException(AssessmentPolicyTeacherMessages.YOUR_ACCOUNT_NOT_LINKED_ANY_SCHOOL));
 
         School school = schoolRepository.findById(schoolUser.getSchoolId())
-                .orElseThrow(() -> new ResourceNotFoundException("School not found."));
+                .orElseThrow(() -> new ResourceNotFoundException(AssessmentPolicyTeacherMessages.SCHOOL_NOT_FOUND));
         if (!school.isActive()) {
-            throw new ForbiddenException("Action denied: this school has been deactivated.");
+            throw new ForbiddenException(AssessmentPolicyTeacherMessages.ACTION_DENIED_SCHOOL_HAS_BEEN_DEACTIVATED);
         }
         return schoolUser.getSchoolId();
     }

@@ -1,5 +1,6 @@
 package com.sep.vox.application.port.input.usecase.questionbank;
 
+import com.sep.vox.domain.message.QuestionBankMessages;
 import com.sep.vox.domain.model.school.SchoolUser;
 
 import java.util.UUID;
@@ -34,7 +35,7 @@ public class CreateSchoolQuestionBankUseCase implements IUseCase<CreateSchoolQue
 
         UUID currentUserId = userContextPort.getCurrentAuthenticatedUserId();
         SchoolUser schoolUser = schoolUserRepository.findByUserId(currentUserId)
-            .orElseThrow(() -> new ForbiddenException("Invalid access"));
+            .orElseThrow(() -> new ForbiddenException(QuestionBankMessages.INVALID_ACCESS));
 
         QuestionBank questionBank = QuestionBank.create(
             command.languageId(), 

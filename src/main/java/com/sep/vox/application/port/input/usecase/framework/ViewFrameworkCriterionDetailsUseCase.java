@@ -11,6 +11,7 @@ import com.sep.vox.application.port.input.usecase.IUseCase;
 import com.sep.vox.domain.dto.FrameworkCriterionDto;
 import com.sep.vox.domain.mapper.FrameworkCriterionDtoMapper;
 import com.sep.vox.domain.repository.FrameworkCriterionRepository;
+import com.sep.vox.domain.message.FrameworkMessages;
 
 // Root query for System Admin: details of one FrameworkCriterion by ID, regardless of the Version status.
 @Service
@@ -23,7 +24,7 @@ public class ViewFrameworkCriterionDetailsUseCase implements IUseCase<ViewFramew
     @Transactional(readOnly = true)
     public FrameworkCriterionDto execute(ViewFrameworkCriterionDetailsQuery query) {
         FrameworkCriterion criterion = frameworkCriterionRepository.findById(query.criterionId())
-                .orElseThrow(() -> new ResourceNotFoundException("Criterion not found."));
+                .orElseThrow(() -> new ResourceNotFoundException(FrameworkMessages.CRITERION_NOT_FOUND_2));
 
         return FrameworkCriterionDtoMapper.toDto(criterion);
     }

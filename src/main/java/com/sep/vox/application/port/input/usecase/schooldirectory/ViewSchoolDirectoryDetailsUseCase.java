@@ -11,6 +11,7 @@ import com.sep.vox.application.port.input.usecase.IUseCase;
 import com.sep.vox.domain.dto.SchoolDirectoryDto;
 import com.sep.vox.domain.mapper.SchoolDirectoryDtoMapper;
 import com.sep.vox.domain.repository.SchoolDirectoryRepository;
+import com.sep.vox.domain.message.SchoolDirectoryMessages;
 
 @Service
 @RequiredArgsConstructor
@@ -21,7 +22,7 @@ public class ViewSchoolDirectoryDetailsUseCase implements IUseCase<ViewSchoolDir
     @Override
     @Transactional(readOnly = true)
     public SchoolDirectoryDto execute(ViewSchoolDirectoryDetailsQuery input) {
-        SchoolDirectory directory = schoolDirectoryRepository.findById(input.id()).orElseThrow(() -> new ResourceNotFoundException("The requested school directory entry was not found"));
+        SchoolDirectory directory = schoolDirectoryRepository.findById(input.id()).orElseThrow(() -> new ResourceNotFoundException(SchoolDirectoryMessages.REQUESTED_SCHOOL_DIRECTORY_ENTRY_WAS_NOT));
         return SchoolDirectoryDtoMapper.toSchoolDirectoryDto(directory);
     }
     

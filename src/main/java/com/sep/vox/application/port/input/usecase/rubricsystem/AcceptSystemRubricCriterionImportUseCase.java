@@ -25,6 +25,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.UUID;
+import com.sep.vox.domain.message.RubricSystemMessages;
+import com.sep.vox.domain.message.LocalizedIllegalArgumentException;
 
 @Service
 @RequiredArgsConstructor
@@ -69,19 +71,19 @@ public class AcceptSystemRubricCriterionImportUseCase implements IUseCase<Accept
 
     private void requireActiveCurrentUser() {
         UUID currentUserId = userContextPort.getCurrentAuthenticatedUserId();
-        User currentUser = userRepository.findById(currentUserId).orElseThrow(() -> new UnauthorizedException("The account does not exist."));
-        if (currentUser.getStatus() != UserStatus.ACTIVE) throw new UnauthorizedException("The account is locked.");
+        User currentUser = userRepository.findById(currentUserId).orElseThrow(() -> new UnauthorizedException(RubricSystemMessages.ACCOUNT_DOES_NOT_EXIST));
+        if (currentUser.getStatus() != UserStatus.ACTIVE) throw new UnauthorizedException(RubricSystemMessages.ACCOUNT_LOCKED);
     }
 
     private ImportSession loadPreviewedSession(AcceptRubricCriterionImportCommand command) {
         ImportSession session = importSessionRepository.findById(command.sessionId())
-                .orElseThrow(() -> new ResourceNotFoundException("Import session not found."));
+                .orElseThrow(() -> new ResourceNotFoundException(RubricSystemMessages.IMPORT_SESSION_NOT_FOUND));
 
         if (session.getType() != ImportType.RUBRIC_CRITERION || session.getImportedEntityId() == null) {
-            throw new IllegalArgumentException("This session is not a Rubric Criterion import.");
+            throw new LocalizedIllegalArgumentException(RubricSystemMessages.SESSION_NOT_RUBRIC_CRITERION_IMPORT);
         }
         if (session.getStatus() != ImportSessionStatus.PREVIEWED) {
-            throw new IllegalArgumentException("Only sessions in PREVIEWED status can be accepted.");
+            throw new LocalizedIllegalArgumentException(RubricSystemMessages.SESSIONS_PREVIEWED_STATUS_ACCEPTED);
         }
         return session;
     }
@@ -89,11 +91,11 @@ public class AcceptSystemRubricCriterionImportUseCase implements IUseCase<Accept
     // Security: the target rubric version must belong to a SYSTEM rubric.
     private void requireSystemOwnedRubric(ImportSession session) {
         UUID versionId = session.getImportedEntityId();
-        RubricVersion version = rubricVersionRepository.findById(versionId).orElseThrow(() -> new ResourceNotFoundException("Rubric version not found."));
-        Rubric rubric = rubricRepository.findById(version.getRubricId()).orElseThrow(() -> new ResourceNotFoundException("Parent Rubric not found."));
+        RubricVersion version = rubricVersionRepository.findById(versionId).orElseThrow(() -> new ResourceNotFoundException(RubricSystemMessages.RUBRIC_VERSION_NOT_FOUND));
+        Rubric rubric = rubricRepository.findById(version.getRubricId()).orElseThrow(() -> new ResourceNotFoundException(RubricSystemMessages.PARENT_RUBRIC_NOT_FOUND));
 
         if (rubric.getOwnerType() != RubricOwnerType.SYSTEM) {
-            throw new ForbiddenException("Security: this Rubric belongs to a school. A System Admin is not allowed to interfere.");
+            throw new ForbiddenException(RubricSystemMessages.SECURITY_RUBRIC_BELONGS_SCHOOL_SYSTEM_ADMIN);
         }
     }
 }

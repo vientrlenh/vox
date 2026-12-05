@@ -1,5 +1,6 @@
 package com.sep.vox.application.port.input.usecase.assessmentgrading;
 
+import com.sep.vox.domain.message.AssessmentGradingMessages;
 import com.sep.vox.domain.model.assessment.Assessment;
 import java.util.UUID;
 
@@ -42,7 +43,7 @@ public class PreviewBulkFinalizeUseCase implements IUseCase<UUID, BulkFinalizePr
     public BulkFinalizePreviewInfo execute(UUID assessmentId) {
         UUID currentUserId = assessmentGradingAccessService.requireActiveUserId();
         Assessment assessment = assessmentRepository.findById(assessmentId)
-            .orElseThrow(() -> new ResourceNotFoundException("Assessment not found."));
+            .orElseThrow(() -> new ResourceNotFoundException(AssessmentGradingMessages.ASSESSMENT_NOT_FOUND));
         assessmentGradingAccessService.authorizeSchoolAdminOrAssessmentChair(
             assessment.getSchoolId(), assessment.getId(), currentUserId);
         return assessmentGradingQueryRepository.previewBulkFinalize(assessment.getSchoolId(), assessmentId);

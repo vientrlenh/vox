@@ -1,5 +1,7 @@
 package com.sep.vox.application.port.input.usecase.questionbank;
 
+import com.sep.vox.domain.message.QuestionBankMessages;
+import com.sep.vox.domain.message.LocalizedIllegalArgumentException;
 import com.sep.vox.domain.model.question.QuestionBank;
 
 import java.util.UUID;
@@ -38,12 +40,12 @@ public class UpdateQuestionBankUseCase implements IUseCase<UpdateQuestionBankCom
             .orElse(null);
 
         QuestionBank questionBank = questionBankRepository.findById(command.id())
-            .orElseThrow(() -> new ResourceNotFoundException("Question bank not found"));
+            .orElseThrow(() -> new ResourceNotFoundException(QuestionBankMessages.QUESTION_BANK_NOT_FOUND));
 
         validateAccess(questionBank.getOwnerType(), questionBank.getSchoolId(), currentSchoolId);
 
         if (questionBank.getStatus() != QuestionBankStatus.DRAFT) {
-            throw new IllegalArgumentException("Only a question bank in DRAFT status can be updated");
+            throw new LocalizedIllegalArgumentException(QuestionBankMessages.ONLY_QUESTION_BANK_DRAFT_STATUS_CAN_2);
         }
 
         if (command.name() != null) {
@@ -58,12 +60,12 @@ public class UpdateQuestionBankUseCase implements IUseCase<UpdateQuestionBankCom
     private void validateAccess(QuestionBankOwnerType ownerType, java.util.UUID schoolId, java.util.UUID currentSchoolId) {
         if (ownerType == QuestionBankOwnerType.SYSTEM) {
             if (!userContextPort.isSystemAdmin()) {
-                throw new ForbiddenException("Access denied");
+                throw new ForbiddenException(QuestionBankMessages.ACCESS_DENIED);
             }
             return;
         }
         if (currentSchoolId == null || !currentSchoolId.equals(schoolId)) {
-            throw new ForbiddenException("Access denied");
+            throw new ForbiddenException(QuestionBankMessages.ACCESS_DENIED);
         }
     }
 

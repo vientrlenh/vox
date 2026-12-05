@@ -22,6 +22,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.UUID;
+import com.sep.vox.domain.message.RubricSystemMessages;
 
 @Service
 @RequiredArgsConstructor
@@ -40,7 +41,7 @@ public class ViewSystemRubricCriterionDetailsUseCase implements IUseCase<ViewSys
         requireActiveCurrentUser();
 
         RubricCriterion criterion = rubricCriterionRepository.findById(query.criterionId())
-                .orElseThrow(() -> new ResourceNotFoundException("Criterion not found."));
+                .orElseThrow(() -> new ResourceNotFoundException(RubricSystemMessages.CRITERION_NOT_FOUND));
         requireSystemOwnedCriterion(criterion);
 
         return rubricCriterionDtoMapper.toDto(criterion);
@@ -49,19 +50,19 @@ public class ViewSystemRubricCriterionDetailsUseCase implements IUseCase<ViewSys
     private void requireActiveCurrentUser() {
         UUID currentUserId = userContextPort.getCurrentAuthenticatedUserId();
         if (!userRepository.existsByIdAndStatus(currentUserId, UserStatus.ACTIVE)) {
-            throw new UnauthorizedException("The account does not exist or is locked.");
+            throw new UnauthorizedException(RubricSystemMessages.ACCOUNT_DOES_NOT_EXIST_LOCKED);
         }
     }
 
     private void requireSystemOwnedCriterion(RubricCriterion criterion) {
         RubricVersion version = rubricVersionRepository.findById(criterion.getRubricVersionId())
-                .orElseThrow(() -> new ResourceNotFoundException("The Rubric Version containing this criterion was not found."));
+                .orElseThrow(() -> new ResourceNotFoundException(RubricSystemMessages.RUBRIC_VERSION_CONTAINING_CRITERION_NOT_FOUND));
 
         Rubric rubric = rubricRepository.findById(version.getRubricId())
-                .orElseThrow(() -> new ResourceNotFoundException("Parent Rubric not found."));
+                .orElseThrow(() -> new ResourceNotFoundException(RubricSystemMessages.PARENT_RUBRIC_NOT_FOUND));
 
         if (rubric.getOwnerType() != RubricOwnerType.SYSTEM) {
-            throw new ForbiddenException("Action denied: this criterion belongs to a School, not to the System.");
+            throw new ForbiddenException(RubricSystemMessages.ACTION_DENIED_CRITERION_BELONGS_SCHOOL_NOT);
         }
     }
 }

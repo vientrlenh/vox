@@ -35,6 +35,8 @@ import com.sep.vox.domain.repository.RubricRepository;
 import com.sep.vox.domain.repository.RubricResultBandRepository;
 import com.sep.vox.domain.repository.RubricVersionRepository;
 import com.sep.vox.domain.repository.UserRepository;
+import com.sep.vox.domain.message.RubricSystemMessages;
+import com.sep.vox.support.MessageTestSupport;
 
 @ExtendWith(MockitoExtension.class)
 class UpdateSystemRubricResultBandUseCaseTests {
@@ -106,6 +108,8 @@ class UpdateSystemRubricResultBandUseCaseTests {
 
         assertThatThrownBy(() -> useCase.execute(command))
             .isInstanceOf(IllegalArgumentException.class)
-            .hasMessage("Cannot update the Result Band because the data is duplicated or invalid.");
+            .hasMessage(RubricSystemMessages.CANNOT_UPDATE_RESULT_BAND_BECAUSE_DATA.key());
+        org.assertj.core.api.Assertions.assertThat(MessageTestSupport.text(RubricSystemMessages.CANNOT_UPDATE_RESULT_BAND_BECAUSE_DATA, MessageTestSupport.ENGLISH)).isEqualTo("Cannot update the Result Band because the data is duplicated or invalid.");
+        org.assertj.core.api.Assertions.assertThat(MessageTestSupport.text(RubricSystemMessages.CANNOT_UPDATE_RESULT_BAND_BECAUSE_DATA, MessageTestSupport.VIETNAMESE)).isEqualTo("Kh\u00f4ng th\u1ec3 c\u1eadp nh\u1eadt d\u1ea3i k\u1ebft qu\u1ea3 v\u00ec d\u1eef li\u1ec7u b\u1ecb tr\u00f9ng l\u1eb7p ho\u1eb7c kh\u00f4ng h\u1ee3p l\u1ec7.");
     }
 }

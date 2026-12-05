@@ -1,5 +1,7 @@
 package com.sep.vox.application.port.input.usecase.assessmentpaper;
 
+import com.sep.vox.domain.message.AssessmentPaperMessages;
+import com.sep.vox.domain.message.LocalizedIllegalArgumentException;
 import com.sep.vox.domain.model.assessment.Assessment;
 import com.sep.vox.domain.model.assessment.AssessmentPaper;
 import com.sep.vox.domain.model.assessment.AssessmentPaperSection;
@@ -38,19 +40,19 @@ public class UpdateAssessmentPaperSectionUseCase implements IUseCase<UpdateAsses
     public AssessmentPaperSectionDto execute(UpdateAssessmentPaperSectionCommand input) {
         UUID currentUserId = userContextPort.getCurrentAuthenticatedUserId();
         AssessmentPaperSection section = assessmentPaperSectionRepository.findById(input.sectionId())
-            .orElseThrow(() -> new ResourceNotFoundException("Section not found in the paper"));
+            .orElseThrow(() -> new ResourceNotFoundException(AssessmentPaperMessages.SECTION_NOT_FOUND_PAPER));
         if (!section.getPaperId().equals(input.paperId())) {
-            throw new ResourceNotFoundException("Section not found in the paper");
+            throw new ResourceNotFoundException(AssessmentPaperMessages.SECTION_NOT_FOUND_PAPER);
         }
         AssessmentPaper paper = assessmentPaperRepository.findById(input.paperId())
-            .orElseThrow(() -> new ResourceNotFoundException("Assessment paper not found"));
+            .orElseThrow(() -> new ResourceNotFoundException(AssessmentPaperMessages.ASSESSMENT_PAPER_NOT_FOUND));
         Assessment assessment = assessmentRepository.findById(paper.getAssessmentId())
-            .orElseThrow(() -> new ResourceNotFoundException("Assessment not found"));
+            .orElseThrow(() -> new ResourceNotFoundException(AssessmentPaperMessages.ASSESSMENT_NOT_FOUND));
         if (assessment.getKind() == AssessmentKind.CENTRALIZED && paper.getStatus() == AssessmentPaperStatus.LOCKED) {
-            throw new IllegalArgumentException("The paper is locked and cannot be edited");
+            throw new LocalizedIllegalArgumentException(AssessmentPaperMessages.PAPER_LOCKED_AND_CANNOT_EDITED);
         }
         if (assessment.getStatus() == AssessmentStatus.IN_PROGRESS) {
-            throw new IllegalArgumentException("Cannot edit while the assessment is in progress");
+            throw new LocalizedIllegalArgumentException(AssessmentPaperMessages.CANNOT_EDIT_WHILE_ASSESSMENT_PROGRESS);
         }
         assessmentPaperAuthoringAccessService.requireCanAuthor(assessment, currentUserId);
 

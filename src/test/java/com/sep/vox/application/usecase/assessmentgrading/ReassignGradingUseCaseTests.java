@@ -28,6 +28,8 @@ import com.sep.vox.domain.model.assessment.AssessmentGradingAssignment;
 import com.sep.vox.domain.model.assessment.AssessmentSession;
 import com.sep.vox.domain.model.assessment.GradingRoundType;
 import com.sep.vox.domain.repository.AssessmentGradingAssignmentRepository;
+import com.sep.vox.domain.message.AssessmentGradingMessages;
+import com.sep.vox.support.MessageTestSupport;
 
 /**
  * Changing the grader is a back door around the conflict-of-interest rule: assigning an appeal through the right door is
@@ -84,7 +86,9 @@ class ReassignGradingUseCaseTests {
         assertThatThrownBy(() -> useCase.execute(
             new ReassignGradingCommand(assignment.getId(), newTeacherId)))
             .isInstanceOf(IllegalArgumentException.class)
-            .hasMessageContaining("appeal");
+            .hasMessage(AssessmentGradingMessages.TEACHER_GRADED_SUBMISSION_BEFORE_SO_THEY.key());
+        assertThat(MessageTestSupport.text(AssessmentGradingMessages.TEACHER_GRADED_SUBMISSION_BEFORE_SO_THEY, MessageTestSupport.ENGLISH)).isEqualTo("This teacher has graded this submission before, so they cannot grade the appeal. Change the grader on the appeal screen if an exception reason has to be recorded.");
+        assertThat(MessageTestSupport.text(AssessmentGradingMessages.TEACHER_GRADED_SUBMISSION_BEFORE_SO_THEY, MessageTestSupport.VIETNAMESE)).isEqualTo("Gi\u00e1o vi\u00ean n\u00e0y \u0111\u00e3 ch\u1ea5m b\u00e0i n\u1ed9p n\u00e0y tr\u01b0\u1edbc \u0111\u00f3 n\u00ean kh\u00f4ng th\u1ec3 ch\u1ea5m ph\u00fac kh\u1ea3o. H\u00e3y \u0111\u1ed5i ng\u01b0\u1eddi ch\u1ea5m tr\u00ean m\u00e0n h\u00ecnh ph\u00fac kh\u1ea3o n\u1ebfu c\u1ea7n ghi nh\u1eadn l\u00fd do ngo\u1ea1i l\u1ec7.");
 
         verify(assessmentGradingAssignmentRepository, never()).save(any());
     }

@@ -1,5 +1,6 @@
 package com.sep.vox.application.port.input.usecase.assessmentcandidate;
 
+import com.sep.vox.domain.message.AssessmentCandidateMessages;
 import com.sep.vox.domain.model.assessment.Assessment;
 import java.time.Instant;
 import java.util.ArrayList;
@@ -50,7 +51,7 @@ public class AutoFillAssessmentCandidatesUseCase
     @Transactional
     public List<AssessmentCandidateDto> execute(AutoFillAssessmentCandidatesCommand input) {
         Assessment assessment = assessmentRepository.findById(input.assessmentId())
-            .orElseThrow(() -> new ResourceNotFoundException("Assessment not found"));
+            .orElseThrow(() -> new ResourceNotFoundException(AssessmentCandidateMessages.ASSESSMENT_FOUND));
         UUID currentUserId = assessmentScheduleManageAccessService.requireCanManage(assessment);
         AssessmentEditingGuard.requireScheduleEditable(assessment);
 
@@ -105,7 +106,7 @@ public class AutoFillAssessmentCandidatesUseCase
         List<AssessmentSchedule> lockedSchedules = new ArrayList<AssessmentSchedule>();
         for (AssessmentSchedule schedule : targetSchedules) {
             AssessmentSchedule locked = assessmentScheduleRepository.findByIdForUpdate(schedule.getId())
-                .orElseThrow(() -> new ResourceNotFoundException("Assessment schedule not found"));
+                .orElseThrow(() -> new ResourceNotFoundException(AssessmentCandidateMessages.ASSESSMENT_SCHEDULE_FOUND));
             lockedSchedules.add(locked);
         }
         return lockedSchedules;

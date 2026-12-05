@@ -1,5 +1,6 @@
 package com.sep.vox.application.port.input.usecase.assessmentsession;
 
+import com.sep.vox.domain.message.AssessmentSessionMessages;
 import java.time.Instant;
 
 import lombok.RequiredArgsConstructor;
@@ -27,11 +28,11 @@ public class CreateAssessmentSessionUseCase implements IUseCase<CreateAssessment
     @Override
     public AssessmentSessionResponse execute(CreateAssessmentSessionCommand input) {
         assessmentRepository.findById(input.assessmentId())
-            .orElseThrow(() -> new ResourceNotFoundException("Assessment not found"));
+            .orElseThrow(() -> new ResourceNotFoundException(AssessmentSessionMessages.ASSESSMENT_NOT_FOUND));
         assessmentCandidateRepository.findById(input.candidateId())
-            .orElseThrow(() -> new ResourceNotFoundException("Assigned candidate not found"));
+            .orElseThrow(() -> new ResourceNotFoundException(AssessmentSessionMessages.ASSIGNED_CANDIDATE_NOT_FOUND));
         assessmentPaperRepository.findById(input.paperId())
-            .orElseThrow(() -> new ResourceNotFoundException("Assessment paper not found"));
+            .orElseThrow(() -> new ResourceNotFoundException(AssessmentSessionMessages.ASSESSMENT_PAPER_NOT_FOUND));
 
         Instant now = Instant.now();
         AssessmentSession session = AssessmentSession.started(

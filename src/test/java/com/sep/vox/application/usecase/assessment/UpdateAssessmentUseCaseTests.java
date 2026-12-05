@@ -59,6 +59,8 @@ import com.sep.vox.domain.repository.UserRepository;
 import com.sep.vox.domain.repository.AssessmentRepository;
 import com.sep.vox.domain.repository.AssessmentScheduleRepository;
 import com.sep.vox.domain.repository.SchoolUserRepository;
+import com.sep.vox.domain.message.AssessmentMessages;
+import com.sep.vox.support.MessageTestSupport;
 
 class UpdateAssessmentUseCaseTests {
 
@@ -279,7 +281,9 @@ class UpdateAssessmentUseCaseTests {
         assertThatThrownBy(() -> useCase.execute(new UpdateAssessmentCommand(
                 assessmentId, "Tên mới", null, null, null, null, null, null, null, null, null, null, null)))
             .isInstanceOf(IllegalArgumentException.class)
-            .hasMessageContaining("An assessment must have an opening time and a closing time");
+            .hasMessage(AssessmentMessages.ASSESSMENT_MUST_OPENING_TIME_CLOSING_TIME.key());
+        org.assertj.core.api.Assertions.assertThat(MessageTestSupport.text(AssessmentMessages.ASSESSMENT_MUST_OPENING_TIME_CLOSING_TIME, MessageTestSupport.ENGLISH)).isEqualTo("An assessment must have an opening time and a closing time");
+        org.assertj.core.api.Assertions.assertThat(MessageTestSupport.text(AssessmentMessages.ASSESSMENT_MUST_OPENING_TIME_CLOSING_TIME, MessageTestSupport.VIETNAMESE)).isEqualTo("B\u00e0i \u0111\u00e1nh gi\u00e1 ph\u1ea3i c\u00f3 th\u1eddi gian m\u1edf v\u00e0 th\u1eddi gian \u0111\u00f3ng");
         verify(assessmentRepository, never()).save(any());
     }
 
@@ -524,7 +528,9 @@ class UpdateAssessmentUseCaseTests {
         assertThatThrownBy(() -> useCase.execute(new UpdateAssessmentCommand(
             assessmentId, "Mới", null, null, null, null, null, null, null, null, null, null, null)))
             .isInstanceOf(ForbiddenException.class)
-            .hasMessageContaining("Access denied");
+            .hasMessage(AssessmentMessages.ACCESS_DENIED.key());
+        org.assertj.core.api.Assertions.assertThat(MessageTestSupport.text(AssessmentMessages.ACCESS_DENIED, MessageTestSupport.ENGLISH)).isEqualTo("Access denied");
+        org.assertj.core.api.Assertions.assertThat(MessageTestSupport.text(AssessmentMessages.ACCESS_DENIED, MessageTestSupport.VIETNAMESE)).isEqualTo("Quy\u1ec1n truy c\u1eadp b\u1ecb t\u1eeb ch\u1ed1i");
         verify(assessmentRepository, never()).save(any());
     }
 

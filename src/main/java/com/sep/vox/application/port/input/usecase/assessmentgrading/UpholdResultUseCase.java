@@ -1,5 +1,7 @@
 package com.sep.vox.application.port.input.usecase.assessmentgrading;
 
+import com.sep.vox.domain.message.AssessmentGradingMessages;
+import com.sep.vox.domain.message.LocalizedIllegalArgumentException;
 import com.sep.vox.domain.model.assessment.AssessmentCandidateResult;
 import com.sep.vox.domain.model.assessment.AssessmentItemResponse;
 import java.util.List;
@@ -206,10 +208,7 @@ public class UpholdResultUseCase implements IUseCase<GradingDecisionCommand, Gra
             .filter(response -> !missingResponseBackfillService.isSilentAnswer(response))
             .count();
         if (answeredButUngraded > 0) {
-            throw new IllegalArgumentException(
-                "There are still " + answeredButUngraded + " answers given by the candidate that have not been graded. "
-                    + "Grade them before keeping the score."
-            );
+            throw new LocalizedIllegalArgumentException(AssessmentGradingMessages.THERE_STILL_ANSWERS_GIVEN_CANDIDATE_NOT, String.valueOf(answeredButUngraded));
         }
     }
 }

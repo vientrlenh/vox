@@ -13,6 +13,7 @@ import com.sep.vox.domain.dto.RegisterFormDto;
 import com.sep.vox.domain.mapper.RegisterFormDtoMapper;
 import com.sep.vox.domain.repository.RegisterFormRepository;
 import com.sep.vox.domain.repository.SchoolDirectoryRepository;
+import com.sep.vox.domain.message.RegistrationMessages;
 
 @Service
 @RequiredArgsConstructor
@@ -25,13 +26,13 @@ public class ViewRegisterFormDetailsUseCase implements IUseCase<ViewRegisterForm
     @Transactional(readOnly = true)
     public RegisterFormDto execute(ViewRegisterFormDetailsQuery input) {
         RegisterForm registerForm = registerFormRepository.findById(input.id())
-            .orElseThrow(() -> new ResourceNotFoundException("Register form not found"));
+            .orElseThrow(() -> new ResourceNotFoundException(RegistrationMessages.REGISTER_FORM_NOT_FOUND));
         String schoolDomain = null;
         String schoolName = null;
         String schoolAddress = null;
         if (registerForm.getSchoolDirectoryId() != null) {
             SchoolDirectory schoolDirectory = schoolDirectoryRepository.findById(registerForm.getSchoolDirectoryId())
-                .orElseThrow(() -> new ResourceNotFoundException("School directory entry not found"));
+                .orElseThrow(() -> new ResourceNotFoundException(RegistrationMessages.SCHOOL_DIRECTORY_ENTRY_NOT_FOUND));
             schoolDomain = schoolDirectory.getDomain();
             schoolName = schoolDirectory.getName();
             schoolAddress = schoolDirectory.getAddress();

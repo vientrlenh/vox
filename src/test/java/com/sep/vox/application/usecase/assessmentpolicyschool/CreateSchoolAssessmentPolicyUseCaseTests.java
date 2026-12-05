@@ -6,6 +6,8 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
+import com.sep.vox.domain.message.AssessmentPolicySchoolMessages;
+import com.sep.vox.support.MessageTestSupport;
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
@@ -173,7 +175,9 @@ class CreateSchoolAssessmentPolicyUseCaseTests {
 
         assertThatThrownBy(() -> useCase.execute(List.of(command(classId), command(classId))))
                 .isInstanceOf(ResourceDuplicatedException.class)
-                .hasMessageContaining("same scope");
+                .hasMessage(AssessmentPolicySchoolMessages.SAME_CREATION_REQUEST_CONTAINS_TWO_ASSESSMENT.key());
+        assertThat(MessageTestSupport.text(AssessmentPolicySchoolMessages.SAME_CREATION_REQUEST_CONTAINS_TWO_ASSESSMENT, MessageTestSupport.ENGLISH)).isEqualTo("The same creation request contains two Assessment Policies with the same scope. Each scope may have only one policy.");
+        assertThat(MessageTestSupport.text(AssessmentPolicySchoolMessages.SAME_CREATION_REQUEST_CONTAINS_TWO_ASSESSMENT, MessageTestSupport.VIETNAMESE)).isEqualTo("Y\u00eau c\u1ea7u t\u1ea1o n\u00e0y c\u00f3 hai ch\u00ednh s\u00e1ch \u0111\u00e1nh gi\u00e1 c\u00f9ng ph\u1ea1m vi. M\u1ed7i ph\u1ea1m vi ch\u1ec9 \u0111\u01b0\u1ee3c c\u00f3 m\u1ed9t ch\u00ednh s\u00e1ch.");
     }
 
     @Test
@@ -199,6 +203,8 @@ class CreateSchoolAssessmentPolicyUseCaseTests {
 
         assertThatThrownBy(() -> useCase.execute(List.of(command(classId))))
                 .isInstanceOf(IllegalArgumentException.class)
-                .hasMessageContaining("ARCHIVED");
+                .hasMessage(AssessmentPolicySchoolMessages.POLICY_CANNOT_ATTACHED_ARCHIVED_ARCHIVED_RUBRIC.key());
+        assertThat(MessageTestSupport.text(AssessmentPolicySchoolMessages.POLICY_CANNOT_ATTACHED_ARCHIVED_ARCHIVED_RUBRIC, MessageTestSupport.ENGLISH)).isEqualTo("A Policy cannot be attached to an archived (ARCHIVED) rubric version.");
+        assertThat(MessageTestSupport.text(AssessmentPolicySchoolMessages.POLICY_CANNOT_ATTACHED_ARCHIVED_ARCHIVED_RUBRIC, MessageTestSupport.VIETNAMESE)).isEqualTo("Kh\u00f4ng th\u1ec3 g\u1eafn ch\u00ednh s\u00e1ch v\u00e0o phi\u00ean b\u1ea3n rubric \u0111\u00e3 l\u01b0u tr\u1eef (ARCHIVED).");
     }
 }

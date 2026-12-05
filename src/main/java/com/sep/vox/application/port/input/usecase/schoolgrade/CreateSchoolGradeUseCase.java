@@ -1,5 +1,7 @@
 package com.sep.vox.application.port.input.usecase.schoolgrade;
 
+import com.sep.vox.domain.message.LocalizedIllegalArgumentException;
+import com.sep.vox.domain.message.SchoolGradeMessages;
 import com.sep.vox.application.common.StringNormalization;
 import com.sep.vox.application.exception.ResourceDuplicatedException;
 import com.sep.vox.application.exception.ForbiddenException;
@@ -45,12 +47,12 @@ public class CreateSchoolGradeUseCase implements IUseCase<CreateSchoolGradeComma
         // not be soft-deleted.
         gradeLevelRepository.findById(command.gradeLevelId())
                 .filter(gl -> gl.getStatus() == GradeLevelStatus.ACTIVE)
-                .orElseThrow(() -> new ResourceNotFoundException("The grade level does not exist or is no longer in use."));
+                .orElseThrow(() -> new ResourceNotFoundException(SchoolGradeMessages.GRADE_LEVEL_DOES_NOT_EXIST_OR));
 
         String normalizedCode = StringNormalization.normalizeCode(command.code());
         if (schoolGradeRepository.existsBySchoolIdAndGradeLevelIdAndCode(
                 command.schoolId(), command.gradeLevelId(), normalizedCode)) {
-            throw new ResourceDuplicatedException("The school year code already exists in this grade level.");
+            throw new ResourceDuplicatedException(SchoolGradeMessages.SCHOOL_YEAR_CODE_ALREADY_EXISTS_GRADE);
         }
 
         return saveNewGrade(command, normalizedCode, currentUserId);
@@ -58,20 +60,20 @@ public class CreateSchoolGradeUseCase implements IUseCase<CreateSchoolGradeComma
 
     private void validateDates(CreateSchoolGradeCommand command) {
         if (!command.startDate().isBefore(command.endDate())) {
-            throw new IllegalArgumentException("The start date must be before the end date.");
+            throw new LocalizedIllegalArgumentException(SchoolGradeMessages.START_DATE_MUST_BEFORE_END_DATE);
         }
     }
 
     private void checkUserAccess(UUID userId, UUID targetSchoolId) {
         if (!userRepository.existsByIdAndStatus(userId, UserStatus.ACTIVE)) {
-            throw new UnauthorizedException("The account does not exist or has been locked.");
+            throw new UnauthorizedException(SchoolGradeMessages.ACCOUNT_DOES_NOT_EXIST_OR_HAS);
         }
 
         UUID userSchoolId = schoolUserRepository.findSchoolIdByUserId(userId)
-                .orElseThrow(() -> new ForbiddenException("The user has not been assigned to any school."));
+                .orElseThrow(() -> new ForbiddenException(SchoolGradeMessages.USER_HAS_NOT_BEEN_ASSIGNED_ANY));
 
         if (!userSchoolId.equals(targetSchoolId)) {
-            throw new ForbiddenException("You are not allowed to act on this school.");
+            throw new ForbiddenException(SchoolGradeMessages.YOU_NOT_ALLOWED_ACT_ON_SCHOOL);
         }
     }
 
@@ -88,7 +90,7 @@ public class CreateSchoolGradeUseCase implements IUseCase<CreateSchoolGradeComma
             return schoolGradeRepository.save(newGrade).getId();
         } catch (DataConflictException e) {
             // Race-condition guard: two requests that create the same code both pass the exists check and only then hit the unique index.
-            throw new ResourceDuplicatedException("The school year code already exists in this grade level.");
+            throw new ResourceDuplicatedException(SchoolGradeMessages.SCHOOL_YEAR_CODE_ALREADY_EXISTS_GRADE);
         }
     }
 }

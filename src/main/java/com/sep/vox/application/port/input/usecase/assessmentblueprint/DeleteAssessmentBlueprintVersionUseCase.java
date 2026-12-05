@@ -14,6 +14,8 @@ import com.sep.vox.domain.model.assessment.AssessmentBlueprintVersionStatus;
 import com.sep.vox.domain.repository.AssessmentBlueprintSectionRepository;
 import com.sep.vox.domain.repository.AssessmentBlueprintSlotRepository;
 import com.sep.vox.domain.repository.AssessmentBlueprintVersionRepository;
+import com.sep.vox.domain.message.AssessmentBlueprintMessages;
+import com.sep.vox.domain.message.LocalizedIllegalArgumentException;
 
 @Service
 @RequiredArgsConstructor
@@ -30,11 +32,10 @@ public class DeleteAssessmentBlueprintVersionUseCase implements IUseCase<DeleteA
         AssessmentBlueprintVersion version =
             assessmentBlueprintEditAccessService.requireEditableVersion(input.versionId()).version();
         if (version.getStatus() != AssessmentBlueprintVersionStatus.DRAFT) {
-            throw new IllegalArgumentException("A version can only be deleted while it is a Draft");
+            throw new LocalizedIllegalArgumentException(AssessmentBlueprintMessages.VERSION_DELETED_DRAFT);
         }
         if (assessmentBlueprintVersionRepository.existsUsedByVersion(version.getId())) {
-            throw new IllegalArgumentException(
-                "The version is still referenced by at least 1 assessment or paper and cannot be deleted");
+            throw new LocalizedIllegalArgumentException(AssessmentBlueprintMessages.VERSION_STILL_REFERENCED_LEAST_1_ASSESSMENT);
         }
 
         deleteSectionsWithSlots(version);

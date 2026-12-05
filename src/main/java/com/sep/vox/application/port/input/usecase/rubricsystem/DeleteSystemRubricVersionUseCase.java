@@ -18,6 +18,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.UUID;
+import com.sep.vox.domain.message.RubricSystemMessages;
+import com.sep.vox.domain.message.LocalizedIllegalArgumentException;
 
 @Service
 @RequiredArgsConstructor
@@ -47,24 +49,24 @@ public class DeleteSystemRubricVersionUseCase implements IUseCase<DeleteSystemRu
 
     private void requireActiveCurrentUser() {
         UUID currentUserId = userContextPort.getCurrentAuthenticatedUserId();
-        User currentUser = userRepository.findById(currentUserId).orElseThrow(() -> new UnauthorizedException("The account does not exist."));
-        if (currentUser.getStatus() != UserStatus.ACTIVE) throw new UnauthorizedException("The account is locked.");
+        User currentUser = userRepository.findById(currentUserId).orElseThrow(() -> new UnauthorizedException(RubricSystemMessages.ACCOUNT_DOES_NOT_EXIST));
+        if (currentUser.getStatus() != UserStatus.ACTIVE) throw new UnauthorizedException(RubricSystemMessages.ACCOUNT_LOCKED);
     }
 
     private RubricVersion loadDraftVersionOfSystemRubric(UUID versionId) {
         RubricVersion version = rubricVersionRepository.findById(versionId)
-                .orElseThrow(() -> new ResourceNotFoundException("Version not found."));
+                .orElseThrow(() -> new ResourceNotFoundException(RubricSystemMessages.VERSION_NOT_FOUND));
 
         Rubric rubric = rubricRepository.findById(version.getRubricId())
-                .orElseThrow(() -> new ResourceNotFoundException("Rubric not found."));
+                .orElseThrow(() -> new ResourceNotFoundException(RubricSystemMessages.RUBRIC_NOT_FOUND));
 
         if (rubric.getOwnerType() != RubricOwnerType.SYSTEM) {
-            throw new ForbiddenException("Cannot interfere with a version of a school.");
+            throw new ForbiddenException(RubricSystemMessages.CANNOT_INTERFERE_VERSION_SCHOOL);
         }
 
         // Hard delete is only allowed for DRAFT; other statuses use the separate Archive function.
         if (version.getStatus() != RubricStatus.DRAFT) {
-            throw new IllegalArgumentException("Only a version in DRAFT status can be deleted. Use the Archive function if the version is PUBLISHED.");
+            throw new LocalizedIllegalArgumentException(RubricSystemMessages.VERSION_DRAFT_STATUS_DELETED_USE_ARCHIVE);
         }
         return version;
     }
@@ -75,8 +77,8 @@ public class DeleteSystemRubricVersionUseCase implements IUseCase<DeleteSystemRu
     private void requireNoAssessmentPolicyUsing(RubricVersion version) {
         if (assessmentPolicyRepository.existsPublishedByRubricVersionId(version.getId())
                 || assessmentPolicyRepository.existsNotPublishedByRubricVersionId(version.getId())) {
-            throw new IllegalArgumentException(
-                    "Cannot delete this version because an Assessment Policy is using it. Delete or archive those policies first.");
+            throw new LocalizedIllegalArgumentException(
+                    RubricSystemMessages.CANNOT_DELETE_VERSION_BECAUSE_ASSESSMENT_POLICY);
         }
     }
 }

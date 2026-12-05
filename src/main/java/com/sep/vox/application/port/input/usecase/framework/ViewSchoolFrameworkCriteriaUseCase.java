@@ -16,6 +16,7 @@ import com.sep.vox.domain.mapper.FrameworkCriterionDtoMapper;
 import com.sep.vox.domain.model.framework.FrameworkVersionStatus;
 import com.sep.vox.domain.repository.FrameworkCriterionRepository;
 import com.sep.vox.domain.repository.FrameworkVersionRepository;
+import com.sep.vox.domain.message.FrameworkMessages;
 
 // Root query for School Admin: may only see the Criteria of a PUBLISHED FrameworkVersion
 // (a Framework is a system-wide resource that a School does not own, so no schoolId guard is needed;
@@ -31,9 +32,9 @@ public class ViewSchoolFrameworkCriteriaUseCase implements IUseCase<ViewFramewor
     @Transactional(readOnly = true)
     public List<FrameworkCriterionDto> execute(ViewFrameworkCriteriaQuery query) {
         FrameworkVersion version = frameworkVersionRepository.findById(query.frameworkVersionId())
-                .orElseThrow(() -> new ResourceNotFoundException("Framework version not found."));
+                .orElseThrow(() -> new ResourceNotFoundException(FrameworkMessages.FRAMEWORK_VERSION_NOT_FOUND_2));
         if (version.getStatus() != FrameworkVersionStatus.PUBLISHED) {
-            throw new ResourceNotFoundException("Framework version not found.");
+            throw new ResourceNotFoundException(FrameworkMessages.FRAMEWORK_VERSION_NOT_FOUND_2);
         }
 
         List<FrameworkCriterion> criteria = frameworkCriterionRepository.findByFrameworkVersionId(query.frameworkVersionId());

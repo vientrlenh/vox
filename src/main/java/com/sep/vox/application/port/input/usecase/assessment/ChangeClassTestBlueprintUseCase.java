@@ -47,6 +47,8 @@ import com.sep.vox.domain.repository.AssessmentPaperRepository;
 import com.sep.vox.domain.repository.AssessmentPaperSectionRepository;
 import com.sep.vox.domain.repository.AssessmentRepository;
 import com.sep.vox.domain.repository.QuestionRepository;
+import com.sep.vox.domain.message.AssessmentMessages;
+import com.sep.vox.domain.message.LocalizedIllegalArgumentException;
 
 @Service
 @RequiredArgsConstructor
@@ -74,7 +76,7 @@ public class ChangeClassTestBlueprintUseCase implements IUseCase<ChangeClassTest
     public AssessmentDto execute(ChangeClassTestBlueprintCommand input) {
         UUID currentUserId = userContextPort.getCurrentAuthenticatedUserId();
         Assessment assessment = assessmentRepository.findById(input.assessmentId())
-            .orElseThrow(() -> new ResourceNotFoundException("Assessment not found"));
+            .orElseThrow(() -> new ResourceNotFoundException(AssessmentMessages.ASSESSMENT_NOT_FOUND));
 
         requireBlueprintChangeAllowed(input, assessment, currentUserId);
         if (input.blueprintId() != null) {
@@ -99,20 +101,19 @@ public class ChangeClassTestBlueprintUseCase implements IUseCase<ChangeClassTest
 
     private void requireBlueprintChangeAllowed(ChangeClassTestBlueprintCommand input, Assessment assessment, UUID currentUserId) {
         if (assessment.getKind() != AssessmentKind.CLASS_TEST) {
-            throw new ForbiddenException("Only applies to a class test");
+            throw new ForbiddenException(AssessmentMessages.APPLIES_CLASS_TEST);
         }
         if (!assessmentMemberRepository.existsByAssessmentIdAndUserIdAndRole(assessment.getId(), currentUserId, AssessmentMemberRole.CHAIR)) {
-            throw new ForbiddenException("Access denied");
+            throw new ForbiddenException(AssessmentMessages.ACCESS_DENIED);
         }
         if (assessment.getStatus() != AssessmentStatus.DRAFT && assessment.getStatus() != AssessmentStatus.SCHEDULED) {
-            throw new IllegalArgumentException("The blueprint may only be changed before the assessment starts");
+            throw new LocalizedIllegalArgumentException(AssessmentMessages.BLUEPRINT_MAY_CHANGED_BEFORE_ASSESSMENT_STARTS);
         }
         if (assessmentRepository.existsSubmittedSessionByAssessmentId(assessment.getId())) {
-            throw new IllegalArgumentException("The blueprint cannot be changed after a student has submitted");
+            throw new LocalizedIllegalArgumentException(AssessmentMessages.BLUEPRINT_CANNOT_CHANGED_AFTER_STUDENT_SUBMITTED);
         }
         if ((input.blueprintId() == null) != (input.blueprintVersionId() == null)) {
-            throw new IllegalArgumentException(
-                "Provide both blueprintId and blueprintVersionId, or leave both empty to detach the blueprint");
+            throw new LocalizedIllegalArgumentException(AssessmentMessages.PROVIDE_BOTH_BLUEPRINTID_BLUEPRINTVERSIONID_LEAVE_BOTH);
         }
     }
 
@@ -123,12 +124,11 @@ public class ChangeClassTestBlueprintUseCase implements IUseCase<ChangeClassTest
     private AssessmentPaper requireSinglePaper(Assessment assessment) {
         List<AssessmentPaper> papers = assessmentPaperRepository.findByAssessmentId(assessment.getId());
         if (papers.size() > 1) {
-            throw new IllegalArgumentException(
-                "The assessment has several papers: delete papers until only one is left before changing the blueprint");
+            throw new LocalizedIllegalArgumentException(AssessmentMessages.ASSESSMENT_SEVERAL_PAPERS_DELETE_PAPERS_UNTIL);
         }
         return papers.stream()
             .findFirst()
-            .orElseThrow(() -> new ResourceNotFoundException("The assessment has no paper yet"));
+            .orElseThrow(() -> new ResourceNotFoundException(AssessmentMessages.ASSESSMENT_NO_PAPER_YET));
     }
 
     private void validateExistingBlueprintDuration(ChangeClassTestBlueprintCommand input, Assessment assessment) {
@@ -144,17 +144,17 @@ public class ChangeClassTestBlueprintUseCase implements IUseCase<ChangeClassTest
             ChangeClassTestBlueprintCommand input,
             Assessment assessment) {
         AssessmentBlueprint blueprint = assessmentBlueprintRepository.findById(input.blueprintId())
-            .orElseThrow(() -> new ResourceNotFoundException("Blueprint not found"));
+            .orElseThrow(() -> new ResourceNotFoundException(AssessmentMessages.BLUEPRINT_NOT_FOUND));
         if (!blueprint.getSchoolId().equals(assessment.getSchoolId())) {
-            throw new IllegalArgumentException("The blueprint does not belong to the teacher's school");
+            throw new LocalizedIllegalArgumentException(AssessmentMessages.BLUEPRINT_DOES_NOT_BELONG_TEACHER_S);
         }
         AssessmentBlueprintVersion version = assessmentBlueprintVersionRepository.findById(input.blueprintVersionId())
-            .orElseThrow(() -> new ResourceNotFoundException("Blueprint version not found"));
+            .orElseThrow(() -> new ResourceNotFoundException(AssessmentMessages.BLUEPRINT_VERSION_NOT_FOUND));
         if (!version.getBlueprintId().equals(blueprint.getId())) {
-            throw new IllegalArgumentException("The version does not belong to the selected blueprint");
+            throw new LocalizedIllegalArgumentException(AssessmentMessages.VERSION_DOES_NOT_BELONG_SELECTED_BLUEPRINT);
         }
         if (version.getStatus() != AssessmentBlueprintVersionStatus.PUBLISHED) {
-            throw new IllegalArgumentException("Only a PUBLISHED version may be used");
+            throw new LocalizedIllegalArgumentException(AssessmentMessages.PUBLISHED_VERSION_MAY_USED);
         }
         return version;
     }
@@ -200,7 +200,7 @@ public class ChangeClassTestBlueprintUseCase implements IUseCase<ChangeClassTest
             .sorted(Comparator.comparingInt(section -> section.getOrder()))
             .toList();
         if (sections.isEmpty()) {
-            throw new IllegalArgumentException("The blueprint version has no section");
+            throw new LocalizedIllegalArgumentException(AssessmentMessages.BLUEPRINT_VERSION_NO_SECTION);
         }
         return sections;
     }
@@ -243,7 +243,7 @@ public class ChangeClassTestBlueprintUseCase implements IUseCase<ChangeClassTest
 
     private boolean isFixedQuestionPublished(UUID questionId) {
         Question fixedQuestion = questionRepository.findById(questionId)
-            .orElseThrow(() -> new ResourceNotFoundException("Fixed question not found in the blueprint"));
+            .orElseThrow(() -> new ResourceNotFoundException(AssessmentMessages.FIXED_QUESTION_NOT_FOUND_BLUEPRINT));
         return fixedQuestion.getStatus() == QuestionStatus.PUBLISHED;
     }
 
@@ -252,8 +252,7 @@ public class ChangeClassTestBlueprintUseCase implements IUseCase<ChangeClassTest
             .map(section -> section.getSectionWeight() == null ? BigDecimal.ZERO : section.getSectionWeight())
             .reduce(BigDecimal.ZERO, (a, b) -> a.add(b));
         if (sectionWeightSum.subtract(BigDecimal.ONE).abs().compareTo(WEIGHT_TOLERANCE) > 0) {
-            throw new IllegalArgumentException(
-                "The locked blueprint version has an invalid total section weight and cannot be used for an assessment");
+            throw new LocalizedIllegalArgumentException(AssessmentMessages.LOCKED_BLUEPRINT_VERSION_INVALID_TOTAL_SECTION);
         }
         for (AssessmentBlueprintSection section : sections) {
             List<AssessmentBlueprintSlot> slots = slotsBySectionId.getOrDefault(section.getId(), List.of());
@@ -261,8 +260,7 @@ public class ChangeClassTestBlueprintUseCase implements IUseCase<ChangeClassTest
                 .map(slot -> slot.getWeight() == null ? BigDecimal.ZERO : slot.getWeight())
                 .reduce(BigDecimal.ZERO, (a, b) -> a.add(b));
             if (slotWeightSum.subtract(BigDecimal.ONE).abs().compareTo(WEIGHT_TOLERANCE) > 0) {
-                throw new IllegalArgumentException(
-                    "Section \"" + section.getTitle() + "\" in the blueprint has an invalid total question slot weight");
+                throw new LocalizedIllegalArgumentException(AssessmentMessages.SECTION_BLUEPRINT_INVALID_TOTAL_QUESTION_SLOT, String.valueOf(section.getTitle()));
             }
         }
     }
@@ -273,7 +271,7 @@ public class ChangeClassTestBlueprintUseCase implements IUseCase<ChangeClassTest
                 continue;
             }
             if (slot.getFixedQuestionId() == null) {
-                throw new IllegalArgumentException("A FIXED slot must have a fixedQuestionId");
+                throw new LocalizedIllegalArgumentException(AssessmentMessages.FIXED_SLOT_MUST_FIXEDQUESTIONID);
             }
         }
     }

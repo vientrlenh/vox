@@ -26,6 +26,8 @@ import com.sep.vox.domain.valueobject.FullName;
 import com.sep.vox.domain.valueobject.Phone;
 import com.sep.vox.domain.repository.SchoolUserRepository;
 import com.sep.vox.domain.repository.UserRepository;
+import com.sep.vox.domain.message.SchoolUserMessages;
+import com.sep.vox.domain.message.LocalizedIllegalArgumentException;
 
 @Service
 @RequiredArgsConstructor
@@ -41,7 +43,7 @@ public class UpdateSchoolUserUseCase implements IUseCase<UpdateSchoolUserCommand
     public UpdateSchoolUserResponse execute(UpdateSchoolUserCommand input) {
         if (!input.fullNameProvided() && !input.phoneProvided() && !input.addressProvided()
                 && !input.dateOfBirthProvided() && !input.avatarUrlProvided()) {
-            throw new IllegalArgumentException("At least one field must be provided to update");
+            throw new LocalizedIllegalArgumentException(SchoolUserMessages.AT_LEAST_ONE_FIELD_MUST_PROVIDED);
         }
 
         requireCallerBelongsToSchool(input);
@@ -53,7 +55,7 @@ public class UpdateSchoolUserUseCase implements IUseCase<UpdateSchoolUserCommand
         try {
             userRepository.saveAndFlush(target);
         } catch (DataConflictException e) {
-            throw new ResourceDuplicatedException("Phone number already exists");
+            throw new ResourceDuplicatedException(SchoolUserMessages.PHONE_NUMBER_ALREADY_EXISTS);
         }
 
         return new UpdateSchoolUserResponse(target.getId());
@@ -61,12 +63,12 @@ public class UpdateSchoolUserUseCase implements IUseCase<UpdateSchoolUserCommand
 
     private User findLockedTargetInSchool(UpdateSchoolUserCommand input) {
         User target = userRepository.findByIdForUpdate(input.userId())
-            .orElseThrow(() -> new ResourceNotFoundException("User not found"));
+            .orElseThrow(() -> new ResourceNotFoundException(SchoolUserMessages.USER_NOT_FOUND));
 
         SchoolUser targetSchoolUser = schoolUserRepository.findByUserId(input.userId())
-            .orElseThrow(() -> new ResourceNotFoundException("User not found"));
+            .orElseThrow(() -> new ResourceNotFoundException(SchoolUserMessages.USER_NOT_FOUND));
         if (!input.schoolId().equals(targetSchoolUser.getSchoolId())) {
-            throw new ResourceNotFoundException("User not found");
+            throw new ResourceNotFoundException(SchoolUserMessages.USER_NOT_FOUND);
         }
         return target;
     }
@@ -75,12 +77,12 @@ public class UpdateSchoolUserUseCase implements IUseCase<UpdateSchoolUserCommand
         UUID callerId = userContextPort.getCurrentAuthenticatedUserId();
 
         User caller = userRepository.findByIdAndStatus(callerId, UserStatus.ACTIVE)
-            .orElseThrow(() -> new ResourceNotFoundException("User not found"));
+            .orElseThrow(() -> new ResourceNotFoundException(SchoolUserMessages.USER_NOT_FOUND));
 
         SchoolUser callerSchoolUser = schoolUserRepository.findByUserId(caller.getId())
-            .orElseThrow(() -> new IllegalArgumentException("You are not allowed to perform this action"));
+            .orElseThrow(() -> new LocalizedIllegalArgumentException(SchoolUserMessages.YOU_ARE_NOT_ALLOWED_PERFORM_ACTION));
         if (!input.schoolId().equals(callerSchoolUser.getSchoolId())) {
-            throw new IllegalArgumentException("You are not allowed to perform this action");
+            throw new LocalizedIllegalArgumentException(SchoolUserMessages.YOU_ARE_NOT_ALLOWED_PERFORM_ACTION);
         }
     }
 
@@ -118,7 +120,7 @@ public class UpdateSchoolUserUseCase implements IUseCase<UpdateSchoolUserCommand
     private void applyFullName(User target, UpdateSchoolUserCommand input) {
         String normalized = StringNormalization.trimAndCollapseSpaces(input.fullName());
         if (normalized == null || normalized.isBlank()) {
-            throw new IllegalArgumentException("Full name must not be empty");
+            throw new LocalizedIllegalArgumentException(SchoolUserMessages.FULL_NAME_MUST_NOT_EMPTY);
         }
         target.setFullName(new FullName(normalized));
     }
@@ -126,11 +128,11 @@ public class UpdateSchoolUserUseCase implements IUseCase<UpdateSchoolUserCommand
     private void applyPhone(User target, UpdateSchoolUserCommand input) {
         String normalized = StringNormalization.normalizePhone(input.phone());
         if (normalized == null || normalized.isBlank()) {
-            throw new IllegalArgumentException("Phone number must not be empty");
+            throw new LocalizedIllegalArgumentException(SchoolUserMessages.PHONE_NUMBER_MUST_NOT_EMPTY);
         }
         Optional<User> existing = userRepository.findByPhone(normalized);
         if (existing.isPresent() && !existing.get().getId().equals(target.getId())) {
-            throw new ResourceDuplicatedException("Phone number already exists");
+            throw new ResourceDuplicatedException(SchoolUserMessages.PHONE_NUMBER_ALREADY_EXISTS);
         }
         target.setPhone(new Phone(normalized));
     }

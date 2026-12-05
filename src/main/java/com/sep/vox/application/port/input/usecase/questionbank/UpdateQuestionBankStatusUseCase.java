@@ -1,5 +1,7 @@
 package com.sep.vox.application.port.input.usecase.questionbank;
 
+import com.sep.vox.domain.message.QuestionBankMessages;
+import com.sep.vox.domain.message.LocalizedIllegalArgumentException;
 import com.sep.vox.domain.model.question.QuestionBank;
 import java.util.UUID;
 
@@ -33,19 +35,19 @@ public class UpdateQuestionBankStatusUseCase implements IUseCase<UpdateQuestionB
         UUID currentUserId = userContextPort.getCurrentAuthenticatedUserId();
 
         QuestionBank questionBank = questionBankRepository.findById(command.id())
-            .orElseThrow(() -> new ResourceNotFoundException("Question bank not found"));
+            .orElseThrow(() -> new ResourceNotFoundException(QuestionBankMessages.QUESTION_BANK_NOT_FOUND));
 
         questionBankManageAccessService.requireManageAccess(questionBank, currentUserId);
 
         switch (command.action()) {
             case "PUBLISH" -> {
                 if (questionBank.getStatus() != QuestionBankStatus.DRAFT) {
-                    throw new IllegalArgumentException("Only a question bank in DRAFT status can be published");
+                    throw new LocalizedIllegalArgumentException(QuestionBankMessages.ONLY_QUESTION_BANK_DRAFT_STATUS_CAN);
                 }
                 questionBank.setStatus(QuestionBankStatus.PUBLISHED);
             }
             case "ARCHIVE" -> questionBank.setStatus(QuestionBankStatus.ARCHIVED);
-            default -> throw new IllegalArgumentException("Invalid action");
+            default -> throw new LocalizedIllegalArgumentException(QuestionBankMessages.INVALID_ACTION);
         }
 
 

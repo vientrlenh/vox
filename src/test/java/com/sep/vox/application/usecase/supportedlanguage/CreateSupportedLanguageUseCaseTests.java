@@ -22,6 +22,8 @@ import com.sep.vox.application.response.input.supportedlanguage.CreateSupportedL
 import com.sep.vox.domain.model.supportedlanguage.SupportedLanguage;
 import com.sep.vox.domain.repository.SupportedLanguageRepository;
 import com.sep.vox.domain.valueobject.LanguageCode;
+import com.sep.vox.domain.message.SupportedLanguageMessages;
+import com.sep.vox.support.MessageTestSupport;
 
 class CreateSupportedLanguageUseCaseTests {
 
@@ -65,7 +67,9 @@ class CreateSupportedLanguageUseCaseTests {
 
         ResourceDuplicatedException exception = org.junit.jupiter.api.Assertions.assertThrows(ResourceDuplicatedException.class, () -> useCase.execute(command));
 
-        assertThat(exception).hasMessage("Language already exists with code: EN");
+        assertThat(exception).hasMessage(SupportedLanguageMessages.LANGUAGE_ALREADY_EXISTS_WITH_CODE.key());
+        assertThat(MessageTestSupport.text(SupportedLanguageMessages.LANGUAGE_ALREADY_EXISTS_WITH_CODE, MessageTestSupport.ENGLISH, "EN")).isEqualTo("Language already exists with code: EN");
+        assertThat(MessageTestSupport.text(SupportedLanguageMessages.LANGUAGE_ALREADY_EXISTS_WITH_CODE, MessageTestSupport.VIETNAMESE, "EN")).isEqualTo("\u0110\u00e3 t\u1ed3n t\u1ea1i ng\u00f4n ng\u1eef v\u1edbi m\u00e3: EN");
         verify(supportedLanguageRepository).findByCode("EN");
         verify(supportedLanguageRepository, never()).save(any());
     }
@@ -95,6 +99,8 @@ class CreateSupportedLanguageUseCaseTests {
 
         ResourceDuplicatedException exception = org.junit.jupiter.api.Assertions.assertThrows(ResourceDuplicatedException.class, () -> useCase.execute(command));
 
-        assertThat(exception).hasMessage("Language already exists with code: EN");
+        assertThat(exception).hasMessage(SupportedLanguageMessages.LANGUAGE_ALREADY_EXISTS_WITH_CODE.key());
+        assertThat(MessageTestSupport.text(SupportedLanguageMessages.LANGUAGE_ALREADY_EXISTS_WITH_CODE, MessageTestSupport.ENGLISH, "EN")).isEqualTo("Language already exists with code: EN");
+        assertThat(MessageTestSupport.text(SupportedLanguageMessages.LANGUAGE_ALREADY_EXISTS_WITH_CODE, MessageTestSupport.VIETNAMESE, "EN")).isEqualTo("\u0110\u00e3 t\u1ed3n t\u1ea1i ng\u00f4n ng\u1eef v\u1edbi m\u00e3: EN");
     }
 }

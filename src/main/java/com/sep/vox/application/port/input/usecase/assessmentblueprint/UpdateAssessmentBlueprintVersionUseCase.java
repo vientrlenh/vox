@@ -34,6 +34,8 @@ import com.sep.vox.domain.repository.AssessmentBlueprintSectionRepository;
 import com.sep.vox.domain.repository.AssessmentBlueprintSlotRepository;
 import com.sep.vox.domain.repository.AssessmentBlueprintVersionRepository;
 import com.sep.vox.domain.valueobject.QuestionSelectionSpec;
+import com.sep.vox.domain.message.AssessmentBlueprintMessages;
+import com.sep.vox.domain.message.LocalizedIllegalArgumentException;
 
 @Service
 @RequiredArgsConstructor
@@ -56,7 +58,7 @@ public class UpdateAssessmentBlueprintVersionUseCase implements IUseCase<UpdateA
         AssessmentBlueprint blueprint = editable.blueprint();
         AssessmentBlueprintVersion version = editable.version();
         if (version.getStatus() != AssessmentBlueprintVersionStatus.DRAFT) {
-            throw new IllegalArgumentException("A version can only be updated while it is DRAFT");
+            throw new LocalizedIllegalArgumentException(AssessmentBlueprintMessages.VERSION_UPDATED_DRAFT);
         }
         assessmentBlueprintStructureValidator.validateSections(command.sections());
 
@@ -196,7 +198,7 @@ public class UpdateAssessmentBlueprintVersionUseCase implements IUseCase<UpdateA
         }
         AssessmentBlueprintSection existing = existingSectionsById.get(command.id());
         if (existing == null) {
-            throw new ResourceNotFoundException("Section to update not found");
+            throw new ResourceNotFoundException(AssessmentBlueprintMessages.SECTION_UPDATE_NOT_FOUND);
         }
         return existing.revisedWith(
             command.order(),
@@ -216,10 +218,10 @@ public class UpdateAssessmentBlueprintVersionUseCase implements IUseCase<UpdateA
         }
         AssessmentBlueprintSlot existing = existingSlots.get(command.id());
         if (existing == null) {
-            throw new ResourceNotFoundException("Slot to update not found");
+            throw new ResourceNotFoundException(AssessmentBlueprintMessages.SLOT_UPDATE_NOT_FOUND);
         }
         if (!existing.getSectionId().equals(sectionId)) {
-            throw new IllegalArgumentException("A slot cannot be moved to another section with the current PUT");
+            throw new LocalizedIllegalArgumentException(AssessmentBlueprintMessages.SLOT_CANNOT_MOVED_ANOTHER_SECTION_CURRENT);
         }
         return reviseSlot(existing, command);
     }

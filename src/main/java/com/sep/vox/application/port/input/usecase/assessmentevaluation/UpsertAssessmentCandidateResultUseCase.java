@@ -1,5 +1,6 @@
 package com.sep.vox.application.port.input.usecase.assessmentevaluation;
 
+import com.sep.vox.domain.message.AssessmentEvaluationMessages;
 import com.sep.vox.domain.model.assessment.AssessmentCandidate;
 import com.sep.vox.domain.model.assessment.AssessmentSession;
 import java.time.Instant;
@@ -37,12 +38,12 @@ public class UpsertAssessmentCandidateResultUseCase {
 
     private AssessmentCandidateResultStatus resolveDefaultStatus(UUID sessionId, UUID candidateId, boolean anyRequiresHumanReview) {
         AssessmentCandidate candidate = assessmentCandidateRepository.findById(candidateId)
-            .orElseThrow(() -> new ResourceNotFoundException("Candidate not found"));
+            .orElseThrow(() -> new ResourceNotFoundException(AssessmentEvaluationMessages.CANDIDATE_NOT_FOUND));
         if (candidate.getBlockedAt() != null) {
             return AssessmentCandidateResultStatus.INVALID;
         }
         AssessmentSession session = assessmentSessionRepository.findById(sessionId)
-            .orElseThrow(() -> new ResourceNotFoundException("Assessment session not found"));
+            .orElseThrow(() -> new ResourceNotFoundException(AssessmentEvaluationMessages.ASSESSMENT_SESSION_NOT_FOUND));
         if (session.isFlagged() || anyRequiresHumanReview) {
             return AssessmentCandidateResultStatus.PENDING_REVIEW;
         }

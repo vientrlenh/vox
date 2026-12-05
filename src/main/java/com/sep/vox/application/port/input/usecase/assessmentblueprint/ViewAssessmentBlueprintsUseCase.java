@@ -16,6 +16,7 @@ import com.sep.vox.domain.dto.AssessmentBlueprintDto;
 import com.sep.vox.domain.mapper.AssessmentBlueprintDtoMapper;
 import com.sep.vox.domain.repository.AssessmentBlueprintRepository;
 import com.sep.vox.domain.repository.SchoolUserRepository;
+import com.sep.vox.domain.message.AssessmentBlueprintMessages;
 
 @Service
 @RequiredArgsConstructor
@@ -38,7 +39,7 @@ public class ViewAssessmentBlueprintsUseCase implements IUseCase<ViewAssessmentB
             .anyMatch(role -> "SCHOOL_ADMIN".equals(role.roleCode()));
 
         if (!systemAdmin && currentSchoolId == null) {
-            throw new ForbiddenException("Access denied");
+            throw new ForbiddenException(AssessmentBlueprintMessages.ACCESS_DENIED);
         }
 
         PageResult<AssessmentBlueprint> result = findAccessible(input, currentUserId, currentSchoolId, systemAdmin, schoolAdmin);

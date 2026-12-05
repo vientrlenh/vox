@@ -1,5 +1,7 @@
 package com.sep.vox.application.port.input.usecase.assessmentappeal;
 
+import com.sep.vox.domain.message.AssessmentAppealMessages;
+
 import com.sep.vox.domain.model.assessment.Assessment;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
@@ -50,7 +52,7 @@ public class ViewAssessmentAppealsByAssessmentUseCase
     public PageResult<AppealSummaryInfo> execute(SearchAppealsByAssessmentQuery input) {
         UUID currentUserId = assessmentAppealAccessService.requireActiveUserId();
         Assessment assessment = assessmentRepository.findById(input.assessmentId())
-            .orElseThrow(() -> new ResourceNotFoundException("Assessment not found."));
+            .orElseThrow(() -> new ResourceNotFoundException(AssessmentAppealMessages.ASSESSMENT_NOT_FOUND));
         assessmentGradingAccessService.authorizeSchoolAdminOrAssessmentChair(
             assessment.getSchoolId(), assessment.getId(), currentUserId);
 

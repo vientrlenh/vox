@@ -1,5 +1,7 @@
 package com.sep.vox.application.port.input.usecase.assessmentpaper;
 
+import com.sep.vox.domain.message.AssessmentPaperMessages;
+import com.sep.vox.domain.message.LocalizedIllegalArgumentException;
 import com.sep.vox.application.port.input.command.assessment.ClassTestQuestionCommand;
 import com.sep.vox.domain.model.assessment.AssessmentBlueprintVersion;
 import com.sep.vox.domain.model.question.QuestionAsset;
@@ -82,7 +84,7 @@ public class CreateAssessmentPaperUseCase implements IUseCase<CreateAssessmentPa
     public AssessmentPaperDto execute(CreateAssessmentPaperCommand input) {
         UUID currentUserId = userContextPort.getCurrentAuthenticatedUserId();
         Assessment assessment = assessmentRepository.findById(input.assessmentId())
-            .orElseThrow(() -> new ResourceNotFoundException("Assessment not found"));
+            .orElseThrow(() -> new ResourceNotFoundException(AssessmentPaperMessages.ASSESSMENT_NOT_FOUND));
 
         assessmentPaperAuthoringAccessService.requireCanAuthor(assessment, currentUserId);
 
@@ -91,7 +93,7 @@ public class CreateAssessmentPaperUseCase implements IUseCase<CreateAssessmentPa
             case "blueprint" -> createFromBlueprint(assessment, currentUserId);
             case "copy" -> createFromCopy(assessment, input.copyFromPaperId(), currentUserId);
             case "questions" -> createFromQuestions(assessment, input.sections(), currentUserId);
-            default -> throw new IllegalArgumentException("Invalid source, only blueprint, copy or questions are supported");
+            default -> throw new LocalizedIllegalArgumentException(AssessmentPaperMessages.INVALID_SOURCE_ONLY_BLUEPRINT_COPY_OR);
         };
     }
 
@@ -131,14 +133,14 @@ public class CreateAssessmentPaperUseCase implements IUseCase<CreateAssessmentPa
 
     private AssessmentBlueprintVersion requireFinalizedVersionWithinPlan(Assessment assessment) {
         if (assessment.getBlueprintId() == null) {
-            throw new IllegalArgumentException("The assessment has no blueprint attached");
+            throw new LocalizedIllegalArgumentException(AssessmentPaperMessages.ASSESSMENT_HAS_NO_BLUEPRINT_ATTACHED);
         }
         if (assessment.getBlueprintVersionId() == null) {
-            throw new IllegalArgumentException("The CHAIR has not locked a blueprint version for this assessment");
+            throw new LocalizedIllegalArgumentException(AssessmentPaperMessages.CHAIR_HAS_NOT_LOCKED_BLUEPRINT_VERSION);
         }
 
         AssessmentBlueprintVersion version = assessmentBlueprintVersionRepository.findById(assessment.getBlueprintVersionId())
-            .orElseThrow(() -> new ResourceNotFoundException("Locked blueprint version not found"));
+            .orElseThrow(() -> new ResourceNotFoundException(AssessmentPaperMessages.LOCKED_BLUEPRINT_VERSION_NOT_FOUND));
         assessmentTimeQuotaGuardService.requireWithinPlan(
             assessment.getSchoolId(),
             version.getTotalTimeLimitSeconds(),
@@ -191,13 +193,12 @@ public class CreateAssessmentPaperUseCase implements IUseCase<CreateAssessmentPa
 
     private boolean isFixedQuestionUsable(Assessment assessment, UUID questionId) {
         Question fixedQuestion = questionRepository.findById(questionId)
-            .orElseThrow(() -> new ResourceNotFoundException("Fixed question not found in the slot"));
+            .orElseThrow(() -> new ResourceNotFoundException(AssessmentPaperMessages.FIXED_QUESTION_NOT_FOUND_SLOT));
         if (fixedQuestion.getStatus() == QuestionStatus.PUBLISHED) {
             return true;
         }
         if (assessment.getKind() != AssessmentKind.CLASS_TEST) {
-            throw new IllegalArgumentException(
-                "Question " + fixedQuestion.getCode() + " in the framework is not PUBLISHED, so the paper cannot be generated");
+            throw new LocalizedIllegalArgumentException(AssessmentPaperMessages.QUESTION_FRAMEWORK_NOT_PUBLISHED_SO_PAPER, fixedQuestion.getCode());
         }
         // Class test: the fixed question was archived after the blueprint was published. The caller leaves this
         // slot empty so the CHAIR picks another question through the picker, instead of blocking the paper variant altogether.
@@ -234,14 +235,13 @@ public class CreateAssessmentPaperUseCase implements IUseCase<CreateAssessmentPa
 
     private void requireDirectAuthoringAllowed(Assessment assessment, List<ClassTestSectionCommand> sections) {
         if (assessment.getKind() != AssessmentKind.CLASS_TEST) {
-            throw new ForbiddenException("Only a class test may have its questions authored directly");
+            throw new ForbiddenException(AssessmentPaperMessages.ONLY_CLASS_TEST_MAY_HAVE_ITS);
         }
         if (assessment.getBlueprintId() != null) {
-            throw new IllegalArgumentException(
-                "The assessment uses a shared blueprint, so questions cannot be authored directly: create a paper from the blueprint or copy an existing paper");
+            throw new LocalizedIllegalArgumentException(AssessmentPaperMessages.ASSESSMENT_USES_SHARED_BLUEPRINT_SO_QUESTIONS);
         }
         if (sections == null || sections.isEmpty()) {
-            throw new IllegalArgumentException("A paper must have at least one section");
+            throw new LocalizedIllegalArgumentException(AssessmentPaperMessages.PAPER_MUST_HAVE_LEAST_ONE_SECTION);
         }
     }
 
@@ -251,12 +251,12 @@ public class CreateAssessmentPaperUseCase implements IUseCase<CreateAssessmentPa
         List<List<Question>> questionsBySection = new ArrayList<List<Question>>();
         for (ClassTestSectionCommand section : sections) {
             if (section.questions() == null || section.questions().isEmpty()) {
-                throw new IllegalArgumentException("Every section must have at least 1 question");
+                throw new LocalizedIllegalArgumentException(AssessmentPaperMessages.EVERY_SECTION_MUST_HAVE_LEAST_1);
             }
             List<Question> questions = new ArrayList<Question>();
             for (ClassTestQuestionCommand questionCommand : section.questions()) {
                 if (!seenQuestionIds.add(questionCommand.questionId())) {
-                    throw new IllegalArgumentException("A question cannot appear more than once in the same paper");
+                    throw new LocalizedIllegalArgumentException(AssessmentPaperMessages.QUESTION_CANNOT_APPEAR_MORE_THAN_ONCE);
                 }
                 questions.add(loadUsableQuestion(assessment, questionCommand, currentUserId));
             }
@@ -268,8 +268,7 @@ public class CreateAssessmentPaperUseCase implements IUseCase<CreateAssessmentPa
     private Question loadUsableQuestion(Assessment assessment, ClassTestQuestionCommand questionCommand, UUID currentUserId) {
         Question question = questionRepository
             .findAccessibleById(questionCommand.questionId(), currentUserId, assessment.getSchoolId(), false, false)
-            .orElseThrow(() -> new ForbiddenException(
-                "You are not allowed to use question " + questionCommand.questionId()));
+            .orElseThrow(() -> new ForbiddenException(AssessmentPaperMessages.YOU_NOT_ALLOWED_USE_QUESTION, questionCommand.questionId()));
         requireCanUseQuestion(question, currentUserId);
         return question;
     }
@@ -325,7 +324,7 @@ public class CreateAssessmentPaperUseCase implements IUseCase<CreateAssessmentPa
         }
         Optional<QuestionCollaborator> collaborator = questionCollaboratorRepository.findByQuestionIdAndUserId(question.getId(), currentUserId);
         if (collaborator.isEmpty() || collaborator.get().getPermission() == QuestionCollaboratorPermission.READ_ONLY) {
-            throw new ForbiddenException("The READ_ONLY permission does not allow using questions in an assessment");
+            throw new ForbiddenException(AssessmentPaperMessages.READ_ONLY_PERMISSION_DOES_NOT_ALLOW);
         }
     }
 
@@ -336,8 +335,7 @@ public class CreateAssessmentPaperUseCase implements IUseCase<CreateAssessmentPa
             .map(section -> section.getSectionWeight() == null ? BigDecimal.ZERO : section.getSectionWeight())
             .reduce(BigDecimal.ZERO, (a, b) -> a.add(b));
         if (sectionWeightSum.subtract(BigDecimal.ONE).abs().compareTo(WEIGHT_TOLERANCE) > 0) {
-            throw new IllegalArgumentException(
-                "The locked blueprint version has an invalid total section weight, so the paper cannot be generated");
+            throw new LocalizedIllegalArgumentException(AssessmentPaperMessages.LOCKED_BLUEPRINT_VERSION_HAS_INVALID_TOTAL);
         }
         for (AssessmentBlueprintSection section : sections) {
             List<AssessmentBlueprintSlot> slots = slotsBySectionId.getOrDefault(section.getId(), List.of());
@@ -345,20 +343,19 @@ public class CreateAssessmentPaperUseCase implements IUseCase<CreateAssessmentPa
                 .map(slot -> slot.getWeight() == null ? BigDecimal.ZERO : slot.getWeight())
                 .reduce(BigDecimal.ZERO, (a, b) -> a.add(b));
             if (slotWeightSum.subtract(BigDecimal.ONE).abs().compareTo(WEIGHT_TOLERANCE) > 0) {
-                throw new IllegalArgumentException(
-                    "Section \"" + section.getTitle() + "\" in the blueprint has an invalid total question slot weight, so the paper cannot be generated");
+                throw new LocalizedIllegalArgumentException(AssessmentPaperMessages.SECTION_BLUEPRINT_HAS_INVALID_TOTAL_QUESTION, section.getTitle());
             }
         }
     }
 
     private AssessmentPaperDto createFromCopy(Assessment assessment, UUID copyFromPaperId, UUID currentUserId) {
         if (copyFromPaperId == null) {
-            throw new IllegalArgumentException("copyFromPaperId must be provided when source is copy");
+            throw new LocalizedIllegalArgumentException(AssessmentPaperMessages.COPYFROMPAPERID_MUST_PROVIDED_WHEN_SOURCE_COPY);
         }
         AssessmentPaper sourcePaper = assessmentPaperRepository.findById(copyFromPaperId)
-            .orElseThrow(() -> new ResourceNotFoundException("Source paper to copy not found"));
+            .orElseThrow(() -> new ResourceNotFoundException(AssessmentPaperMessages.SOURCE_PAPER_COPY_NOT_FOUND));
         if (!sourcePaper.getAssessmentId().equals(assessment.getId())) {
-            throw new IllegalArgumentException("The source paper does not belong to the same assessment");
+            throw new LocalizedIllegalArgumentException(AssessmentPaperMessages.SOURCE_PAPER_DOES_NOT_BELONG_SAME);
         }
         assessmentTimeQuotaGuardService.requireWithinPlan(
             assessment.getSchoolId(),

@@ -11,6 +11,7 @@ import com.sep.vox.application.port.input.usecase.IUseCase;
 import com.sep.vox.domain.dto.FrameworkDto;
 import com.sep.vox.domain.mapper.FrameworkDtoMapper;
 import com.sep.vox.domain.repository.FrameworkRepository;
+import com.sep.vox.domain.message.FrameworkMessages;
 
 @Service
 @RequiredArgsConstructor
@@ -22,7 +23,7 @@ public class ViewFrameworkDetailsUseCase implements IUseCase<ViewFrameworkDetail
     @Transactional(readOnly = true)
     public FrameworkDto execute(ViewFrameworkDetailsQuery input) {
         Framework framework = frameworkRepository.findById(input.frameworkId())
-            .orElseThrow(() -> new ResourceNotFoundException("Framework not found"));
+            .orElseThrow(() -> new ResourceNotFoundException(FrameworkMessages.FRAMEWORK_NOT_FOUND));
         return FrameworkDtoMapper.toDto(framework);
     }
 }

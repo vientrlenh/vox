@@ -23,6 +23,8 @@ import com.sep.vox.domain.model.importfile.ImportSession;
 import com.sep.vox.domain.model.importfile.ImportType;
 import com.sep.vox.domain.repository.ImportRowRepository;
 import com.sep.vox.domain.repository.ImportSessionRepository;
+import com.sep.vox.domain.message.SchoolDirectoryMessages;
+import com.sep.vox.domain.message.LocalizedIllegalArgumentException;
 
 @Service
 @RequiredArgsConstructor
@@ -41,7 +43,7 @@ public class PreviewSchoolDirectoryImportFromFileUseCase
     @Transactional
     public PreviewSchoolDirectoryImportResponse execute(PreviewSchoolDirectoryImportFromFileCommand input) {
         if (input == null || input.file() == null) {
-            throw new IllegalArgumentException("The import file must not be empty");
+            throw new LocalizedIllegalArgumentException(SchoolDirectoryMessages.IMPORT_FILE_MUST_NOT_EMPTY);
         }
 
         Instant now = Instant.now();

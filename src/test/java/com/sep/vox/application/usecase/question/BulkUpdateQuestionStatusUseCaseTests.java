@@ -26,6 +26,7 @@ import com.sep.vox.application.port.output.UserContextPort;
 import com.sep.vox.application.query.repository.UserRoleQueryRepository;
 import com.sep.vox.application.response.input.question.BulkUpdateQuestionStatusFailure;
 import com.sep.vox.application.response.input.question.BulkUpdateQuestionStatusResponse;
+import com.sep.vox.domain.message.QuestionMessages;
 import com.sep.vox.domain.model.question.Question;
 import com.sep.vox.domain.model.question.QuestionBank;
 import com.sep.vox.domain.model.question.QuestionBankOwnerType;
@@ -41,6 +42,7 @@ import com.sep.vox.domain.repository.QuestionCollaboratorRepository;
 import com.sep.vox.domain.repository.QuestionRepository;
 import com.sep.vox.domain.repository.SchoolUserRepository;
 import com.sep.vox.domain.service.question.QuestionStatusTransition.RejectionCode;
+import com.sep.vox.support.MessageTestSupport;
 
 /**
  * Bulk status update.
@@ -270,7 +272,9 @@ class BulkUpdateQuestionStatusUseCaseTests {
     void should_refuse_an_empty_batch() {
         assertThatThrownBy(() -> useCase.execute(new BulkUpdateQuestionStatusCommand(List.of(), "SUBMIT", null)))
             .isInstanceOf(IllegalArgumentException.class)
-            .hasMessage("The question list must not be empty");
+            .hasMessage(QuestionMessages.QUESTION_LIST_MUST_NOT_EMPTY.key());
+        assertThat(MessageTestSupport.text(QuestionMessages.QUESTION_LIST_MUST_NOT_EMPTY, MessageTestSupport.ENGLISH)).isEqualTo("The question list must not be empty");
+        assertThat(MessageTestSupport.text(QuestionMessages.QUESTION_LIST_MUST_NOT_EMPTY, MessageTestSupport.VIETNAMESE)).isEqualTo("Danh s\u00e1ch c\u00e2u h\u1ecfi kh\u00f4ng \u0111\u01b0\u1ee3c \u0111\u1ec3 tr\u1ed1ng");
     }
 
     private void mockQuestions(Question... questions) {

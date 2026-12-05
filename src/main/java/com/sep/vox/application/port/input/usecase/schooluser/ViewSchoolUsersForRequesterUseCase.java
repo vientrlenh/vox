@@ -20,6 +20,7 @@ import com.sep.vox.domain.mapper.SchoolUserDtoMapper;
 import com.sep.vox.domain.model.user.UserStatus;
 import com.sep.vox.domain.repository.SchoolUserRepository;
 import com.sep.vox.domain.repository.UserRepository;
+import com.sep.vox.domain.message.SchoolUserMessages;
 
 import java.util.UUID;
 
@@ -69,10 +70,10 @@ public class ViewSchoolUsersForRequesterUseCase implements IUseCase<ViewSchoolUs
 
     private void requireCallerBelongsToSchool(UUID callerId, UUID schoolId) {
         if (!userRepository.existsByIdAndStatus(callerId, UserStatus.ACTIVE)) {
-            throw new UnauthorizedException("The user status is invalid");
+            throw new UnauthorizedException(SchoolUserMessages.USER_STATUS_INVALID);
         }
         if (!schoolUserRepository.existsBySchoolIdAndUserId(schoolId, callerId)) {
-            throw new ForbiddenException("The access permission is invalid");
+            throw new ForbiddenException(SchoolUserMessages.ACCESS_PERMISSION_INVALID);
         }
     }
 
@@ -89,7 +90,7 @@ public class ViewSchoolUsersForRequesterUseCase implements IUseCase<ViewSchoolUs
             .filter(r -> "TEACHER".equals(r.roleCode()))
             .map(r -> r.roleId())
             .findFirst()
-            .orElseThrow(() -> new ForbiddenException("The access permission is invalid"));
+            .orElseThrow(() -> new ForbiddenException(SchoolUserMessages.ACCESS_PERMISSION_INVALID));
         return new RoleFilter(teacherRoleId, callerId);
     }
 

@@ -1,5 +1,8 @@
 package com.sep.vox.application.port.input.usecase.assessmentpaper;
 
+import com.sep.vox.domain.message.AssessmentPaperMessages;
+import com.sep.vox.domain.message.LocalizedIllegalArgumentException;
+import com.sep.vox.domain.message.MessageKey;
 import com.sep.vox.domain.model.assessment.AssessmentCandidate;
 import java.time.Instant;
 import java.util.List;
@@ -63,9 +66,9 @@ public class UpdateAssessmentPaperStatusUseCase implements IUseCase<UpdateAssess
         UpdateAssessmentPaperStatusCommand command = normalize(input);
         UUID currentUserId = userContextPort.getCurrentAuthenticatedUserId();
         AssessmentPaper paper = assessmentPaperRepository.findById(command.paperId())
-            .orElseThrow(() -> new ResourceNotFoundException("Assessment paper not found"));
+            .orElseThrow(() -> new ResourceNotFoundException(AssessmentPaperMessages.ASSESSMENT_PAPER_NOT_FOUND));
         Assessment assessment = assessmentRepository.findById(paper.getAssessmentId())
-            .orElseThrow(() -> new ResourceNotFoundException("Assessment not found"));
+            .orElseThrow(() -> new ResourceNotFoundException(AssessmentPaperMessages.ASSESSMENT_NOT_FOUND));
         PaperActor actor = assessmentPaperAuthoringAccessService.resolve(assessment, currentUserId);
 
         applyAction(command, paper, assessment, actor, currentUserId);
@@ -101,13 +104,13 @@ public class UpdateAssessmentPaperStatusUseCase implements IUseCase<UpdateAssess
             case "REQUEST_REVISION" -> requestRevision(command, paper, actor, currentUserId);
             case "LOCK" -> lock(paper, assessment, actor, currentUserId);
             case "REOPEN" -> reopen(paper, actor, currentUserId);
-            default -> throw new IllegalArgumentException("Invalid action");
+            default -> throw new LocalizedIllegalArgumentException(AssessmentPaperMessages.INVALID_ACTION);
         }
     }
 
     private void submit(AssessmentPaper paper, Assessment assessment, PaperActor actor) {
         requireCanAuthor(actor);
-        requireAllSlotsAssigned(paper, "The paper has unassigned question slots, so it cannot be submitted for review");
+        requireAllSlotsAssigned(paper, AssessmentPaperMessages.PAPER_HAS_UNASSIGNED_SLOTS_CANNOT_SUBMITTED);
         requirePaperWithinPlan(assessment, paper);
         requireTransition(paper, AssessmentPaperStatus.DRAFT, AssessmentPaperStatus.IN_REVIEW);
     }
@@ -123,7 +126,7 @@ public class UpdateAssessmentPaperStatusUseCase implements IUseCase<UpdateAssess
         requireCanReview(actor);
         requireNotAuthor(paper, currentUserId);
         if (command.note() == null || command.note().isBlank()) {
-            throw new IllegalArgumentException("A change request must include feedback");
+            throw new LocalizedIllegalArgumentException(AssessmentPaperMessages.CHANGE_REQUEST_MUST_INCLUDE_FEEDBACK);
         }
         requireTransition(paper, AssessmentPaperStatus.IN_REVIEW, AssessmentPaperStatus.DRAFT);
     }
@@ -132,7 +135,7 @@ public class UpdateAssessmentPaperStatusUseCase implements IUseCase<UpdateAssess
         requireCanDecide(actor);
         requirePaperWithinPlan(assessment, paper);
         if (isOneStepLock(assessment, paper, currentUserId)) {
-            requireAllSlotsAssigned(paper, "The paper has unassigned question slots, so it cannot be locked");
+            requireAllSlotsAssigned(paper, AssessmentPaperMessages.PAPER_HAS_UNASSIGNED_SLOTS_CANNOT_LOCKED);
             requireTransition(paper, AssessmentPaperStatus.DRAFT, AssessmentPaperStatus.LOCKED);
         } else {
             requireNotAuthor(paper, currentUserId);
@@ -173,31 +176,31 @@ public class UpdateAssessmentPaperStatusUseCase implements IUseCase<UpdateAssess
 
     private void requireCanAuthor(PaperActor actor) {
         if (!actor.canAuthor()) {
-            throw new ForbiddenException("Access denied");
+            throw new ForbiddenException(AssessmentPaperMessages.ACCESS_DENIED);
         }
     }
 
     private void requireCanReview(PaperActor actor) {
         if (!actor.canReview()) {
-            throw new ForbiddenException("Access denied");
+            throw new ForbiddenException(AssessmentPaperMessages.ACCESS_DENIED);
         }
     }
 
     private void requireCanDecide(PaperActor actor) {
         if (!actor.canDecide()) {
-            throw new ForbiddenException("Access denied");
+            throw new ForbiddenException(AssessmentPaperMessages.ACCESS_DENIED);
         }
     }
 
     private void requireNotAuthor(AssessmentPaper paper, UUID currentUserId) {
         if (paper.isCreatedBy(currentUserId)) {
-            throw new ForbiddenException("You cannot approve a paper you created yourself");
+            throw new ForbiddenException(AssessmentPaperMessages.YOU_CANNOT_APPROVE_PAPER_YOU_CREATED);
         }
     }
 
-    private void requireAllSlotsAssigned(AssessmentPaper paper, String message) {
+    private void requireAllSlotsAssigned(AssessmentPaper paper, MessageKey message) {
         if (assessmentPaperItemRepository.existsUnassignedItemByPaperId(paper.getId())) {
-            throw new IllegalArgumentException(message);
+            throw new LocalizedIllegalArgumentException(message);
         }
     }
 
@@ -211,7 +214,7 @@ public class UpdateAssessmentPaperStatusUseCase implements IUseCase<UpdateAssess
 
     private void requireTransition(AssessmentPaper paper, AssessmentPaperStatus from, AssessmentPaperStatus to) {
         if (paper.getStatus() != from) {
-            throw new IllegalArgumentException("The current paper status is not valid for this action");
+            throw new LocalizedIllegalArgumentException(AssessmentPaperMessages.CURRENT_PAPER_STATUS_NOT_VALID_ACTION);
         }
         paper.setStatus(to);
     }

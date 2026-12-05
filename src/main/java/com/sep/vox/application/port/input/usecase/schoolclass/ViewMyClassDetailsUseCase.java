@@ -1,5 +1,6 @@
 package com.sep.vox.application.port.input.usecase.schoolclass;
 
+import com.sep.vox.domain.message.SchoolClassMessages;
 import com.sep.vox.domain.model.school.SchoolClass;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -25,7 +26,7 @@ public class ViewMyClassDetailsUseCase implements IUseCase<ViewMyClassDetailsQue
         myClassAccessGuard.requireClassMembership(input.schoolClassId());
 
         SchoolClass schoolClass = schoolClassRepository.findById(input.schoolClassId())
-            .orElseThrow(() -> new ResourceNotFoundException("Class not found"));
+            .orElseThrow(() -> new ResourceNotFoundException(SchoolClassMessages.CLASS_NOT_FOUND));
 
         return SchoolClassDtoMapper.toDto(schoolClass);
     }

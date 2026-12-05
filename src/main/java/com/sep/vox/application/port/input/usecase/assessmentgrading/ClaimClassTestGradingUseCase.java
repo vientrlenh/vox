@@ -1,5 +1,7 @@
 package com.sep.vox.application.port.input.usecase.assessmentgrading;
 
+import com.sep.vox.domain.message.AssessmentGradingMessages;
+import com.sep.vox.domain.message.LocalizedIllegalArgumentException;
 import com.sep.vox.domain.model.assessment.AssessmentCandidateResult;
 import java.time.Instant;
 import java.util.ArrayList;
@@ -68,10 +70,10 @@ public class ClaimClassTestGradingUseCase
     private List<UUID> requireCandidateResultIds(List<UUID> requestedIds) {
         List<UUID> candidateResultIds = requestedIds == null ? List.<UUID>of() : requestedIds;
         if (candidateResultIds.isEmpty()) {
-            throw new IllegalArgumentException("At least one submission must be selected to claim.");
+            throw new LocalizedIllegalArgumentException(AssessmentGradingMessages.AT_LEAST_ONE_SUBMISSION_MUST_SELECTED_CLAIM);
         }
         if (new HashSet<>(candidateResultIds).size() != candidateResultIds.size()) {
-            throw new ResourceDuplicatedException("The same submission must not be selected twice.");
+            throw new ResourceDuplicatedException(AssessmentGradingMessages.SAME_SUBMISSION_MUST_NOT_SELECTED_TWICE);
         }
         return candidateResultIds;
     }
@@ -106,18 +108,17 @@ public class ClaimClassTestGradingUseCase
     private AssessmentCandidateResult requireClaimable(
             UUID assessmentId, GradingRoundType roundType, AssessmentCandidateResult result, boolean alreadyOpen) {
         if (result == null) {
-            throw new ResourceNotFoundException("Submission result not found.");
+            throw new ResourceNotFoundException(AssessmentGradingMessages.SUBMISSION_RESULT_NOT_FOUND);
         }
         // Blocks claiming an attempt of another test -- the assessmentId in the URL is the thing that has passed the permission check.
         if (!assessmentId.equals(result.getAssessmentId())) {
-            throw new ResourceNotFoundException("The submission does not belong to this assessment.");
+            throw new ResourceNotFoundException(AssessmentGradingMessages.SUBMISSION_DOES_NOT_BELONG_ASSESSMENT);
         }
         if (!GradingRoundPolicy.isAssignable(roundType, result.getStatus())) {
-            throw new IllegalArgumentException(
-                "The submission is not in a status suitable for the grading round " + roundType.name() + ".");
+            throw new LocalizedIllegalArgumentException(AssessmentGradingMessages.SUBMISSION_NOT_STATUS_SUITABLE_GRADING_ROUND, roundType.name());
         }
         if (alreadyOpen) {
-            throw new ResourceDuplicatedException("This submission is being graded.");
+            throw new ResourceDuplicatedException(AssessmentGradingMessages.SUBMISSION_BEING_GRADED);
         }
         return result;
     }
@@ -140,8 +141,7 @@ public class ClaimClassTestGradingUseCase
 
     private GradingRoundType requireNotAppealRound(GradingRoundType roundType) {
         if (roundType == GradingRoundType.APPEAL) {
-            throw new IllegalArgumentException(
-                "Appeal rounds are claimed from the appeal screen, not here.");
+            throw new LocalizedIllegalArgumentException(AssessmentGradingMessages.APPEAL_ROUNDS_CLAIMED_FROM_APPEAL_SCREEN);
         }
         return roundType;
     }

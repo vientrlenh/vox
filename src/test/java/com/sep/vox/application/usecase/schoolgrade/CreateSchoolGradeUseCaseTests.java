@@ -5,6 +5,8 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
+import com.sep.vox.domain.message.SchoolGradeMessages;
+import com.sep.vox.support.MessageTestSupport;
 import java.time.LocalDate;
 import java.util.Optional;
 import java.util.UUID;
@@ -105,6 +107,8 @@ class CreateSchoolGradeUseCaseTests {
 
         org.assertj.core.api.Assertions.assertThatThrownBy(() -> useCase.execute(command))
             .isInstanceOf(com.sep.vox.application.exception.ResourceDuplicatedException.class)
-            .hasMessage("The school year code already exists in this grade level.");
+            .hasMessage(SchoolGradeMessages.SCHOOL_YEAR_CODE_ALREADY_EXISTS_GRADE.key());
+        assertThat(MessageTestSupport.text(SchoolGradeMessages.SCHOOL_YEAR_CODE_ALREADY_EXISTS_GRADE, MessageTestSupport.ENGLISH)).isEqualTo("The school year code already exists in this grade level.");
+        assertThat(MessageTestSupport.text(SchoolGradeMessages.SCHOOL_YEAR_CODE_ALREADY_EXISTS_GRADE, MessageTestSupport.VIETNAMESE)).isEqualTo("M\u00e3 n\u0103m h\u1ecdc \u0111\u00e3 t\u1ed3n t\u1ea1i trong kh\u1ed1i l\u1edbp n\u00e0y.");
     }
 }

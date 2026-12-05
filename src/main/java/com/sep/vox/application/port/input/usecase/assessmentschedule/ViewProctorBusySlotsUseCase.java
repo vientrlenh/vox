@@ -1,5 +1,7 @@
 package com.sep.vox.application.port.input.usecase.assessmentschedule;
 
+import com.sep.vox.domain.message.AssessmentScheduleMessages;
+
 import com.sep.vox.domain.model.assessment.AssessmentSchedule;
 import java.util.List;
 
@@ -38,7 +40,7 @@ public class ViewProctorBusySlotsUseCase
             return List.of();
         }
         AssessmentSchedule schedule = assessmentScheduleRepository.findById(input.scheduleId())
-            .orElseThrow(() -> new ResourceNotFoundException("Assessment schedule not found"));
+            .orElseThrow(() -> new ResourceNotFoundException(AssessmentScheduleMessages.ASSESSMENT_SCHEDULE_NOT_FOUND));
         // Same permission rule as the proctor directory: whoever can see the teacher list may also
         // know which of them are busy.
         assessmentDirectoryAccessService.resolveByAssessmentId(schedule.getAssessmentId());

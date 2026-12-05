@@ -22,6 +22,8 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
 import java.util.UUID;
+import com.sep.vox.domain.message.RubricSystemMessages;
+import com.sep.vox.domain.message.LocalizedIllegalArgumentException;
 
 @Service
 @RequiredArgsConstructor
@@ -52,35 +54,34 @@ public class ArchiveSystemRubricVersionUseCase implements IUseCase<ArchiveSystem
     private void requireActiveCurrentUser() {
         UUID currentUserId = userContextPort.getCurrentAuthenticatedUserId();
         User currentUser = userRepository.findById(currentUserId)
-                .orElseThrow(() -> new UnauthorizedException("Account not found."));
+                .orElseThrow(() -> new UnauthorizedException(RubricSystemMessages.ACCOUNT_NOT_FOUND));
         if (currentUser.getStatus() != UserStatus.ACTIVE) {
-            throw new UnauthorizedException("The account has been locked.");
+            throw new UnauthorizedException(RubricSystemMessages.ACCOUNT_BEEN_LOCKED);
         }
     }
 
     private RubricVersion loadSystemOwnedVersion(UUID versionId) {
         RubricVersion version = rubricVersionRepository.findById(versionId)
-                .orElseThrow(() -> new ResourceNotFoundException("This Rubric version was not found."));
+                .orElseThrow(() -> new ResourceNotFoundException(RubricSystemMessages.RUBRIC_VERSION_NOT_FOUND_2));
 
         Rubric rubric = rubricRepository.findById(version.getRubricId())
-                .orElseThrow(() -> new ResourceNotFoundException("Parent Rubric not found."));
+                .orElseThrow(() -> new ResourceNotFoundException(RubricSystemMessages.PARENT_RUBRIC_NOT_FOUND));
         if (rubric.getOwnerType() != RubricOwnerType.SYSTEM) {
-            throw new ForbiddenException("Action denied: cannot interfere with a version of a school.");
+            throw new ForbiddenException(RubricSystemMessages.ACTION_DENIED_CANNOT_INTERFERE_VERSION_SCHOOL);
         }
         return version;
     }
 
     private void requireArchivable(RubricVersion version) {
         if (version.getStatus() != RubricStatus.PUBLISHED) {
-            throw new IllegalArgumentException("Only a version in PUBLISHED status can be archived (ARCHIVE).");
+            throw new LocalizedIllegalArgumentException(RubricSystemMessages.VERSION_PUBLISHED_STATUS_ARCHIVED_ARCHIVE);
         }
 
         // Archiving unconditionally would leave an active Policy pointing at an ARCHIVED version. Symmetric
         // with existsOtherActiveByRubricVersionId on the Policy archive side (ArchiveSystemAssessmentPolicyUseCase).
         if (assessmentPolicyRepository.existsActiveByRubricVersionId(version.getId())) {
-            throw new IllegalArgumentException(
-                    "Cannot archive this version because a DRAFT/PUBLISHED Assessment Policy still uses it. "
-                            + "Archive those Assessment Policies first.");
+            throw new LocalizedIllegalArgumentException(
+                    RubricSystemMessages.CANNOT_ARCHIVE_VERSION_BECAUSE_DRAFT_PUBLISHED);
         }
     }
 }

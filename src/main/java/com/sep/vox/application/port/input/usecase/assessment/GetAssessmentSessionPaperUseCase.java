@@ -42,6 +42,7 @@ import com.sep.vox.domain.repository.QuestionAssetRepository;
 import com.sep.vox.domain.repository.QuestionEvaluationGuideRepository;
 import com.sep.vox.domain.repository.QuestionRepository;
 import com.sep.vox.domain.service.assessment.PaperTimeCalculator;
+import com.sep.vox.domain.message.AssessmentMessages;
 
 @Service
 @RequiredArgsConstructor
@@ -62,17 +63,17 @@ public class GetAssessmentSessionPaperUseCase implements IUseCase<ViewAssessment
     @Override
     public StudentAssessmentPaperResponse execute(ViewAssessmentSessionPaperQuery input) {
         AssessmentSession session = assessmentSessionRepository.findById(input.sessionId())
-            .orElseThrow(() -> new ResourceNotFoundException("Assessment session not found"));
+            .orElseThrow(() -> new ResourceNotFoundException(AssessmentMessages.ASSESSMENT_SESSION_NOT_FOUND));
         AssessmentCandidate candidate = assessmentCandidateRepository.findById(session.getCandidateId())
-            .orElseThrow(() -> new ResourceNotFoundException("Candidate of the assessment session not found"));
+            .orElseThrow(() -> new ResourceNotFoundException(AssessmentMessages.CANDIDATE_ASSESSMENT_SESSION_NOT_FOUND));
         if (!candidate.getStudentId().equals(userContextPort.getCurrentAuthenticatedUserId())) {
-            throw new ForbiddenException("You are not allowed to view the paper of this session");
+            throw new ForbiddenException(AssessmentMessages.YOU_NOT_ALLOWED_VIEW_PAPER_SESSION);
         }
 
         Assessment assessment = assessmentRepository.findById(session.getAssessmentId())
-            .orElseThrow(() -> new ResourceNotFoundException("Assessment not found"));
+            .orElseThrow(() -> new ResourceNotFoundException(AssessmentMessages.ASSESSMENT_NOT_FOUND));
         AssessmentPaper paper = assessmentPaperRepository.findById(session.getPaperId())
-            .orElseThrow(() -> new ResourceNotFoundException("Assessment paper not found"));
+            .orElseThrow(() -> new ResourceNotFoundException(AssessmentMessages.ASSESSMENT_PAPER_NOT_FOUND));
 
         List<StudentAssessmentPaperQuestionResponse> paperQuestions = loadPaperQuestions(session.getPaperId());
         return toPaperResponse(assessment, paper, session, candidate, paperQuestions);
@@ -94,7 +95,7 @@ public class GetAssessmentSessionPaperUseCase implements IUseCase<ViewAssessment
             AssessmentPaperItem item,
             Map<UUID, AssessmentPaperSection> sectionById) {
         Question question = questionRepository.findById(item.getQuestionId())
-            .orElseThrow(() -> new ResourceNotFoundException("Question not found in the assessment paper"));
+            .orElseThrow(() -> new ResourceNotFoundException(AssessmentMessages.QUESTION_NOT_FOUND_ASSESSMENT_PAPER));
         AssessmentPaperSection section = sectionById.get(item.getSectionId());
         QuestionAssetDto asset = questionAssetRepository.findByQuestionId(question.getId()).stream()
             .findFirst()

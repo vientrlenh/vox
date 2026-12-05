@@ -15,6 +15,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.UUID;
+import com.sep.vox.domain.message.RubricSystemMessages;
+import com.sep.vox.domain.message.LocalizedIllegalArgumentException;
 
 @Service
 @RequiredArgsConstructor
@@ -30,17 +32,17 @@ public class DeleteSystemRubricResultBandUseCase implements IUseCase<DeleteSyste
     @Transactional
     public Void execute(DeleteSystemRubricResultBandCommand command) {
         UUID currentUserId = userContextPort.getCurrentAuthenticatedUserId();
-        User currentUser = userRepository.findById(currentUserId).orElseThrow(() -> new UnauthorizedException("Account error."));
-        if (currentUser.getStatus() != UserStatus.ACTIVE) throw new UnauthorizedException("The account is locked.");
+        User currentUser = userRepository.findById(currentUserId).orElseThrow(() -> new UnauthorizedException(RubricSystemMessages.ACCOUNT_ERROR));
+        if (currentUser.getStatus() != UserStatus.ACTIVE) throw new UnauthorizedException(RubricSystemMessages.ACCOUNT_LOCKED);
 
-        RubricVersion version = rubricVersionRepository.findById(command.versionId()).orElseThrow(() -> new ResourceNotFoundException("Version not found."));
-        if (version.getStatus() != RubricStatus.DRAFT) throw new IllegalArgumentException("Can only be deleted while DRAFT.");
+        RubricVersion version = rubricVersionRepository.findById(command.versionId()).orElseThrow(() -> new ResourceNotFoundException(RubricSystemMessages.VERSION_NOT_FOUND));
+        if (version.getStatus() != RubricStatus.DRAFT) throw new LocalizedIllegalArgumentException(RubricSystemMessages.DELETED_WHILE_DRAFT);
 
-        Rubric rubric = rubricRepository.findById(version.getRubricId()).orElseThrow(() -> new ResourceNotFoundException("Rubric not found."));
-        if (rubric.getOwnerType() != RubricOwnerType.SYSTEM) throw new ForbiddenException("Cannot delete data of a school.");
+        Rubric rubric = rubricRepository.findById(version.getRubricId()).orElseThrow(() -> new ResourceNotFoundException(RubricSystemMessages.RUBRIC_NOT_FOUND));
+        if (rubric.getOwnerType() != RubricOwnerType.SYSTEM) throw new ForbiddenException(RubricSystemMessages.CANNOT_DELETE_DATA_SCHOOL);
 
-        RubricResultBand resultBand = rubricResultBandRepository.findById(command.resultBandId()).orElseThrow(() -> new ResourceNotFoundException("Result band not found."));
-        if (!resultBand.getRubricVersionId().equals(version.getId())) throw new IllegalArgumentException("The result band belongs to a different version.");
+        RubricResultBand resultBand = rubricResultBandRepository.findById(command.resultBandId()).orElseThrow(() -> new ResourceNotFoundException(RubricSystemMessages.RESULT_BAND_NOT_FOUND));
+        if (!resultBand.getRubricVersionId().equals(version.getId())) throw new LocalizedIllegalArgumentException(RubricSystemMessages.RESULT_BAND_BELONGS_DIFFERENT_VERSION);
 
         rubricResultBandRepository.deleteById(resultBand.getId());
 

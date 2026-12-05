@@ -20,6 +20,7 @@ import com.sep.vox.domain.model.assessment.AssessmentStatus;
 import com.sep.vox.domain.repository.AssessmentMemberRepository;
 import com.sep.vox.domain.repository.AssessmentRepository;
 import com.sep.vox.domain.repository.SchoolUserRepository;
+import com.sep.vox.domain.message.AssessmentMessages;
 
 @Service
 @RequiredArgsConstructor
@@ -43,10 +44,10 @@ public class ViewAssessmentDetailsUseCase implements IUseCase<ViewAssessmentDeta
                 .anyMatch(role -> "SCHOOL_ADMIN".equals(role.roleCode()));
 
         Assessment assessment = assessmentRepository.findById(input.id())
-            .orElseThrow(() -> new ResourceNotFoundException("Assessment not found"));
+            .orElseThrow(() -> new ResourceNotFoundException(AssessmentMessages.ASSESSMENT_NOT_FOUND));
 
         if (!hasAccess(assessment.getId(), assessment.getSchoolId(), assessment.getStatus(), currentUserId, currentSchoolId, schoolAdmin)) {
-            throw new ForbiddenException("Access denied");
+            throw new ForbiddenException(AssessmentMessages.ACCESS_DENIED);
         }
 
         return AssessmentDtoMapper.toDto(assessment);

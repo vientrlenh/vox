@@ -1,6 +1,8 @@
 package com.sep.vox.application.port.input.usecase.questionbank;
 
 
+import com.sep.vox.domain.message.QuestionBankMessages;
+import com.sep.vox.domain.message.LocalizedIllegalArgumentException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -28,7 +30,7 @@ public class CreateSystemQuestionBankUseCase implements IUseCase<CreateSystemQue
         CreateSystemQuestionBankCommand command = normalize(input);
 
         if (!supportedLanguageRepository.existsByIdAndIsActive(command.languageId(), true)) {
-            throw new IllegalArgumentException("The requested language does not exist or is not active");
+            throw new LocalizedIllegalArgumentException(QuestionBankMessages.REQUESTED_LANGUAGE_DOES_NOT_EXIST_OR);
         }
 
         QuestionBank questionBank = QuestionBank.create(

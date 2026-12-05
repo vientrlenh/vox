@@ -18,6 +18,8 @@ import com.sep.vox.application.port.input.service.AssessmentGradingAccessService
 import com.sep.vox.application.port.input.usecase.IUseCase;
 import com.sep.vox.application.query.repository.AssessmentGradingQueryRepository;
 import com.sep.vox.application.response.input.assessmentgrading.ReclaimOverdueResponse;
+import com.sep.vox.domain.message.AssessmentGradingMessages;
+import com.sep.vox.domain.message.LocalizedIllegalArgumentException;
 import com.sep.vox.domain.model.assessment.AssessmentAppealStatus;
 import com.sep.vox.domain.model.assessment.AssessmentGradingAssignment;
 import com.sep.vox.domain.model.assessment.GradingOutcome;
@@ -94,7 +96,7 @@ public class ReclaimOverdueAssignmentsUseCase
 
     private void requireFutureDeadline(Instant newDeadlineAt, Instant now) {
         if (newDeadlineAt != null && newDeadlineAt.isBefore(now)) {
-            throw new IllegalArgumentException("The new grading deadline must be in the future.");
+            throw new LocalizedIllegalArgumentException(AssessmentGradingMessages.NEW_GRADING_DEADLINE_MUST_FUTURE);
         }
     }
 
@@ -102,11 +104,11 @@ public class ReclaimOverdueAssignmentsUseCase
         List<UUID> teacherIds = requestedTeacherIds == null ? List.<UUID>of() : requestedTeacherIds;
         if (!teacherIds.isEmpty()) {
             if (new HashSet<>(teacherIds).size() != teacherIds.size()) {
-                throw new ResourceDuplicatedException("The same teacher must not be selected twice.");
+                throw new ResourceDuplicatedException(AssessmentGradingMessages.SAME_TEACHER_MUST_NOT_SELECTED_TWICE);
             }
             Set<UUID> validTeachers = assessmentGradingQueryRepository.findTeacherIdsInSchool(schoolId, teacherIds);
             if (!validTeachers.containsAll(teacherIds)) {
-                throw new IllegalArgumentException("The grader must be a teacher of the same school as the assessment.");
+                throw new LocalizedIllegalArgumentException(AssessmentGradingMessages.GRADER_MUST_TEACHER_SAME_SCHOOL_ASSESSMENT);
             }
         }
         return teacherIds;
@@ -183,10 +185,7 @@ public class ReclaimOverdueAssignmentsUseCase
         for (UUID candidateResultId : appealResultIds) {
             Set<UUID> conflicted = assessmentGradingQueryRepository.findTeacherIdsWithHumanEvaluation(candidateResultId);
             if (conflicted.stream().anyMatch(teacherIds::contains)) {
-                throw new IllegalArgumentException(
-                    "The replacement teacher list contains someone who has graded a submission that is under appeal "
-                        + "so they cannot grade that appeal. Remove this person, or reassign it "
-                        + "on the appeal screen if an exception reason has to be recorded.");
+                throw new LocalizedIllegalArgumentException(AssessmentGradingMessages.REPLACEMENT_TEACHER_LIST_CONTAINS_SOMEONE_WHO);
             }
         }
     }
@@ -261,7 +260,7 @@ public class ReclaimOverdueAssignmentsUseCase
             AssessmentGradingAccessService.GradingContext context = assessmentGradingAccessService.load(assignmentId);
             assessmentGradingAccessService.authorizeSchoolAdmin(context.schoolId(), currentUserId);
             if (!context.assignment().isOverdue(now)) {
-                throw new IllegalArgumentException("Only an open and overdue assignment can be reclaimed.");
+                throw new LocalizedIllegalArgumentException(AssessmentGradingMessages.ONLY_OPEN_OVERDUE_ASSIGNMENT_CAN_RECLAIMED);
             }
             selected.add(context.assignment());
         }

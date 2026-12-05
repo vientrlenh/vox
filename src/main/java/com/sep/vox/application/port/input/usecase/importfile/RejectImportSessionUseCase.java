@@ -1,5 +1,7 @@
 package com.sep.vox.application.port.input.usecase.importfile;
 
+import com.sep.vox.domain.message.ImportFileMessages;
+import com.sep.vox.domain.message.LocalizedIllegalArgumentException;
 import com.sep.vox.domain.model.school.School;
 import java.time.Instant;
 import java.util.Objects;
@@ -39,7 +41,7 @@ public class RejectImportSessionUseCase implements IUseCase<RejectImportSessionC
     @Transactional
     public RejectImportSessionResponse execute(RejectImportSessionCommand input) {
         if (input == null || input.importSessionId() == null) {
-            throw new IllegalArgumentException("Import session must not be empty");
+            throw new LocalizedIllegalArgumentException(ImportFileMessages.IMPORT_SESSION_MUST_NOT_EMPTY);
         }
 
         Instant now = Instant.now();
@@ -65,43 +67,43 @@ public class RejectImportSessionUseCase implements IUseCase<RejectImportSessionC
 
     private User findCurrentUser(UUID currentUserId) {
         User user = userRepository.findById(currentUserId)
-            .orElseThrow(() -> new ResourceNotFoundException("Current user not found"));
+            .orElseThrow(() -> new ResourceNotFoundException(ImportFileMessages.CURRENT_USER_NOT_FOUND));
         if (user.getStatus() != UserStatus.ACTIVE) {
-            throw new IllegalArgumentException("Current user is not active");
+            throw new LocalizedIllegalArgumentException(ImportFileMessages.CURRENT_USER_NOT_ACTIVE);
         }
         return user;
     }
 
     private UUID getSchoolId(User currentUser) {
         SchoolUser schoolUser = schoolUserRepository.findByUserId(currentUser.getId())
-            .orElseThrow(() -> new IllegalArgumentException("Current user does not belong to any school"));
+            .orElseThrow(() -> new LocalizedIllegalArgumentException(ImportFileMessages.CURRENT_USER_DOES_NOT_BELONG_ANY));
         return schoolUser.getSchoolId();
     }
 
     private void validateSchool(UUID schoolId) {
         School school = schoolRepository.findById(schoolId)
-            .orElseThrow(() -> new ResourceNotFoundException("School not found"));
+            .orElseThrow(() -> new ResourceNotFoundException(ImportFileMessages.SCHOOL_NOT_FOUND));
         if (!school.isActive()) {
-            throw new IllegalArgumentException("School is not active");
+            throw new LocalizedIllegalArgumentException(ImportFileMessages.SCHOOL_NOT_ACTIVE);
         }
     }
 
     private ImportSession findSession(UUID importSessionId) {
         return importSessionRepository.findById(importSessionId)
-            .orElseThrow(() -> new ResourceNotFoundException("Import session not found"));
+            .orElseThrow(() -> new ResourceNotFoundException(ImportFileMessages.IMPORT_SESSION_NOT_FOUND));
     }
 
     private void validateSession(ImportSession session, UUID schoolId, Instant now, UUID currentUserId) {
         if (!Objects.equals(session.getSchoolId(), schoolId)) {
-            throw new IllegalArgumentException("The import session does not belong to the current school");
+            throw new LocalizedIllegalArgumentException(ImportFileMessages.IMPORT_SESSION_DOES_NOT_BELONG_CURRENT);
         }
         if (session.getExpiresAt() != null && session.getExpiresAt().isBefore(now)) {
             session.setStatus(ImportSessionStatus.EXPIRED);
             importSessionRepository.save(session);
-            throw new IllegalArgumentException("Import session has expired");
+            throw new LocalizedIllegalArgumentException(ImportFileMessages.IMPORT_SESSION_HAS_EXPIRED);
         }
         if (session.getStatus() != ImportSessionStatus.PREVIEWED) {
-            throw new IllegalArgumentException("The import session is not in a status that allows rejecting");
+            throw new LocalizedIllegalArgumentException(ImportFileMessages.IMPORT_SESSION_NOT_STATUS_THAT_ALLOWS);
         }
     }
 

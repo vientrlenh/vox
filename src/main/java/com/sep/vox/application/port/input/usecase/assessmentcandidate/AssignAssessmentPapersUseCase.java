@@ -1,5 +1,7 @@
 package com.sep.vox.application.port.input.usecase.assessmentcandidate;
 
+import com.sep.vox.domain.message.AssessmentCandidateMessages;
+import com.sep.vox.domain.message.LocalizedIllegalArgumentException;
 import com.sep.vox.application.port.input.command.assessmentcandidate.AssessmentPaperAssignmentItem;
 import com.sep.vox.domain.model.assessment.AssessmentPaper;
 import java.time.Instant;
@@ -50,7 +52,7 @@ public class AssignAssessmentPapersUseCase implements IUseCase<AssignAssessmentP
     @Transactional
     public AssignAssessmentPapersResponse execute(AssignAssessmentPapersCommand input) {
         Assessment assessment = assessmentRepository.findById(input.assessmentId())
-            .orElseThrow(() -> new ResourceNotFoundException("Assessment not found"));
+            .orElseThrow(() -> new ResourceNotFoundException(AssessmentCandidateMessages.ASSESSMENT_FOUND));
         UUID currentUserId = authorize(assessment);
         AssessmentEditingGuard.requireScheduleEditable(assessment);
 
@@ -71,7 +73,7 @@ public class AssignAssessmentPapersUseCase implements IUseCase<AssignAssessmentP
     private Set<UUID> requireAllPapersLocked(Assessment assessment) {
         List<AssessmentPaper> papers = assessmentPaperRepository.findByAssessmentId(assessment.getId());
         if (papers.isEmpty() || papers.stream().anyMatch(paper -> paper.getStatus() != AssessmentPaperStatus.LOCKED)) {
-            throw new IllegalArgumentException("Every paper of the assessment must be locked before papers are assigned");
+            throw new LocalizedIllegalArgumentException(AssessmentCandidateMessages.EVERY_PAPER_ASSESSMENT_MUST_LOCKED_BEFORE);
         }
         return papers.stream()
             .map(paper -> paper.getId())
@@ -94,10 +96,10 @@ public class AssignAssessmentPapersUseCase implements IUseCase<AssignAssessmentP
         Set<UUID> lockedPaperIds) {
         for (AssessmentPaperAssignmentItem assignment : assignments) {
             if (!candidatesById.containsKey(assignment.candidateId())) {
-                throw new IllegalArgumentException("The candidate does not belong to this assessment");
+                throw new LocalizedIllegalArgumentException(AssessmentCandidateMessages.CANDIDATE_DOES_BELONG_ASSESSMENT);
             }
             if (assignment.paperId() == null || !lockedPaperIds.contains(assignment.paperId())) {
-                throw new IllegalArgumentException("The paper is invalid or not locked yet");
+                throw new LocalizedIllegalArgumentException(AssessmentCandidateMessages.PAPER_INVALID_LOCKED_YET);
             }
         }
     }
@@ -133,6 +135,6 @@ public class AssignAssessmentPapersUseCase implements IUseCase<AssignAssessmentP
         if (assessmentMemberRepository.existsByAssessmentIdAndUserIdAndRole(assessment.getId(), currentUserId, AssessmentMemberRole.CHAIR)) {
             return currentUserId;
         }
-        throw new ForbiddenException("Access denied");
+        throw new ForbiddenException(AssessmentCandidateMessages.ACCESS_DENIED);
     }
 }

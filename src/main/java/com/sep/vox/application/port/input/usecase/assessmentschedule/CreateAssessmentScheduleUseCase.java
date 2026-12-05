@@ -1,5 +1,8 @@
 package com.sep.vox.application.port.input.usecase.assessmentschedule;
 
+import com.sep.vox.domain.message.AssessmentScheduleMessages;
+import com.sep.vox.domain.message.LocalizedIllegalArgumentException;
+
 import java.util.UUID;
 
 import lombok.RequiredArgsConstructor;
@@ -41,7 +44,7 @@ public class CreateAssessmentScheduleUseCase implements IUseCase<CreateAssessmen
     @Transactional
     public AssessmentScheduleDto execute(CreateAssessmentScheduleCommand input) {
         Assessment assessment = assessmentRepository.findById(input.assessmentId())
-            .orElseThrow(() -> new ResourceNotFoundException("Assessment not found"));
+            .orElseThrow(() -> new ResourceNotFoundException(AssessmentScheduleMessages.ASSESSMENT_NOT_FOUND));
         authorize(assessment);
         AssessmentEditingGuard.requireScheduleEditable(assessment);
 
@@ -57,10 +60,10 @@ public class CreateAssessmentScheduleUseCase implements IUseCase<CreateAssessmen
 
     private void requireWindowFitsAssessment(Assessment assessment, CreateAssessmentScheduleCommand input) {
         if (input.startDate() == null || input.endDate() == null) {
-            throw new IllegalArgumentException("The start and end times are required");
+            throw new LocalizedIllegalArgumentException(AssessmentScheduleMessages.START_END_TIMES_REQUIRED);
         }
         if (!input.endDate().isAfter(input.startDate())) {
-            throw new IllegalArgumentException("The end time must be after the start time");
+            throw new LocalizedIllegalArgumentException(AssessmentScheduleMessages.END_TIME_MUST_AFTER_START_TIME);
         }
         if (assessment.isScheduleWindowShorterThanAssessmentTime(input.startDate(), input.endDate())) {
             throw new IllegalArgumentException(AssessmentScheduleWindowMessages.tooShortForAssessmentTime(assessment));
@@ -83,6 +86,6 @@ public class CreateAssessmentScheduleUseCase implements IUseCase<CreateAssessmen
         if (assessmentMemberRepository.existsByAssessmentIdAndUserIdAndRole(assessment.getId(), currentUserId, AssessmentMemberRole.CHAIR)) {
             return currentUserId;
         }
-        throw new ForbiddenException("Access denied");
+        throw new ForbiddenException(AssessmentScheduleMessages.ACCESS_DENIED);
     }
 }

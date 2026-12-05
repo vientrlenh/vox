@@ -1,5 +1,7 @@
 package com.sep.vox.application.port.input.usecase.assessmentpolicysystem;
 
+import com.sep.vox.domain.message.AssessmentPolicySystemMessages;
+import com.sep.vox.domain.message.LocalizedIllegalArgumentException;
 import com.sep.vox.application.exception.ResourceNotFoundException;
 import com.sep.vox.application.exception.UnauthorizedException;
 import com.sep.vox.application.port.input.command.assessmentpolicysystem.AcceptSystemAssessmentPolicyImportCommand;
@@ -55,19 +57,19 @@ public class AcceptSystemAssessmentPolicyImportUseCase implements IUseCase<Accep
 
     private void requireActiveUser() {
         UUID currentUserId = userContextPort.getCurrentAuthenticatedUserId();
-        User currentUser = userRepository.findById(currentUserId).orElseThrow(() -> new UnauthorizedException("The account does not exist."));
-        if (currentUser.getStatus() != UserStatus.ACTIVE) throw new UnauthorizedException("The account is locked.");
+        User currentUser = userRepository.findById(currentUserId).orElseThrow(() -> new UnauthorizedException(AssessmentPolicySystemMessages.ACCOUNT_DOES_NOT_EXIST));
+        if (currentUser.getStatus() != UserStatus.ACTIVE) throw new UnauthorizedException(AssessmentPolicySystemMessages.ACCOUNT_LOCKED);
     }
 
     private ImportSession loadPreviewedSystemSession(AcceptSystemAssessmentPolicyImportCommand command) {
         ImportSession session = importSessionRepository.findById(command.sessionId())
-                .orElseThrow(() -> new ResourceNotFoundException("Import session not found (invalid session ID)."));
+                .orElseThrow(() -> new ResourceNotFoundException(AssessmentPolicySystemMessages.IMPORT_SESSION_NOT_FOUND_INVALID_SESSION));
 
         if (session.getType() != ImportType.ASSESSMENT_POLICY || session.getSchoolId() != null) {
-            throw new IllegalArgumentException("This session is not a system Assessment Policy import.");
+            throw new LocalizedIllegalArgumentException(AssessmentPolicySystemMessages.SESSION_NOT_SYSTEM_ASSESSMENT_POLICY_IMPORT);
         }
         if (session.getStatus() != ImportSessionStatus.PREVIEWED) {
-            throw new IllegalArgumentException("Only a session in the PREVIEWED status can be accepted.");
+            throw new LocalizedIllegalArgumentException(AssessmentPolicySystemMessages.ONLY_SESSION_PREVIEWED_STATUS_CAN_ACCEPTED);
         }
         return session;
     }

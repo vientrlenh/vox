@@ -35,6 +35,8 @@ import com.sep.vox.domain.repository.AssessmentPolicyRepository;
 import com.sep.vox.domain.repository.AssessmentBlueprintRepository;
 import com.sep.vox.domain.repository.AssessmentRepository;
 import com.sep.vox.domain.repository.SchoolUserRepository;
+import com.sep.vox.domain.message.AssessmentMessages;
+import com.sep.vox.support.MessageTestSupport;
 
 /**
  * A centralized assessment used to take {@code assessmentPolicyId} without any check -- only after the assessment ran
@@ -144,7 +146,9 @@ class CreateAssessmentPolicyTests {
     void should_reject_missing_open_at_and_close_at() {
         assertThatThrownBy(() -> useCase.execute(command(null, null, null)))
             .isInstanceOf(IllegalArgumentException.class)
-            .hasMessageContaining("An assessment must have an opening time and a closing time");
+            .hasMessage(AssessmentMessages.ASSESSMENT_MUST_OPENING_TIME_CLOSING_TIME.key());
+        org.assertj.core.api.Assertions.assertThat(MessageTestSupport.text(AssessmentMessages.ASSESSMENT_MUST_OPENING_TIME_CLOSING_TIME, MessageTestSupport.ENGLISH)).isEqualTo("An assessment must have an opening time and a closing time");
+        org.assertj.core.api.Assertions.assertThat(MessageTestSupport.text(AssessmentMessages.ASSESSMENT_MUST_OPENING_TIME_CLOSING_TIME, MessageTestSupport.VIETNAMESE)).isEqualTo("B\u00e0i \u0111\u00e1nh gi\u00e1 ph\u1ea3i c\u00f3 th\u1eddi gian m\u1edf v\u00e0 th\u1eddi gian \u0111\u00f3ng");
         verify(assessmentRepository, never()).save(any());
     }
 
@@ -173,7 +177,9 @@ class CreateAssessmentPolicyTests {
     void should_reject_when_only_open_at_is_provided() {
         assertThatThrownBy(() -> useCase.execute(command(null, Instant.parse("2026-08-10T08:00:00Z"), null)))
             .isInstanceOf(IllegalArgumentException.class)
-            .hasMessageContaining("An assessment must have an opening time and a closing time");
+            .hasMessage(AssessmentMessages.ASSESSMENT_MUST_OPENING_TIME_CLOSING_TIME.key());
+        org.assertj.core.api.Assertions.assertThat(MessageTestSupport.text(AssessmentMessages.ASSESSMENT_MUST_OPENING_TIME_CLOSING_TIME, MessageTestSupport.ENGLISH)).isEqualTo("An assessment must have an opening time and a closing time");
+        org.assertj.core.api.Assertions.assertThat(MessageTestSupport.text(AssessmentMessages.ASSESSMENT_MUST_OPENING_TIME_CLOSING_TIME, MessageTestSupport.VIETNAMESE)).isEqualTo("B\u00e0i \u0111\u00e1nh gi\u00e1 ph\u1ea3i c\u00f3 th\u1eddi gian m\u1edf v\u00e0 th\u1eddi gian \u0111\u00f3ng");
         verify(assessmentRepository, never()).save(any());
     }
 

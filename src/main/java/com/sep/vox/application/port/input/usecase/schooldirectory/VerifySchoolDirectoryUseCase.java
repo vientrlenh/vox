@@ -11,6 +11,8 @@ import com.sep.vox.application.exception.ResourceNotFoundException;
 import com.sep.vox.application.port.input.command.schooldirectory.VerifySchoolDirectoryCommand;
 import com.sep.vox.application.port.input.usecase.IUseCase;
 import com.sep.vox.domain.repository.SchoolDirectoryRepository;
+import com.sep.vox.domain.message.SchoolDirectoryMessages;
+import com.sep.vox.domain.message.LocalizedIllegalArgumentException;
 
 @Service
 @RequiredArgsConstructor
@@ -22,10 +24,10 @@ public class VerifySchoolDirectoryUseCase implements IUseCase<VerifySchoolDirect
     @Transactional
     public UUID execute(VerifySchoolDirectoryCommand input) {
         SchoolDirectory directory = schoolDirectoryRepository.findById(input.id())
-            .orElseThrow(() -> new ResourceNotFoundException("School directory entry not found"));
+            .orElseThrow(() -> new ResourceNotFoundException(SchoolDirectoryMessages.SCHOOL_DIRECTORY_ENTRY_NOT_FOUND));
 
         if (directory.isVerified()) {
-            throw new IllegalArgumentException("The school directory entry has already been verified");
+            throw new LocalizedIllegalArgumentException(SchoolDirectoryMessages.SCHOOL_DIRECTORY_ENTRY_ALREADY_VERIFIED);
         }
 
         directory.verify();

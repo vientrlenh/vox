@@ -16,6 +16,8 @@ import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import com.sep.vox.domain.message.AssessmentScheduleMessages;
+import com.sep.vox.support.MessageTestSupport;
 import com.sep.vox.application.port.input.command.assessmentschedule.DeleteAssessmentScheduleCommand;
 import com.sep.vox.application.port.input.usecase.assessmentschedule.DeleteAssessmentScheduleUseCase;
 import com.sep.vox.application.port.output.UserContextPort;
@@ -88,7 +90,9 @@ class DeleteAssessmentScheduleUseCaseTests {
 
         assertThatThrownBy(() -> useCase.execute(new DeleteAssessmentScheduleCommand(assessmentId, scheduleId)))
             .isInstanceOf(IllegalArgumentException.class)
-            .hasMessageContaining("proctors");
+            .hasMessage(AssessmentScheduleMessages.ASSESSMENT_SCHEDULE_HAS_PROCTORS_CANNOT_DELETED.key());
+        assertThat(MessageTestSupport.text(AssessmentScheduleMessages.ASSESSMENT_SCHEDULE_HAS_PROCTORS_CANNOT_DELETED, MessageTestSupport.ENGLISH)).isEqualTo("An assessment schedule that has proctors cannot be deleted");
+        assertThat(MessageTestSupport.text(AssessmentScheduleMessages.ASSESSMENT_SCHEDULE_HAS_PROCTORS_CANNOT_DELETED, MessageTestSupport.VIETNAMESE)).isEqualTo("Kh\u00f4ng th\u1ec3 x\u00f3a l\u1ecbch thi \u0111\u00e3 c\u00f3 gi\u00e1m th\u1ecb");
         verify(assessmentScheduleRepository, never()).save(any());
     }
 

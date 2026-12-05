@@ -1,5 +1,7 @@
 package com.sep.vox.application.port.input.usecase.subscription;
 
+import com.sep.vox.domain.message.SubscriptionMessages;
+import com.sep.vox.domain.message.LocalizedIllegalArgumentException;
 import com.sep.vox.domain.model.subscription.SchoolSubscription;
 import java.time.Instant;
 import java.util.UUID;
@@ -65,9 +67,9 @@ public class UnsuspendSubscriptionUseCase implements IUseCase<UnsuspendSubscript
 
     private SchoolSubscription requireSuspended(UUID subscriptionId) {
         SchoolSubscription subscription = schoolSubscriptionRepository.findById(subscriptionId)
-            .orElseThrow(() -> new ResourceNotFoundException("Subscription not found"));
+            .orElseThrow(() -> new ResourceNotFoundException(SubscriptionMessages.SUBSCRIPTION_NOT_FOUND));
         if (subscription.getStatus() != SchoolSubscriptionStatus.SUSPENDED) {
-            throw new IllegalArgumentException("This subscription is not currently suspended");
+            throw new LocalizedIllegalArgumentException(SubscriptionMessages.SUBSCRIPTION_NOT_CURRENTLY_SUSPENDED);
         }
         return subscription;
     }

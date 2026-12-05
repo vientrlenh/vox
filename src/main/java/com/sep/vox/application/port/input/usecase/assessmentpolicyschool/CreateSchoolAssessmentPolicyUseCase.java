@@ -1,5 +1,7 @@
 package com.sep.vox.application.port.input.usecase.assessmentpolicyschool;
 
+import com.sep.vox.domain.message.AssessmentPolicySchoolMessages;
+import com.sep.vox.domain.message.LocalizedIllegalArgumentException;
 import com.sep.vox.application.exception.ResourceDuplicatedException;
 import com.sep.vox.application.exception.ForbiddenException;
 import com.sep.vox.application.exception.ResourceNotFoundException;
@@ -66,7 +68,7 @@ public class CreateSchoolAssessmentPolicyUseCase implements IUseCase<List<Create
     @Transactional
     public List<UUID> execute(List<CreateAssessmentPolicyCommand> commands) {
         if (commands == null || commands.isEmpty()) {
-            throw new IllegalArgumentException("The list of Assessment Policies to create must not be empty.");
+            throw new LocalizedIllegalArgumentException(AssessmentPolicySchoolMessages.LIST_ASSESSMENT_POLICIES_CREATE_MUST_NOT);
         }
 
         UUID schoolId = requireSchoolOfCaller(commands);
@@ -88,12 +90,12 @@ public class CreateSchoolAssessmentPolicyUseCase implements IUseCase<List<Create
 
     private UUID requireSchoolOfCaller(List<CreateAssessmentPolicyCommand> commands) {
         UUID currentUserId = userContextPort.getCurrentAuthenticatedUserId();
-        User currentUser = userRepository.findById(currentUserId).orElseThrow(() -> new UnauthorizedException("Account not found."));
-        if (currentUser.getStatus() != UserStatus.ACTIVE) throw new UnauthorizedException("The account has been locked.");
+        User currentUser = userRepository.findById(currentUserId).orElseThrow(() -> new UnauthorizedException(AssessmentPolicySchoolMessages.ACCOUNT_NOT_FOUND));
+        if (currentUser.getStatus() != UserStatus.ACTIVE) throw new UnauthorizedException(AssessmentPolicySchoolMessages.ACCOUNT_HAS_BEEN_LOCKED);
 
-        SchoolUser schoolUser = schoolUserRepository.findByUserId(currentUserId).orElseThrow(() -> new ForbiddenException("You do not belong to any school."));
+        SchoolUser schoolUser = schoolUserRepository.findByUserId(currentUserId).orElseThrow(() -> new ForbiddenException(AssessmentPolicySchoolMessages.YOU_DO_NOT_BELONG_ANY_SCHOOL));
         UUID schoolId = commands.get(0).schoolId();
-        if (!schoolUser.getSchoolId().equals(schoolId)) throw new ForbiddenException("SECURITY: A Policy cannot be created for another school.");
+        if (!schoolUser.getSchoolId().equals(schoolId)) throw new ForbiddenException(AssessmentPolicySchoolMessages.SECURITY_POLICY_CANNOT_CREATED_ANOTHER_SCHOOL);
         return schoolId;
     }
 
@@ -123,50 +125,50 @@ public class CreateSchoolAssessmentPolicyUseCase implements IUseCase<List<Create
 
     private void requireSameSchool(CreateAssessmentPolicyCommand command, UUID schoolId) {
         if (!schoolId.equals(command.schoolId())) {
-            throw new ForbiddenException("SECURITY: A Policy cannot be created for another school.");
+            throw new ForbiddenException(AssessmentPolicySchoolMessages.SECURITY_POLICY_CANNOT_CREATED_ANOTHER_SCHOOL);
         }
     }
 
     private FrameworkVersion requirePublishedFrameworkVersion(CreateAssessmentPolicyCommand command) {
         FrameworkVersion frameworkVersion = frameworkVersionRepository.findById(command.frameworkVersionId())
-                .orElseThrow(() -> new ResourceNotFoundException("Framework version not found."));
+                .orElseThrow(() -> new ResourceNotFoundException(AssessmentPolicySchoolMessages.FRAMEWORK_VERSION_NOT_FOUND));
         if (frameworkVersion.getStatus() != FrameworkVersionStatus.PUBLISHED) {
-            throw new IllegalArgumentException("An Assessment Policy can only be created on a PUBLISHED Framework.");
+            throw new LocalizedIllegalArgumentException(AssessmentPolicySchoolMessages.ASSESSMENT_POLICY_CAN_ONLY_CREATED_ON);
         }
         return frameworkVersion;
     }
 
     private void requireLanguageExists(CreateAssessmentPolicyCommand command) {
         if (!languageRepository.existsById(command.languageId())) {
-            throw new ResourceNotFoundException("The specified language does not exist.");
+            throw new ResourceNotFoundException(AssessmentPolicySchoolMessages.SPECIFIED_LANGUAGE_DOES_NOT_EXIST);
         }
     }
 
     private void requireSingleScopeInSchool(CreateAssessmentPolicyCommand command, UUID schoolId) {
         int scopeCount = (command.schoolClassId() != null ? 1 : 0) + (command.schoolGradeId() != null ? 1 : 0) + (command.gradeLevelId() != null ? 1 : 0);
         if (scopeCount != 1) {
-            throw new IllegalArgumentException("Exactly 1 scope must be chosen: Class, School grade, OR Grade level.");
+            throw new LocalizedIllegalArgumentException(AssessmentPolicySchoolMessages.EXACTLY_1_SCOPE_MUST_CHOSEN_CLASS);
         }
 
         if (command.schoolClassId() != null) {
-            SchoolClass schoolClass = schoolClassRepository.findById(command.schoolClassId()).orElseThrow(() -> new ResourceNotFoundException("Class not found."));
-            if (!schoolId.equals(schoolClass.getSchoolId())) throw new ForbiddenException("The class does not belong to your school.");
+            SchoolClass schoolClass = schoolClassRepository.findById(command.schoolClassId()).orElseThrow(() -> new ResourceNotFoundException(AssessmentPolicySchoolMessages.CLASS_NOT_FOUND));
+            if (!schoolId.equals(schoolClass.getSchoolId())) throw new ForbiddenException(AssessmentPolicySchoolMessages.CLASS_DOES_NOT_BELONG_YOUR_SCHOOL);
         } else if (command.schoolGradeId() != null) {
-            SchoolGrade schoolGrade = schoolGradeRepository.findById(command.schoolGradeId()).orElseThrow(() -> new ResourceNotFoundException("School grade not found."));
-            if (!schoolId.equals(schoolGrade.getSchoolId())) throw new ForbiddenException("The school grade does not belong to your school.");
+            SchoolGrade schoolGrade = schoolGradeRepository.findById(command.schoolGradeId()).orElseThrow(() -> new ResourceNotFoundException(AssessmentPolicySchoolMessages.SCHOOL_GRADE_NOT_FOUND));
+            if (!schoolId.equals(schoolGrade.getSchoolId())) throw new ForbiddenException(AssessmentPolicySchoolMessages.SCHOOL_GRADE_DOES_NOT_BELONG_YOUR);
         } else {
             // Grade level is a shared catalog: it only has to exist, it no longer belongs to a school.
             if (gradeLevelRepository.findById(command.gradeLevelId()).isEmpty()) {
-                throw new ResourceNotFoundException("Grade level not found.");
+                throw new ResourceNotFoundException(AssessmentPolicySchoolMessages.GRADE_LEVEL_NOT_FOUND);
             }
         }
     }
 
     private void requireTargetBandWithinCeiling(CreateAssessmentPolicyCommand command, GradeLevelBandScopeGuardService.Batch bandScopeBatch) {
         FrameworkResultBand targetBand = frameworkResultBandRepository.findById(command.targetFrameworkBandId())
-                .orElseThrow(() -> new ResourceNotFoundException("Target band not found."));
+                .orElseThrow(() -> new ResourceNotFoundException(AssessmentPolicySchoolMessages.TARGET_BAND_NOT_FOUND));
         if (!targetBand.getFrameworkVersionId().equals(command.frameworkVersionId())) {
-            throw new IllegalArgumentException("The target band must belong to the selected competency framework.");
+            throw new LocalizedIllegalArgumentException(AssessmentPolicySchoolMessages.TARGET_BAND_MUST_BELONG_SELECTED_COMPETENCY);
         }
 
         // Band ceiling per grade level. The Class / school grade has to be traced back to its Grade level, not only
@@ -177,9 +179,9 @@ public class CreateSchoolAssessmentPolicyUseCase implements IUseCase<List<Create
     }
 
     private void requireValidEffectivePeriod(CreateAssessmentPolicyCommand command) {
-        if (command.effectiveFrom() == null) throw new IllegalArgumentException("The start date must not be empty.");
+        if (command.effectiveFrom() == null) throw new LocalizedIllegalArgumentException(AssessmentPolicySchoolMessages.START_DATE_MUST_NOT_EMPTY);
         if (command.effectiveTo() != null && command.effectiveFrom().isAfter(command.effectiveTo())) {
-            throw new IllegalArgumentException("The end date must not be before the start date.");
+            throw new LocalizedIllegalArgumentException(AssessmentPolicySchoolMessages.END_DATE_MUST_NOT_BEFORE_START);
         }
     }
 
@@ -196,25 +198,23 @@ public class CreateSchoolAssessmentPolicyUseCase implements IUseCase<List<Create
         ScopeClaimKey scopeClaimKey = new ScopeClaimKey(command.languageId(), command.frameworkVersionId(),
                 command.gradeLevelId(), command.schoolGradeId(), command.schoolClassId());
         if (!scopeClaimsInBatch.add(scopeClaimKey)) {
-            throw new ResourceDuplicatedException(
-                    "The same creation request contains two Assessment Policies with the same scope."
-                            + " Each scope may have only one policy.");
+            throw new ResourceDuplicatedException(AssessmentPolicySchoolMessages.SAME_CREATION_REQUEST_CONTAINS_TWO_ASSESSMENT);
         }
     }
 
     private void requireUsableRubricVersion(CreateAssessmentPolicyCommand command, FrameworkVersion frameworkVersion, UUID schoolId) {
         UUID rubricVersionId = command.rubricVersionId();
         RubricVersion rubricVersion = rubricVersionRepository.findById(rubricVersionId)
-                .orElseThrow(() -> new ResourceNotFoundException("Rubric version not found, ID: " + rubricVersionId));
+                .orElseThrow(() -> new ResourceNotFoundException(AssessmentPolicySchoolMessages.RUBRIC_VERSION_NOT_FOUND_ID, rubricVersionId));
         Rubric rubric = rubricRepository.findById(rubricVersion.getRubricId())
-                .orElseThrow(() -> new ResourceNotFoundException("Parent rubric not found for version ID: " + rubricVersionId));
+                .orElseThrow(() -> new ResourceNotFoundException(AssessmentPolicySchoolMessages.PARENT_RUBRIC_NOT_FOUND_VERSION_ID, rubricVersionId));
 
         if (rubric.getOwnerType() != RubricOwnerType.SCHOOL || !schoolId.equals(rubric.getSchoolId())) {
-            throw new ForbiddenException("The rubric version does not belong to your school.");
+            throw new ForbiddenException(AssessmentPolicySchoolMessages.RUBRIC_VERSION_DOES_NOT_BELONG_YOUR);
         }
         requireRubricVersionNotArchived(rubricVersion);
         if (!rubric.getFrameworkId().equals(frameworkVersion.getFrameworkId())) {
-            throw new IllegalArgumentException("The rubric version and the competency framework do not match.");
+            throw new LocalizedIllegalArgumentException(AssessmentPolicySchoolMessages.RUBRIC_VERSION_AND_COMPETENCY_FRAMEWORK_DO);
         }
     }
 
@@ -240,8 +240,7 @@ public class CreateSchoolAssessmentPolicyUseCase implements IUseCase<List<Create
      */
     private void requireRubricVersionNotArchived(RubricVersion rubricVersion) {
         if (rubricVersion.getStatus() == RubricStatus.ARCHIVED) {
-            throw new IllegalArgumentException(
-                    "A Policy cannot be attached to an archived (ARCHIVED) rubric version.");
+            throw new LocalizedIllegalArgumentException(AssessmentPolicySchoolMessages.POLICY_CANNOT_ATTACHED_ARCHIVED_ARCHIVED_RUBRIC);
         }
     }
 
@@ -256,8 +255,7 @@ public class CreateSchoolAssessmentPolicyUseCase implements IUseCase<List<Create
                 schoolId, command.languageId(), command.frameworkVersionId(),
                 command.gradeLevelId(), command.schoolGradeId(), command.schoolClassId());
         if (isDuplicated) {
-            throw new ResourceDuplicatedException("This scope already has an Assessment Policy in force"
-                    + " (DRAFT or PUBLISHED). Archive the old one before creating a new one.");
+            throw new ResourceDuplicatedException(AssessmentPolicySchoolMessages.SCOPE_ALREADY_HAS_ASSESSMENT_POLICY_FORCE);
         }
     }
 

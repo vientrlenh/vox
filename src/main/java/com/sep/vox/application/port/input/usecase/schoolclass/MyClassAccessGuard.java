@@ -1,5 +1,6 @@
 package com.sep.vox.application.port.input.usecase.schoolclass;
 
+import com.sep.vox.domain.message.SchoolClassMessages;
 import com.sep.vox.domain.model.school.SchoolClassUser;
 import java.util.UUID;
 
@@ -32,7 +33,7 @@ public class MyClassAccessGuard {
     public UUID requireActiveCaller() {
         UUID callerId = userContextPort.getCurrentAuthenticatedUserId();
         if (!userRepository.existsByIdAndStatus(callerId, UserStatus.ACTIVE)) {
-            throw new UnauthorizedException("The user status is invalid");
+            throw new UnauthorizedException(SchoolClassMessages.USER_STATUS_INVALID);
         }
         return callerId;
     }
@@ -41,7 +42,7 @@ public class MyClassAccessGuard {
     public UUID requireSchoolMembership(UUID schoolId) {
         UUID callerId = requireActiveCaller();
         if (!schoolUserRepository.existsBySchoolIdAndUserId(schoolId, callerId)) {
-            throw new ForbiddenException("The access permission is invalid");
+            throw new ForbiddenException(SchoolClassMessages.ACCESS_PERMISSION_INVALID);
         }
         return callerId;
     }
@@ -55,9 +56,9 @@ public class MyClassAccessGuard {
         UUID callerId = requireActiveCaller();
         SchoolClassUser membership = schoolClassUserRepository
             .findByUserIdAndSchoolClassId(callerId, schoolClassId)
-            .orElseThrow(() -> new ResourceNotFoundException("Class not found"));
+            .orElseThrow(() -> new ResourceNotFoundException(SchoolClassMessages.CLASS_NOT_FOUND));
         if (!membership.isActive()) {
-            throw new ResourceNotFoundException("Class not found");
+            throw new ResourceNotFoundException(SchoolClassMessages.CLASS_NOT_FOUND);
         }
         return callerId;
     }

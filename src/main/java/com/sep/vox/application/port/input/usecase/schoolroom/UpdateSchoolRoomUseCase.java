@@ -1,5 +1,6 @@
 package com.sep.vox.application.port.input.usecase.schoolroom;
 
+import com.sep.vox.domain.message.SchoolRoomMessages;
 import com.sep.vox.application.common.StringNormalization;
 import com.sep.vox.application.exception.ForbiddenException;
 import com.sep.vox.application.exception.ResourceNotFoundException;
@@ -36,18 +37,18 @@ public class UpdateSchoolRoomUseCase implements IUseCase<UpdateSchoolRoomCommand
         // exists call instead of loading the user, for performance
         UUID currentUserId = userContextPort.getCurrentAuthenticatedUserId();
         if (!userRepository.existsByIdAndStatus(currentUserId, UserStatus.ACTIVE)) {
-            throw new UnauthorizedException("Your account does not exist or has been locked.");
+            throw new UnauthorizedException(SchoolRoomMessages.YOUR_ACCOUNT_DOES_NOT_EXIST_OR);
         }
 
         SchoolRoom room = schoolRoomRepository.findById(command.id())
-                .orElseThrow(() -> new ResourceNotFoundException("No room found with the given ID."));
+                .orElseThrow(() -> new ResourceNotFoundException(SchoolRoomMessages.NO_ROOM_FOUND_GIVEN_ID));
 
         requireSameSchoolForSchoolUser(currentUserId, room);
 
         int updatedRows = updateAtomically(command);
 
         if (updatedRows == 0) {
-            throw new ResourceNotFoundException("Update failed or there was no change.");
+            throw new ResourceNotFoundException(SchoolRoomMessages.UPDATE_FAILED_OR_THERE_WAS_NO);
         }
 
         return command.id();
@@ -59,7 +60,7 @@ public class UpdateSchoolRoomUseCase implements IUseCase<UpdateSchoolRoomCommand
         if (schoolUserOpt.isPresent()) {
             SchoolUser schoolUser = schoolUserOpt.get();
             if (!schoolUser.getSchoolId().equals(room.getSchoolId())) {
-                throw new ForbiddenException("SECURITY: You are not allowed to edit another school's room information.");
+                throw new ForbiddenException(SchoolRoomMessages.SECURITY_YOU_NOT_ALLOWED_EDIT_ANOTHER);
             }
         }
     }

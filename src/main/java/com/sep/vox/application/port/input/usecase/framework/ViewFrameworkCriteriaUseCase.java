@@ -12,6 +12,7 @@ import com.sep.vox.domain.dto.FrameworkCriterionDto;
 import com.sep.vox.domain.mapper.FrameworkCriterionDtoMapper;
 import com.sep.vox.domain.repository.FrameworkCriterionRepository;
 import com.sep.vox.domain.repository.FrameworkVersionRepository;
+import com.sep.vox.domain.message.FrameworkMessages;
 
 // Root query for System Admin: all FrameworkCriterion of any FrameworkVersion, whatever its status
 // (System Admin may also see DRAFT because they author the Framework).
@@ -25,7 +26,7 @@ public class ViewFrameworkCriteriaUseCase implements IUseCase<ViewFrameworkCrite
     @Override
     public List<FrameworkCriterionDto> execute(ViewFrameworkCriteriaQuery query) {
         frameworkVersionRepository.findById(query.frameworkVersionId())
-                .orElseThrow(() -> new ResourceNotFoundException("Framework version not found."));
+                .orElseThrow(() -> new ResourceNotFoundException(FrameworkMessages.FRAMEWORK_VERSION_NOT_FOUND_2));
 
         List<FrameworkCriterion> criteria = frameworkCriterionRepository.findByFrameworkVersionId(query.frameworkVersionId());
 

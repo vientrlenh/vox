@@ -29,6 +29,8 @@ import com.sep.vox.domain.repository.AssessmentRepository;
 import com.sep.vox.domain.repository.AssessmentScheduleProctorRepository;
 import com.sep.vox.domain.repository.AssessmentScheduleRepository;
 import com.sep.vox.domain.repository.SchoolUserRepository;
+import com.sep.vox.domain.message.AssessmentMessages;
+import com.sep.vox.domain.message.LocalizedIllegalArgumentException;
 
 /**
  * Deletes an assessment. Only an assessment that is still DRAFT may be hard-deleted -- from scheduling onwards the sessions have been published
@@ -68,7 +70,7 @@ public class DeleteAssessmentUseCase implements IUseCase<DeleteAssessmentCommand
             .anyMatch(role -> "SCHOOL_ADMIN".equals(role.roleCode()));
 
         Assessment assessment = assessmentRepository.findById(input.assessmentId())
-            .orElseThrow(() -> new ResourceNotFoundException("Assessment not found"));
+            .orElseThrow(() -> new ResourceNotFoundException(AssessmentMessages.ASSESSMENT_NOT_FOUND));
 
         authorizeDelete(assessment.getId(), assessment.getSchoolId(), assessment.getKind(), currentUserId, currentSchoolId, schoolAdmin);
 
@@ -78,7 +80,7 @@ public class DeleteAssessmentUseCase implements IUseCase<DeleteAssessmentCommand
     private DeleteAssessmentResponse deleteOrCancelByStatus(Assessment assessment, UUID currentUserId) {
         return switch (assessment.getStatus()) {
             case RESULTS_PUBLISHED ->
-                throw new IllegalArgumentException("An assessment whose results have been published cannot be deleted");
+                throw new LocalizedIllegalArgumentException(AssessmentMessages.ASSESSMENT_WHOSE_RESULTS_BEEN_PUBLISHED_CANNOT);
             // Already cancelled: pressing delete again has nothing to do, so return the same result instead of throwing.
             case CANCELLED -> new DeleteAssessmentResponse(false, true);
             case DRAFT -> {
@@ -148,10 +150,10 @@ public class DeleteAssessmentUseCase implements IUseCase<DeleteAssessmentCommand
             if (schoolAdmin && currentSchoolId != null && currentSchoolId.equals(assessmentSchoolId)) {
                 return;
             }
-            throw new ForbiddenException("Access denied");
+            throw new ForbiddenException(AssessmentMessages.ACCESS_DENIED);
         }
         if (!assessmentMemberRepository.existsByAssessmentIdAndUserIdAndRole(assessmentId, currentUserId, AssessmentMemberRole.CHAIR)) {
-            throw new ForbiddenException("Access denied");
+            throw new ForbiddenException(AssessmentMessages.ACCESS_DENIED);
         }
     }
 }

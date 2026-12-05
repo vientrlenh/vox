@@ -1,5 +1,7 @@
 package com.sep.vox.application.port.input.usecase.assessmentpaper;
 
+import com.sep.vox.domain.message.AssessmentPaperMessages;
+import com.sep.vox.domain.message.LocalizedIllegalArgumentException;
 import com.sep.vox.domain.model.assessment.AssessmentBlueprintSlot;
 import com.sep.vox.domain.model.assessment.AssessmentPaper;
 import com.sep.vox.domain.model.assessment.AssessmentPaperItem;
@@ -71,9 +73,9 @@ public class UpdateAssessmentPaperItemUseCase implements IUseCase<UpdateAssessme
         UUID currentUserId = userContextPort.getCurrentAuthenticatedUserId();
         AssessmentPaperItem item = findItemOfPaper(input);
         AssessmentPaper paper = assessmentPaperRepository.findById(item.getPaperId())
-            .orElseThrow(() -> new ResourceNotFoundException("Assessment paper not found"));
+            .orElseThrow(() -> new ResourceNotFoundException(AssessmentPaperMessages.ASSESSMENT_PAPER_NOT_FOUND));
         Assessment assessment = assessmentRepository.findById(paper.getAssessmentId())
-            .orElseThrow(() -> new ResourceNotFoundException("Assessment not found"));
+            .orElseThrow(() -> new ResourceNotFoundException(AssessmentPaperMessages.ASSESSMENT_NOT_FOUND));
         requirePaperEditable(assessment, paper);
         assessmentPaperAuthoringAccessService.requireCanAuthor(assessment, currentUserId);
 
@@ -89,9 +91,9 @@ public class UpdateAssessmentPaperItemUseCase implements IUseCase<UpdateAssessme
 
     private AssessmentPaperItem findItemOfPaper(UpdateAssessmentPaperItemCommand input) {
         AssessmentPaperItem item = assessmentPaperItemRepository.findById(input.itemId())
-            .orElseThrow(() -> new ResourceNotFoundException("Question not found in the assessment paper"));
+            .orElseThrow(() -> new ResourceNotFoundException(AssessmentPaperMessages.QUESTION_NOT_FOUND_ASSESSMENT_PAPER));
         if (!item.getPaperId().equals(input.paperId())) {
-            throw new ResourceNotFoundException("Question not found in the assessment paper");
+            throw new ResourceNotFoundException(AssessmentPaperMessages.QUESTION_NOT_FOUND_ASSESSMENT_PAPER);
         }
         return item;
     }
@@ -100,10 +102,10 @@ public class UpdateAssessmentPaperItemUseCase implements IUseCase<UpdateAssessme
         // A class test locks its paper with a single DRAFT -> LOCKED step and reopens it freely, so LOCKED there is
         // a normal working state; only in a centralized assessment does it mean "finalized, no more edits".
         if (assessment.getKind() == AssessmentKind.CENTRALIZED && paper.getStatus() == AssessmentPaperStatus.LOCKED) {
-            throw new IllegalArgumentException("The paper is locked, its questions cannot be edited");
+            throw new LocalizedIllegalArgumentException(AssessmentPaperMessages.PAPER_LOCKED_ITS_QUESTIONS_CANNOT_EDITED);
         }
         if (assessment.getStatus() == AssessmentStatus.IN_PROGRESS) {
-            throw new IllegalArgumentException("Questions cannot be edited while the assessment is in progress");
+            throw new LocalizedIllegalArgumentException(AssessmentPaperMessages.QUESTIONS_CANNOT_EDITED_WHILE_ASSESSMENT_PROGRESS);
         }
     }
 
@@ -118,8 +120,7 @@ public class UpdateAssessmentPaperItemUseCase implements IUseCase<UpdateAssessme
             ? null
             : assessmentBlueprintSlotRepository.findById(item.getBlueprintSlotId()).orElse(null);
         if (slot != null && slot.getSlotType() == AssessmentBlueprintSlotType.FIXED) {
-            throw new IllegalArgumentException(
-                "This question slot is fixed by the blueprint, its question cannot be changed directly: change the blueprint version instead");
+            throw new LocalizedIllegalArgumentException(AssessmentPaperMessages.QUESTION_SLOT_FIXED_BY_BLUEPRINT_ITS);
         }
         return slot;
     }
@@ -133,10 +134,10 @@ public class UpdateAssessmentPaperItemUseCase implements IUseCase<UpdateAssessme
             .map(schoolUser -> schoolUser.getSchoolId())
             .orElse(null);
         Question question = questionRepository.findAccessibleById(input.questionId(), currentUserId, currentSchoolId, false, false)
-            .orElseThrow(() -> new ForbiddenException("You have no permission to use this question"));
+            .orElseThrow(() -> new ForbiddenException(AssessmentPaperMessages.YOU_HAVE_NO_PERMISSION_USE_QUESTION));
         if ((assessment.getKind() == AssessmentKind.CENTRALIZED || slot != null)
                 && question.getStatus() != QuestionStatus.PUBLISHED) {
-            throw new IllegalArgumentException("Only a PUBLISHED question can be assigned to a paper");
+            throw new LocalizedIllegalArgumentException(AssessmentPaperMessages.ONLY_PUBLISHED_QUESTION_CAN_ASSIGNED_PAPER);
         }
         if (slot != null && slot.getSlotType() == AssessmentBlueprintSlotType.SELECTION) {
             requireMatchesSelectionSpec(slot.getSelectionSpec(), question);
@@ -150,7 +151,7 @@ public class UpdateAssessmentPaperItemUseCase implements IUseCase<UpdateAssessme
         if (!isOwner && !isSchoolShared) {
             Optional<QuestionCollaborator> collaborator = questionCollaboratorRepository.findByQuestionIdAndUserId(question.getId(), currentUserId);
             if (collaborator.isEmpty() || collaborator.get().getPermission() == QuestionCollaboratorPermission.READ_ONLY) {
-                throw new ForbiddenException("The READ_ONLY permission does not allow assigning questions to a paper");
+                throw new ForbiddenException(AssessmentPaperMessages.READ_ONLY_PERMISSION_DOES_NOT_ALLOW_ASSIGNING);
             }
         }
     }
@@ -209,11 +210,10 @@ public class UpdateAssessmentPaperItemUseCase implements IUseCase<UpdateAssessme
             return;
         }
         if (spec.questionType() != null && question.getType() != spec.questionType()) {
-            throw new IllegalArgumentException(
-                "This question slot requires a question of type " + spec.questionType() + ", the selected question does not match the criteria");
+            throw new LocalizedIllegalArgumentException(AssessmentPaperMessages.QUESTION_SLOT_REQUIRES_QUESTION_TYPE_SELECTED, spec.questionType());
         }
         if (spec.topicId() != null && !spec.topicId().equals(question.getQuestionTopicId())) {
-            throw new IllegalArgumentException("The selected question does not belong to the topic required by the question slot");
+            throw new LocalizedIllegalArgumentException(AssessmentPaperMessages.SELECTED_QUESTION_DOES_NOT_BELONG_TOPIC);
         }
     }
 

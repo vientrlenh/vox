@@ -36,6 +36,8 @@ import com.sep.vox.domain.repository.AssessmentRepository;
 import com.sep.vox.domain.model.question.Question;
 import com.sep.vox.domain.repository.QuestionAssetRepository;
 import com.sep.vox.domain.service.assessment.PaperTimeCalculator;
+import com.sep.vox.domain.message.AssessmentMessages;
+import com.sep.vox.domain.message.LocalizedIllegalArgumentException;
 
 @Service
 @RequiredArgsConstructor
@@ -57,7 +59,7 @@ public class UpdateClassTestQuestionsUseCase implements IUseCase<UpdateClassTest
     public AssessmentDto execute(UpdateClassTestQuestionsCommand input) {
         UUID currentUserId = userContextPort.getCurrentAuthenticatedUserId();
         Assessment assessment = assessmentRepository.findById(input.assessmentId())
-            .orElseThrow(() -> new ResourceNotFoundException("Assessment not found"));
+            .orElseThrow(() -> new ResourceNotFoundException(AssessmentMessages.ASSESSMENT_NOT_FOUND));
 
         classTestDirectEditGuard.requireDirectlyEditable(assessment, currentUserId);
         requireDistinctQuestionsInSections(input.sections());
@@ -78,16 +80,16 @@ public class UpdateClassTestQuestionsUseCase implements IUseCase<UpdateClassTest
 
     private void requireDistinctQuestionsInSections(List<ClassTestSectionCommand> sections) {
         if (sections == null || sections.isEmpty()) {
-            throw new IllegalArgumentException("A class test must have at least 1 section");
+            throw new LocalizedIllegalArgumentException(AssessmentMessages.CLASS_TEST_MUST_AT_LEAST_1);
         }
         Set<UUID> seenQuestionIds = new java.util.HashSet<UUID>();
         for (ClassTestSectionCommand section : sections) {
             if (section.questions() == null || section.questions().isEmpty()) {
-                throw new IllegalArgumentException("Every section must have at least 1 question");
+                throw new LocalizedIllegalArgumentException(AssessmentMessages.EVERY_SECTION_MUST_AT_LEAST_1);
             }
             for (ClassTestQuestionCommand questionCommand : section.questions()) {
                 if (!seenQuestionIds.add(questionCommand.questionId())) {
-                    throw new IllegalArgumentException("A question cannot appear more than once in the same assessment");
+                    throw new LocalizedIllegalArgumentException(AssessmentMessages.QUESTION_CANNOT_APPEAR_MORE_THAN_ONCE);
                 }
             }
         }

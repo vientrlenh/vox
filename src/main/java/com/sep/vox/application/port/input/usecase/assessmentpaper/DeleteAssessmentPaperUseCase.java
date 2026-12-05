@@ -1,5 +1,7 @@
 package com.sep.vox.application.port.input.usecase.assessmentpaper;
 
+import com.sep.vox.domain.message.AssessmentPaperMessages;
+import com.sep.vox.domain.message.LocalizedIllegalArgumentException;
 import com.sep.vox.domain.model.assessment.Assessment;
 import com.sep.vox.domain.model.assessment.AssessmentCandidate;
 import com.sep.vox.domain.model.assessment.AssessmentPaper;
@@ -46,9 +48,9 @@ public class DeleteAssessmentPaperUseCase implements IUseCase<DeleteAssessmentPa
     public Void execute(DeleteAssessmentPaperCommand input) {
         UUID currentUserId = userContextPort.getCurrentAuthenticatedUserId();
         AssessmentPaper paper = assessmentPaperRepository.findById(input.paperId())
-            .orElseThrow(() -> new ResourceNotFoundException("Assessment paper not found"));
+            .orElseThrow(() -> new ResourceNotFoundException(AssessmentPaperMessages.ASSESSMENT_PAPER_NOT_FOUND));
         Assessment assessment = assessmentRepository.findById(paper.getAssessmentId())
-            .orElseThrow(() -> new ResourceNotFoundException("Assessment not found"));
+            .orElseThrow(() -> new ResourceNotFoundException(AssessmentPaperMessages.ASSESSMENT_NOT_FOUND));
 
         AssessmentPaperAuthoringAccessService.PaperActor actor = assessmentPaperAuthoringAccessService.requireCanAuthor(assessment, currentUserId);
         // Once an assessment has started, a paper variant is live data -- the same boundary that AssignAssessmentPapersUseCase
@@ -67,16 +69,16 @@ public class DeleteAssessmentPaperUseCase implements IUseCase<DeleteAssessmentPa
         // paper variant: changing the blueprint requires wiping every existing paper variant, and the original author may
         // have left the council already -- without this branch the assessment would be stuck forever on the old blueprint.
         if (!actor.canDecide() && !paper.isCreatedBy(currentUserId)) {
-            throw new ForbiddenException("Only the creator of this paper may delete it");
+            throw new ForbiddenException(AssessmentPaperMessages.ONLY_CREATOR_PAPER_MAY_DELETE);
         }
         if (paper.getStatus() != AssessmentPaperStatus.DRAFT) {
-            throw new IllegalArgumentException("A paper can only be deleted while it is DRAFT");
+            throw new LocalizedIllegalArgumentException(AssessmentPaperMessages.PAPER_CAN_ONLY_DELETED_WHILE_DRAFT);
         }
 
         // An exam session points at the paper variant through paper_id NOT NULL: once a student has taken it there is
         // no way to clean the pointer up, so the only option is to refuse the delete.
         if (assessmentSessionRepository.existsByPaperId(paper.getId())) {
-            throw new IllegalArgumentException("A paper that students have already taken cannot be deleted");
+            throw new LocalizedIllegalArgumentException(AssessmentPaperMessages.PAPER_THAT_STUDENTS_HAVE_ALREADY_TAKEN);
         }
     }
 

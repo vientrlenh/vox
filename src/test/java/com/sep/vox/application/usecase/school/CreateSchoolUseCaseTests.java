@@ -23,6 +23,8 @@ import com.sep.vox.application.port.input.service.ProvisionSchoolService;
 import com.sep.vox.application.port.input.usecase.school.CreateSchoolUseCase;
 import com.sep.vox.domain.model.school.SchoolDirectory;
 import com.sep.vox.domain.repository.SchoolDirectoryRepository;
+import com.sep.vox.domain.message.SchoolMessages;
+import com.sep.vox.support.MessageTestSupport;
 
 /**
  * Creating a school without a register form. The point to pin down: when a directory entry is given, ALL school
@@ -142,7 +144,9 @@ class CreateSchoolUseCaseTests {
     void should_throw_when_neither_directory_nor_self_declared_info_given() {
         assertThatThrownBy(() -> useCase.execute(commandWith(null, null, "Trường THPT F", "12 Phố F", null)))
             .isInstanceOf(IllegalArgumentException.class)
-            .hasMessageContaining("school directory entry");
+            .hasMessage(SchoolMessages.SCHOOL_DIRECTORY_ENTRY_REQUIRED_OR_ELSE.key());
+        assertThat(MessageTestSupport.text(SchoolMessages.SCHOOL_DIRECTORY_ENTRY_REQUIRED_OR_ELSE, MessageTestSupport.ENGLISH)).isEqualTo("A school directory entry is required, or else a school code, school name and school address");
+        assertThat(MessageTestSupport.text(SchoolMessages.SCHOOL_DIRECTORY_ENTRY_REQUIRED_OR_ELSE, MessageTestSupport.VIETNAMESE)).isEqualTo("C\u1ea7n c\u00f3 m\u1ee5c danh b\u1ea1 tr\u01b0\u1eddng, ho\u1eb7c n\u1ebfu kh\u00f4ng th\u00ec ph\u1ea3i c\u00f3 m\u00e3 tr\u01b0\u1eddng, t\u00ean tr\u01b0\u1eddng v\u00e0 \u0111\u1ecba ch\u1ec9 tr\u01b0\u1eddng");
 
         verify(provisionSchoolService, never()).provision(any());
     }

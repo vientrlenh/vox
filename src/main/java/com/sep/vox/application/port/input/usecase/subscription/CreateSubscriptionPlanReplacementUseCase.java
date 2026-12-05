@@ -1,5 +1,7 @@
 package com.sep.vox.application.port.input.usecase.subscription;
 
+import com.sep.vox.domain.message.SubscriptionMessages;
+import com.sep.vox.domain.message.LocalizedIllegalArgumentException;
 import com.sep.vox.domain.model.subscription.SubscriptionPlan;
 import java.util.UUID;
 
@@ -35,12 +37,12 @@ public class CreateSubscriptionPlanReplacementUseCase
     @Transactional
     public UUID execute(CreateSubscriptionPlanReplacementCommand input) {
         SubscriptionPlan replacedPlan = subscriptionPlanRepository.findById(input.replacedPlanId())
-            .orElseThrow(() -> new ResourceNotFoundException("Plan not found"));
+            .orElseThrow(() -> new ResourceNotFoundException(SubscriptionMessages.PLAN_NOT_FOUND));
 
         // Only for plans ON SALE: an ARCHIVED plan that needs its replacement fixed goes through
         // UpdateSubscriptionPlanReplacementUseCase, and a DRAFT plan has no users yet so it needs no replacement.
         if (replacedPlan.getStatus() != SubscriptionPlanStatus.ACTIVE) {
-            throw new IllegalArgumentException("A replacement plan can only be created for a plan that is on sale.");
+            throw new LocalizedIllegalArgumentException(SubscriptionMessages.REPLACEMENT_PLAN_CREATED_PLAN_SALE);
         }
 
         UUID newPlanId = createSubscriptionPlanUseCase.execute(input.newPlan());

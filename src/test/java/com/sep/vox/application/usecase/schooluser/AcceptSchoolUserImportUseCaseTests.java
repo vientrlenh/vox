@@ -1,5 +1,6 @@
 package com.sep.vox.application.usecase.schooluser;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
@@ -31,6 +32,9 @@ import com.sep.vox.domain.repository.ImportSessionRepository;
 import com.sep.vox.domain.repository.SchoolRepository;
 import com.sep.vox.domain.repository.SchoolUserRepository;
 import com.sep.vox.domain.repository.UserRepository;
+import com.sep.vox.domain.message.Localizable;
+import com.sep.vox.domain.message.SchoolUserMessages;
+import com.sep.vox.support.MessageTestSupport;
 
 class AcceptSchoolUserImportUseCaseTests {
 
@@ -85,7 +89,9 @@ class AcceptSchoolUserImportUseCaseTests {
         when(importSessionRepository.findById(sessionId)).thenReturn(Optional.empty());
 
         assertThatThrownBy(() -> useCase.execute(command(schoolId, sessionId)))
-                .hasMessageContaining("Import session not found");
+                .hasMessage(SchoolUserMessages.IMPORT_SESSION_NOT_FOUND.key());
+        assertThat(MessageTestSupport.text(SchoolUserMessages.IMPORT_SESSION_NOT_FOUND, MessageTestSupport.ENGLISH)).isEqualTo("Import session not found");
+        assertThat(MessageTestSupport.text(SchoolUserMessages.IMPORT_SESSION_NOT_FOUND, MessageTestSupport.VIETNAMESE)).isEqualTo("Kh\u00f4ng t\u00ecm th\u1ea5y phi\u00ean nh\u1eadp");
     }
 
     @Test
@@ -99,7 +105,9 @@ class AcceptSchoolUserImportUseCaseTests {
             .thenReturn(Optional.of(sessionWithType(sessionId, schoolId, ImportType.SCHOOL_DIRECTORY)));
 
         assertThatThrownBy(() -> useCase.execute(command(schoolId, sessionId)))
-                .hasMessageContaining("is not a user import");
+                .hasMessage(SchoolUserMessages.IMPORT_SESSION_NOT_USER_IMPORT.key());
+        assertThat(MessageTestSupport.text(SchoolUserMessages.IMPORT_SESSION_NOT_USER_IMPORT, MessageTestSupport.ENGLISH)).isEqualTo("The import session is not a user import");
+        assertThat(MessageTestSupport.text(SchoolUserMessages.IMPORT_SESSION_NOT_USER_IMPORT, MessageTestSupport.VIETNAMESE)).isEqualTo("Phi\u00ean nh\u1eadp kh\u00f4ng ph\u1ea3i l\u00e0 phi\u00ean nh\u1eadp ng\u01b0\u1eddi d\u00f9ng");
     }
 
     @Test
@@ -114,7 +122,9 @@ class AcceptSchoolUserImportUseCaseTests {
             .thenReturn(Optional.of(session(sessionId, otherSchoolId)));
 
         assertThatThrownBy(() -> useCase.execute(command(schoolId, sessionId)))
-                .hasMessageContaining("does not belong to the current school");
+                .hasMessage(SchoolUserMessages.IMPORT_SESSION_DOES_NOT_BELONG_CURRENT.key());
+        assertThat(MessageTestSupport.text(SchoolUserMessages.IMPORT_SESSION_DOES_NOT_BELONG_CURRENT, MessageTestSupport.ENGLISH)).isEqualTo("The import session does not belong to the current school");
+        assertThat(MessageTestSupport.text(SchoolUserMessages.IMPORT_SESSION_DOES_NOT_BELONG_CURRENT, MessageTestSupport.VIETNAMESE)).isEqualTo("Phi\u00ean nh\u1eadp kh\u00f4ng thu\u1ed9c tr\u01b0\u1eddng hi\u1ec7n t\u1ea1i");
     }
 
     @Test
@@ -129,7 +139,9 @@ class AcceptSchoolUserImportUseCaseTests {
         when(importSessionRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
 
         assertThatThrownBy(() -> useCase.execute(command(schoolId, sessionId)))
-                .hasMessageContaining("has expired");
+                .hasMessage(SchoolUserMessages.IMPORT_SESSION_EXPIRED.key());
+        assertThat(MessageTestSupport.text(SchoolUserMessages.IMPORT_SESSION_EXPIRED, MessageTestSupport.ENGLISH)).isEqualTo("The import session has expired");
+        assertThat(MessageTestSupport.text(SchoolUserMessages.IMPORT_SESSION_EXPIRED, MessageTestSupport.VIETNAMESE)).isEqualTo("Phi\u00ean nh\u1eadp \u0111\u00e3 h\u1ebft h\u1ea1n");
         verify(importSessionRepository).save(any(ImportSession.class));
     }
 
@@ -144,7 +156,9 @@ class AcceptSchoolUserImportUseCaseTests {
             .thenReturn(Optional.of(sessionWithStatus(sessionId, schoolId, ImportSessionStatus.QUEUED)));
 
         assertThatThrownBy(() -> useCase.execute(command(schoolId, sessionId)))
-                .hasMessageContaining("not in a state that allows accepting");
+                .hasMessage(SchoolUserMessages.IMPORT_SESSION_NOT_STATE_THAT_ALLOWS_2.key());
+        assertThat(MessageTestSupport.text(SchoolUserMessages.IMPORT_SESSION_NOT_STATE_THAT_ALLOWS_2, MessageTestSupport.ENGLISH)).isEqualTo("The import session is not in a state that allows accepting");
+        assertThat(MessageTestSupport.text(SchoolUserMessages.IMPORT_SESSION_NOT_STATE_THAT_ALLOWS_2, MessageTestSupport.VIETNAMESE)).isEqualTo("Phi\u00ean nh\u1eadp kh\u00f4ng \u1edf tr\u1ea1ng th\u00e1i cho ph\u00e9p ch\u1ea5p nh\u1eadn");
     }
 
     @Test
@@ -159,7 +173,13 @@ class AcceptSchoolUserImportUseCaseTests {
 
         assertThatThrownBy(() -> useCase.execute(
                 new AcceptSchoolUserImportCommand(schoolId, sessionId, incompleteMapping)))
-                .hasMessageContaining("missing required fields");
+                .hasMessage(SchoolUserMessages.IMPORT_MAPPING_MISSING_REQUIRED_FIELDS_0.key())
+                .isInstanceOfSatisfying(Localizable.class, e -> {
+                    assertThat(MessageTestSupport.text(e.messageKey(), MessageTestSupport.ENGLISH, e.messageArgs()))
+                            .startsWith("The import mapping is missing required fields: ");
+                    assertThat(MessageTestSupport.text(e.messageKey(), MessageTestSupport.VIETNAMESE, e.messageArgs()))
+                            .startsWith("\u00c1nh x\u1ea1 nh\u1eadp thi\u1ebfu c\u00e1c tr\u01b0\u1eddng b\u1eaft bu\u1ed9c: ");
+                });
     }
 
     @Test
@@ -185,7 +205,9 @@ class AcceptSchoolUserImportUseCaseTests {
         when(schoolRepository.findById(schoolId)).thenReturn(Optional.of(inactiveSchool));
 
         assertThatThrownBy(() -> useCase.execute(command(schoolId, sessionId)))
-                .hasMessageContaining("is not active");
+                .hasMessage(SchoolUserMessages.SCHOOL_NOT_ACTIVE.key());
+        assertThat(MessageTestSupport.text(SchoolUserMessages.SCHOOL_NOT_ACTIVE, MessageTestSupport.ENGLISH)).isEqualTo("The school is not active");
+        assertThat(MessageTestSupport.text(SchoolUserMessages.SCHOOL_NOT_ACTIVE, MessageTestSupport.VIETNAMESE)).isEqualTo("Tr\u01b0\u1eddng kh\u00f4ng ho\u1ea1t \u0111\u1ed9ng");
     }
 
     @Test
@@ -199,7 +221,9 @@ class AcceptSchoolUserImportUseCaseTests {
         when(importSessionRepository.markQueued(any(), any(), any(), any())).thenReturn(0);
 
         assertThatThrownBy(() -> useCase.execute(command(schoolId, sessionId)))
-                .hasMessageContaining("not in a state that allows accepting, or it has expired");
+                .hasMessage(SchoolUserMessages.IMPORT_SESSION_NOT_STATE_THAT_ALLOWS.key());
+        assertThat(MessageTestSupport.text(SchoolUserMessages.IMPORT_SESSION_NOT_STATE_THAT_ALLOWS, MessageTestSupport.ENGLISH)).isEqualTo("The import session is not in a state that allows accepting, or it has expired");
+        assertThat(MessageTestSupport.text(SchoolUserMessages.IMPORT_SESSION_NOT_STATE_THAT_ALLOWS, MessageTestSupport.VIETNAMESE)).isEqualTo("Phi\u00ean nh\u1eadp kh\u00f4ng \u1edf tr\u1ea1ng th\u00e1i cho ph\u00e9p ch\u1ea5p nh\u1eadn ho\u1eb7c \u0111\u00e3 h\u1ebft h\u1ea1n");
     }
 
     private void mockCurrentUserAndSchool(UUID currentUserId, UUID schoolId) {

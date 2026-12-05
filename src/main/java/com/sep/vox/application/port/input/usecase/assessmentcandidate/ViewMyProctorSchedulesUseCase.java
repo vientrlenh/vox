@@ -7,6 +7,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.sep.vox.domain.message.AssessmentCandidateMessages;
 import com.sep.vox.application.exception.ForbiddenException;
 import com.sep.vox.application.port.input.usecase.IUseCase;
 import com.sep.vox.application.port.output.UserContextPort;
@@ -33,7 +34,7 @@ public class ViewMyProctorSchedulesUseCase implements IUseCase<Void, List<Procto
         if (isSchoolAdmin) {
             UUID schoolId = schoolUserRepository.findByUserId(currentUserId)
                 .map(schoolUser -> schoolUser.getSchoolId())
-                .orElseThrow(() -> new ForbiddenException("Access denied"));
+                .orElseThrow(() -> new ForbiddenException(AssessmentCandidateMessages.ACCESS_DENIED));
             return proctorScheduleQueryRepository.findBySchoolId(schoolId);
         }
         return proctorScheduleQueryRepository.findByTeacherId(currentUserId);

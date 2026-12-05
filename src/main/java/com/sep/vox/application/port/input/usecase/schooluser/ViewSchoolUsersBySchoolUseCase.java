@@ -24,6 +24,7 @@ import com.sep.vox.domain.model.user.UserStatus;
 import com.sep.vox.domain.repository.RoleRepository;
 import com.sep.vox.domain.repository.SchoolUserRepository;
 import com.sep.vox.domain.repository.UserRepository;
+import com.sep.vox.domain.message.SchoolUserMessages;
 
 @Service
 @RequiredArgsConstructor
@@ -64,14 +65,14 @@ public class ViewSchoolUsersBySchoolUseCase implements IUseCase<ViewSchoolUsersB
         UUID schoolId = userContextPort.getCurrentSchoolId();
 
         if (schoolId == null || !input.schoolId().equals(schoolId)) {
-            throw new ForbiddenException("You are not allowed to view the user list of this school");
+            throw new ForbiddenException(SchoolUserMessages.YOU_ARE_NOT_ALLOWED_VIEW_USER);
         }
 
         if (!userRepository.existsByIdAndStatus(callerId, UserStatus.ACTIVE)) {
-            throw new UnauthorizedException("The user status is invalid");
+            throw new UnauthorizedException(SchoolUserMessages.USER_STATUS_INVALID);
         }
         if (!schoolUserRepository.existsBySchoolIdAndUserId(input.schoolId(), callerId)) {
-            throw new ForbiddenException("The access permission is invalid");
+            throw new ForbiddenException(SchoolUserMessages.ACCESS_PERMISSION_INVALID);
         }
     }
 
@@ -104,7 +105,7 @@ public class ViewSchoolUsersBySchoolUseCase implements IUseCase<ViewSchoolUsersB
         }
 
         return roleRepository.findByCode(normalized.toUpperCase())
-            .orElseThrow(() -> new ResourceNotFoundException("Role not found"))
+            .orElseThrow(() -> new ResourceNotFoundException(SchoolUserMessages.ROLE_NOT_FOUND))
             .getId();
     }
 }

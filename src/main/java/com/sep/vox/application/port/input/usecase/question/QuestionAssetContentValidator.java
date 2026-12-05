@@ -1,5 +1,7 @@
 package com.sep.vox.application.port.input.usecase.question;
 
+import com.sep.vox.domain.message.QuestionMessages;
+import com.sep.vox.domain.message.LocalizedIllegalArgumentException;
 import com.sep.vox.domain.model.question.QuestionAssetType;
 
 /**
@@ -34,7 +36,7 @@ public final class QuestionAssetContentValidator {
         }
 
         if (isBlank(url)) {
-            throw new IllegalArgumentException("The resource URL must not be empty");
+            throw new LocalizedIllegalArgumentException(QuestionMessages.RESOURCE_URL_MUST_NOT_EMPTY);
         }
 
         if (type == QuestionAssetType.IMAGE) {
@@ -47,23 +49,19 @@ public final class QuestionAssetContentValidator {
 
     private static void requireTextPassageContent(String transcript) {
         if (isBlank(transcript)) {
-            throw new IllegalArgumentException("The passage content must not be empty");
+            throw new LocalizedIllegalArgumentException(QuestionMessages.PASSAGE_CONTENT_MUST_NOT_EMPTY);
         }
     }
 
     private static void requireImageDescription(String description, String altText) {
         if (isBlank(description) && isBlank(altText)) {
-            throw new IllegalArgumentException(
-                "An image needs a content description (or alt text). The AI cannot see the image — "
-                    + "it only knows the image through this description, and if it is left empty the AI will ask and grade in generic terms.");
+            throw new LocalizedIllegalArgumentException(QuestionMessages.IMAGE_NEEDS_CONTENT_DESCRIPTION_ALT_TEXT);
         }
     }
 
     private static void requireMediaTranscript(String transcript) {
         if (isBlank(transcript)) {
-            throw new IllegalArgumentException(
-                "Audio/video needs a transcript. The AI cannot listen to the file — "
-                    + "it only knows the content through this transcript, and if it is left empty the AI will ask and grade in generic terms.");
+            throw new LocalizedIllegalArgumentException(QuestionMessages.AUDIO_VIDEO_NEEDS_TRANSCRIPT_AI_CANNOT);
         }
     }
 

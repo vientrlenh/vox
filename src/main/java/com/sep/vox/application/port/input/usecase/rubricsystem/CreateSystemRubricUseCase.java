@@ -19,6 +19,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.UUID;
+import com.sep.vox.domain.message.RubricSystemMessages;
+import com.sep.vox.domain.message.LocalizedIllegalArgumentException;
 
 @Service
 @RequiredArgsConstructor
@@ -52,24 +54,24 @@ public class CreateSystemRubricUseCase implements IUseCase<CreateSystemRubricCom
     private void requireActiveCurrentUser() {
         UUID currentUserId = userContextPort.getCurrentAuthenticatedUserId();
         User currentUser = userRepository.findById(currentUserId)
-                .orElseThrow(() -> new UnauthorizedException("Account not found."));
+                .orElseThrow(() -> new UnauthorizedException(RubricSystemMessages.ACCOUNT_NOT_FOUND));
 
         if (currentUser.getStatus() != UserStatus.ACTIVE) {
-            throw new UnauthorizedException("The account has been locked.");
+            throw new UnauthorizedException(RubricSystemMessages.ACCOUNT_BEEN_LOCKED);
         }
     }
 
     private void requireExistingLanguage(UUID languageId) {
         if (!languageRepository.existsById(languageId)) {
-            throw new ResourceNotFoundException("The language does not exist.");
+            throw new ResourceNotFoundException(RubricSystemMessages.LANGUAGE_DOES_NOT_EXIST);
         }
     }
 
     private void requireActiveFramework(UUID frameworkId) {
         Framework framework = frameworkRepository.findById(frameworkId)
-                .orElseThrow(() -> new ResourceNotFoundException("Framework not found."));
+                .orElseThrow(() -> new ResourceNotFoundException(RubricSystemMessages.FRAMEWORK_NOT_FOUND));
         if (!framework.isActive() ) {
-            throw new IllegalArgumentException("Cannot use this Framework because it is disabled.");
+            throw new LocalizedIllegalArgumentException(RubricSystemMessages.CANNOT_USE_FRAMEWORK_BECAUSE_DISABLED);
         }
     }
 }

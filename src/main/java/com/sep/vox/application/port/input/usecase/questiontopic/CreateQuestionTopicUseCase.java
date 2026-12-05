@@ -1,5 +1,6 @@
 package com.sep.vox.application.port.input.usecase.questiontopic;
 
+import com.sep.vox.domain.message.QuestionTopicMessages;
 import com.sep.vox.domain.model.question.QuestionBank;
 
 import java.util.UUID;
@@ -44,7 +45,7 @@ public class CreateQuestionTopicUseCase implements IUseCase<CreateQuestionTopicC
             .anyMatch(role -> "SCHOOL_ADMIN".equals(role.roleCode()));
 
         QuestionBank questionBank = questionBankRepository.findById(command.questionBankId())
-            .orElseThrow(() -> new ResourceNotFoundException("Question bank not found"));
+            .orElseThrow(() -> new ResourceNotFoundException(QuestionTopicMessages.QUESTION_BANK_NOT_FOUND));
         requireCreateAccess(questionBank, schoolAdmin, currentSchoolId);
 
         QuestionTopic topic = QuestionTopic.draft(
@@ -56,10 +57,10 @@ public class CreateQuestionTopicUseCase implements IUseCase<CreateQuestionTopicC
     private void requireCreateAccess(QuestionBank questionBank, boolean schoolAdmin, UUID currentSchoolId) {
         if (questionBank.getOwnerType() == QuestionBankOwnerType.SYSTEM) {
             if (!userContextPort.isSystemAdmin()) {
-                throw new ForbiddenException("Access denied");
+                throw new ForbiddenException(QuestionTopicMessages.ACCESS_DENIED);
             }
         } else if (!schoolAdmin || currentSchoolId == null || !currentSchoolId.equals(questionBank.getSchoolId())) {
-            throw new ForbiddenException("Access denied");
+            throw new ForbiddenException(QuestionTopicMessages.ACCESS_DENIED);
         }
     }
 

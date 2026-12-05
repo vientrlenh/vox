@@ -9,6 +9,8 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import com.sep.vox.domain.message.SubscriptionMessages;
+import com.sep.vox.support.MessageTestSupport;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
@@ -129,7 +131,7 @@ class ForceSuspendSubscriptionUseCaseTests {
 
         assertThatThrownBy(() -> useCase.execute(new ForceSuspendSubscriptionCommand(SUBSCRIPTION_ID, REASON)))
             .isInstanceOf(IllegalArgumentException.class)
-            .hasMessageContaining("assessment schedule");
+            .hasMessage(SubscriptionMessages.ASSESSMENT_SCHEDULE_PROGRESS_SCHOOL_SO_CANNOT_SUSPENDED_RIGHT.key());
         verify(schoolSubscriptionRepository, never()).save(any());
         verify(schoolSubscriptionEventRepository, never()).save(any());
     }
@@ -143,5 +145,11 @@ class ForceSuspendSubscriptionUseCaseTests {
         subscription.setStartDate(Instant.now().minus(30, ChronoUnit.DAYS));
         subscription.setEndDate(Instant.now().plus(300, ChronoUnit.DAYS));
         when(schoolSubscriptionRepository.findById(SUBSCRIPTION_ID)).thenReturn(Optional.of(subscription));
+    }
+
+    @Test
+    void suspension_refusal_text_is_available_in_english_and_vietnamese() {
+        assertThat(MessageTestSupport.text(SubscriptionMessages.ASSESSMENT_SCHEDULE_PROGRESS_SCHOOL_SO_CANNOT_SUSPENDED_RIGHT, MessageTestSupport.ENGLISH)).isEqualTo("An assessment schedule is in progress at the school, so it cannot be suspended right now. Please try again after the schedule ends.");
+        assertThat(MessageTestSupport.text(SubscriptionMessages.ASSESSMENT_SCHEDULE_PROGRESS_SCHOOL_SO_CANNOT_SUSPENDED_RIGHT, MessageTestSupport.VIETNAMESE)).isEqualTo("Tr\u01b0\u1eddng \u0111ang c\u00f3 l\u1ecbch \u0111\u00e1nh gi\u00e1 di\u1ec5n ra n\u00ean hi\u1ec7n kh\u00f4ng th\u1ec3 t\u1ea1m ng\u01b0ng. Vui l\u00f2ng th\u1eed l\u1ea1i sau khi l\u1ecbch k\u1ebft th\u00fac.");
     }
 }

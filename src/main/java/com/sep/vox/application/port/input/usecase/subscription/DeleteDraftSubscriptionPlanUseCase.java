@@ -1,5 +1,7 @@
 package com.sep.vox.application.port.input.usecase.subscription;
 
+import com.sep.vox.domain.message.SubscriptionMessages;
+import com.sep.vox.domain.message.LocalizedIllegalArgumentException;
 import com.sep.vox.domain.model.subscription.SubscriptionPlan;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -23,15 +25,14 @@ public class DeleteDraftSubscriptionPlanUseCase implements IUseCase<DeleteDraftS
     @Transactional
     public Void execute(DeleteDraftSubscriptionPlanCommand input) {
         SubscriptionPlan plan = subscriptionPlanRepository.findById(input.subscriptionPlanId())
-            .orElseThrow(() -> new ResourceNotFoundException("Plan not found"));
+            .orElseThrow(() -> new ResourceNotFoundException(SubscriptionMessages.PLAN_NOT_FOUND));
 
         // A published plan may already have been bought by schools, and even if not, the order line
         // (order_items.item_id) still points at this id -- a hard delete would orphan the documents. That column is
         // deliberately NOT a foreign key (polymorphic by order_items.type), so the DB does not block it. A DRAFT was
         // never sold, so deleting it outright is cleaner than leaving unused ARCHIVED garbage behind.
         if (plan.getStatus() != SubscriptionPlanStatus.DRAFT) {
-            throw new IllegalArgumentException(
-                "Only a plan in DRAFT status can be hard-deleted. A published plan must be archived instead of deleted.");
+            throw new LocalizedIllegalArgumentException(SubscriptionMessages.PLAN_DRAFT_STATUS_HARD_DELETED_PUBLISHED_PLAN_MUST);
         }
 
         // Delete the quotas first, then the plan. subscription_plan_quotas.subscription_plan_id has NO foreign key to

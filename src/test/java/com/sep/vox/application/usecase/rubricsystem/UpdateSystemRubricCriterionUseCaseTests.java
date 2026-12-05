@@ -34,6 +34,8 @@ import com.sep.vox.domain.repository.RubricCriterionRepository;
 import com.sep.vox.domain.repository.RubricRepository;
 import com.sep.vox.domain.repository.RubricVersionRepository;
 import com.sep.vox.domain.repository.UserRepository;
+import com.sep.vox.domain.message.RubricSystemMessages;
+import com.sep.vox.support.MessageTestSupport;
 
 @ExtendWith(MockitoExtension.class)
 class UpdateSystemRubricCriterionUseCaseTests {
@@ -107,6 +109,8 @@ class UpdateSystemRubricCriterionUseCaseTests {
 
         assertThatThrownBy(() -> useCase.execute(command))
             .isInstanceOf(IllegalArgumentException.class)
-            .hasMessage("Cannot update the criterion because the data is duplicated or invalid.");
+            .hasMessage(RubricSystemMessages.CANNOT_UPDATE_CRITERION_BECAUSE_DATA_DUPLICATED.key());
+        org.assertj.core.api.Assertions.assertThat(MessageTestSupport.text(RubricSystemMessages.CANNOT_UPDATE_CRITERION_BECAUSE_DATA_DUPLICATED, MessageTestSupport.ENGLISH)).isEqualTo("Cannot update the criterion because the data is duplicated or invalid.");
+        org.assertj.core.api.Assertions.assertThat(MessageTestSupport.text(RubricSystemMessages.CANNOT_UPDATE_CRITERION_BECAUSE_DATA_DUPLICATED, MessageTestSupport.VIETNAMESE)).isEqualTo("Kh\u00f4ng th\u1ec3 c\u1eadp nh\u1eadt ti\u00eau ch\u00ed v\u00ec d\u1eef li\u1ec7u b\u1ecb tr\u00f9ng l\u1eb7p ho\u1eb7c kh\u00f4ng h\u1ee3p l\u1ec7.");
     }
 }

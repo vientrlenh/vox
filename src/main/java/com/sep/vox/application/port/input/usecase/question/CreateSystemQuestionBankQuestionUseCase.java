@@ -1,5 +1,7 @@
 package com.sep.vox.application.port.input.usecase.question;
 
+import com.sep.vox.domain.message.QuestionMessages;
+import com.sep.vox.domain.message.LocalizedIllegalArgumentException;
 import com.sep.vox.domain.model.question.QuestionBank;
 import com.sep.vox.domain.model.question.QuestionTopic;
 import java.util.HashSet;
@@ -71,15 +73,15 @@ public class CreateSystemQuestionBankQuestionUseCase implements IUseCase<CreateS
 
     private QuestionBank loadBankOfPublishedTopic(CreateSystemQuestionBankQuestionCommand command) {
         QuestionBank questionBank = questionBankRepository.findById(command.questionBankId())
-            .orElseThrow(() -> new ResourceNotFoundException("Question bank not found"));
+            .orElseThrow(() -> new ResourceNotFoundException(QuestionMessages.QUESTION_BANK_NOT_FOUND));
         QuestionTopic questionTopic = questionTopicRepository.findById(command.questionTopicId())
-            .orElseThrow(() -> new ResourceNotFoundException("Question topic not found"));
+            .orElseThrow(() -> new ResourceNotFoundException(QuestionMessages.QUESTION_TOPIC_NOT_FOUND));
 
         if (!questionTopic.getQuestionBankId().equals(questionBank.getId())) {
-            throw new IllegalArgumentException("The topic does not belong to the selected question bank");
+            throw new LocalizedIllegalArgumentException(QuestionMessages.TOPIC_DOES_NOT_BELONG_SELECTED_QUESTION);
         }
         if (questionTopic.getStatus() != QuestionTopicStatus.PUBLISHED) {
-            throw new IllegalArgumentException("Questions can only be created in a PUBLISHED topic");
+            throw new LocalizedIllegalArgumentException(QuestionMessages.QUESTIONS_CREATED_PUBLISHED_TOPIC);
         }
         return questionBank;
     }
@@ -156,7 +158,7 @@ public class CreateSystemQuestionBankQuestionUseCase implements IUseCase<CreateS
 
     private void validateResponseDurationRange(CreateSystemQuestionBankQuestionCommand command) {
         if (command.minResponseSeconds() > command.maxResponseSeconds()) {
-            throw new IllegalArgumentException("The minimum answer time must not be greater than the maximum answer time");
+            throw new LocalizedIllegalArgumentException(QuestionMessages.MINIMUM_ANSWER_TIME_MUST_NOT_GREATER);
         }
     }
 
@@ -164,7 +166,7 @@ public class CreateSystemQuestionBankQuestionUseCase implements IUseCase<CreateS
         Set<Integer> orders = new HashSet<Integer>();
         for (CreateQuestionAssetCommand asset : assets) {
             if (!orders.add(asset.order())) {
-                throw new IllegalArgumentException("Question asset order must not be duplicated");
+                throw new LocalizedIllegalArgumentException(QuestionMessages.QUESTION_ASSET_ORDER_MUST_NOT_DUPLICATED);
             }
         }
     }

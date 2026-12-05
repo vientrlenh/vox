@@ -1,5 +1,6 @@
 package com.sep.vox.application.port.input.usecase.subscription;
 
+import com.sep.vox.domain.message.SubscriptionMessages;
 import com.sep.vox.domain.model.subscription.SchoolSubscription;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -22,7 +23,7 @@ public class ViewSchoolSubscriptionsUseCase implements IUseCase<ViewSchoolSubscr
     @Override
     public PageResult<SchoolSubscriptionDto> execute(ViewSchoolSubscriptionsQuery input) {
         if (!userContextPort.isSystemAdmin()) {
-            throw new ForbiddenException("Access denied");
+            throw new ForbiddenException(SubscriptionMessages.ACCESS_DENIED);
         }
         PageResult<SchoolSubscription> result = schoolSubscriptionRepository.findForAdmin(
             input.planId(),

@@ -1,5 +1,6 @@
 package com.sep.vox.application.port.input.usecase.questionbank;
 
+import com.sep.vox.domain.message.QuestionBankMessages;
 import com.sep.vox.domain.model.question.QuestionBank;
 import java.time.Instant;
 import java.util.UUID;
@@ -37,15 +38,15 @@ public class CreateQuestionBankGradeUseCase implements IUseCase<CreateQuestionBa
         UUID currentUserId = userContextPort.getCurrentAuthenticatedUserId();
 
         QuestionBank questionBank = questionBankRepository.findById(input.questionBankId())
-            .orElseThrow(() -> new ResourceNotFoundException("Question bank not found"));
+            .orElseThrow(() -> new ResourceNotFoundException(QuestionBankMessages.QUESTION_BANK_NOT_FOUND));
 
         questionBankManageAccessService.requireManageAccess(questionBank, currentUserId);
 
         schoolGradeRepository.findById(input.schoolGradeId())
-            .orElseThrow(() -> new ResourceNotFoundException("Grade level not found"));
+            .orElseThrow(() -> new ResourceNotFoundException(QuestionBankMessages.GRADE_LEVEL_NOT_FOUND));
 
         if (questionBankGradeRepository.existsByQuestionBankIdAndSchoolGradeId(questionBank.getId(), input.schoolGradeId())) {
-            throw new ResourceDuplicatedException("This grade level is already attached to the question bank");
+            throw new ResourceDuplicatedException(QuestionBankMessages.THIS_GRADE_LEVEL_ALREADY_ATTACHED_QUESTION);
         }
 
         QuestionBankGrade grade = QuestionBankGrade.attached(

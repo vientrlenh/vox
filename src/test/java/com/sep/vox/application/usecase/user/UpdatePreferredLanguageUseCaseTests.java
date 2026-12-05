@@ -33,6 +33,8 @@ import com.sep.vox.domain.model.user.PreferredLanguage;
 import com.sep.vox.domain.model.user.User;
 import com.sep.vox.domain.model.user.UserStatus;
 import com.sep.vox.domain.repository.UserRepository;
+import com.sep.vox.domain.message.UserMessages;
+import com.sep.vox.support.MessageTestSupport;
 
 @ExtendWith(MockitoExtension.class)
 class UpdatePreferredLanguageUseCaseTests {
@@ -85,7 +87,9 @@ class UpdatePreferredLanguageUseCaseTests {
     void execute_refusesANullLanguageBeforeAnyRead() {
         assertThatThrownBy(() -> useCase.execute(new UpdatePreferredLanguageCommand(null)))
             .isInstanceOf(IllegalArgumentException.class)
-            .hasMessage("Preferred language must not be empty");
+            .hasMessage(UserMessages.PREFERRED_LANGUAGE_MUST_NOT_EMPTY.key());
+        assertThat(MessageTestSupport.text(UserMessages.PREFERRED_LANGUAGE_MUST_NOT_EMPTY, MessageTestSupport.ENGLISH)).isEqualTo("Preferred language must not be empty");
+        assertThat(MessageTestSupport.text(UserMessages.PREFERRED_LANGUAGE_MUST_NOT_EMPTY, MessageTestSupport.VIETNAMESE)).isEqualTo("Ng\u00f4n ng\u1eef \u01b0a th\u00edch kh\u00f4ng \u0111\u01b0\u1ee3c \u0111\u1ec3 tr\u1ed1ng");
 
         verifyNoInteractions(userRepository, userContextPort);
     }

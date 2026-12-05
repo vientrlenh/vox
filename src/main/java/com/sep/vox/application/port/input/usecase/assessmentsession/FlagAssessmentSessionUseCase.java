@@ -1,5 +1,7 @@
 package com.sep.vox.application.port.input.usecase.assessmentsession;
 
+import com.sep.vox.domain.message.AssessmentSessionMessages;
+import com.sep.vox.domain.message.LocalizedIllegalArgumentException;
 import com.sep.vox.domain.model.assessment.Assessment;
 import com.sep.vox.domain.model.assessment.AssessmentCandidate;
 import com.sep.vox.domain.model.assessment.AssessmentSession;
@@ -29,18 +31,18 @@ public class FlagAssessmentSessionUseCase implements IUseCase<FlagAssessmentSess
     @Transactional
     public java.util.UUID execute(FlagAssessmentSessionCommand input) {
         AssessmentSession session = assessmentSessionRepository.findById(input.sessionId())
-            .orElseThrow(() -> new ResourceNotFoundException("Assessment session not found"));
+            .orElseThrow(() -> new ResourceNotFoundException(AssessmentSessionMessages.ASSESSMENT_SESSION_NOT_FOUND));
         AssessmentCandidate candidate = assessmentCandidateRepository.findById(session.getCandidateId())
-            .orElseThrow(() -> new ResourceNotFoundException("Candidate of the assessment session not found"));
+            .orElseThrow(() -> new ResourceNotFoundException(AssessmentSessionMessages.CANDIDATE_ASSESSMENT_SESSION_NOT_FOUND));
         Assessment assessment = assessmentRepository.findById(session.getAssessmentId())
-            .orElseThrow(() -> new ResourceNotFoundException("Assessment of the session not found"));
+            .orElseThrow(() -> new ResourceNotFoundException(AssessmentSessionMessages.SESSION_ASSESSMENT_NOT_FOUND));
 
         moderationAccessService.authorize(assessment, candidate);
 
         if (input.flagged()) {
             String reason = StringNormalization.trimAndCollapseSpaces(input.reason());
             if (reason == null || reason.isBlank()) {
-                throw new IllegalArgumentException("A reason is required when flagging as suspicious");
+                throw new LocalizedIllegalArgumentException(AssessmentSessionMessages.REASON_REQUIRED_WHEN_FLAGGING_SUSPICIOUS);
             }
             session.setFlagReason(reason);
         } else {

@@ -17,6 +17,8 @@ import com.sep.vox.domain.mapper.AssessmentBlueprintSectionDtoMapper;
 import com.sep.vox.domain.model.assessment.AssessmentBlueprintSection;
 import com.sep.vox.domain.model.assessment.AssessmentBlueprintVersionStatus;
 import com.sep.vox.domain.repository.AssessmentBlueprintSectionRepository;
+import com.sep.vox.domain.message.AssessmentBlueprintMessages;
+import com.sep.vox.domain.message.LocalizedIllegalArgumentException;
 
 @Service
 @RequiredArgsConstructor
@@ -32,12 +34,12 @@ public class CreateAssessmentBlueprintSectionUseCase implements IUseCase<CreateA
         AssessmentBlueprintVersion version =
             assessmentBlueprintEditAccessService.requireEditableVersion(command.versionId()).version();
         if (version.getStatus() != AssessmentBlueprintVersionStatus.DRAFT) {
-            throw new IllegalArgumentException("A section can only be added while the version is DRAFT");
+            throw new LocalizedIllegalArgumentException(AssessmentBlueprintMessages.SECTION_ADDED_VERSION_DRAFT);
         }
 
         List<AssessmentBlueprintSection> siblings = assessmentBlueprintSectionRepository.findByBlueprintVersionId(version.getId());
         if (siblings.stream().anyMatch(s -> s.getOrder() == command.order())) {
-            throw new IllegalArgumentException("The section order already exists in this version");
+            throw new LocalizedIllegalArgumentException(AssessmentBlueprintMessages.SECTION_ORDER_ALREADY_EXISTS_VERSION);
         }
 
         AssessmentBlueprintSection section = AssessmentBlueprintSection.create(

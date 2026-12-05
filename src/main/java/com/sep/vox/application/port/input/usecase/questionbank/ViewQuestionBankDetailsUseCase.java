@@ -1,5 +1,6 @@
 package com.sep.vox.application.port.input.usecase.questionbank;
 
+import com.sep.vox.domain.message.QuestionBankMessages;
 import com.sep.vox.domain.model.question.QuestionBank;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -22,7 +23,7 @@ public class ViewQuestionBankDetailsUseCase implements IUseCase<ViewQuestionBank
     @Transactional(readOnly = true)
     public QuestionBankDto execute(ViewQuestionBankDetailsQuery input) {
         QuestionBank questionBank = questionBankRepository.findById(input.id())
-            .orElseThrow(() -> new ResourceNotFoundException("Question bank not found"));
+            .orElseThrow(() -> new ResourceNotFoundException(QuestionBankMessages.QUESTION_BANK_NOT_FOUND));
         return QuestionBankDtoMapper.toDto(questionBank);
     }
 }

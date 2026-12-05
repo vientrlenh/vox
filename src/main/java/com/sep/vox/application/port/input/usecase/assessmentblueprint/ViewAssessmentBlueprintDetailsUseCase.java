@@ -14,6 +14,7 @@ import com.sep.vox.domain.mapper.AssessmentBlueprintDtoMapper;
 import com.sep.vox.domain.model.assessment.AssessmentBlueprint;
 import com.sep.vox.domain.repository.AssessmentBlueprintRepository;
 import com.sep.vox.domain.repository.SchoolUserRepository;
+import com.sep.vox.domain.message.AssessmentBlueprintMessages;
 
 @Service
 @RequiredArgsConstructor
@@ -32,9 +33,9 @@ public class ViewAssessmentBlueprintDetailsUseCase implements IUseCase<ViewAsses
             .orElse(null);
 
         AssessmentBlueprint blueprint = assessmentBlueprintRepository.findById(input.id())
-            .orElseThrow(() -> new ResourceNotFoundException("Assessment blueprint not found with id: " + input.id()));
+            .orElseThrow(() -> new ResourceNotFoundException(AssessmentBlueprintMessages.ASSESSMENT_BLUEPRINT_NOT_FOUND_ID_0, String.valueOf(input.id())));
         if (!hasAccess(blueprint, currentSchoolId)) {
-            throw new ForbiddenException("Access denied: you have no access to this assessment blueprint");
+            throw new ForbiddenException(AssessmentBlueprintMessages.ACCESS_DENIED_YOU_HAVE_NO_ACCESS);
         }
         return AssessmentBlueprintDtoMapper.toDto(blueprint);
     }

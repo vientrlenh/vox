@@ -37,6 +37,9 @@ import com.sep.vox.domain.repository.AssessmentCandidateResultRepository;
 import com.sep.vox.domain.repository.AssessmentGradingAssignmentRepository;
 import com.sep.vox.domain.repository.AssessmentRepository;
 import com.sep.vox.domain.repository.AssessmentResultStatusHistoryRepository;
+import com.sep.vox.domain.message.AssessmentGradingMessages;
+import com.sep.vox.support.MessageTestSupport;
+import com.sep.vox.domain.message.Localizable;
 
 /**
  * The way out of a stuck submission that blocks a whole assessment (review BE-5) -- but it only moves
@@ -123,7 +126,10 @@ class BulkFinalizeAssessmentResultsUseCaseTests {
 
         assertThatThrownBy(() -> useCase.execute(new BulkFinalizeAssessmentResultsCommand(assessmentId, false)))
             .isInstanceOf(IllegalArgumentException.class)
-            .hasMessageContaining("nobody has graded");
+            .hasMessage(AssessmentGradingMessages.ASSESSMENT_STILL_SUBMISSIONS_NOBODY_GRADED_SUBMISSIONS.key())
+            .satisfies(error -> assertThat(((Localizable) error).messageArgs()).hasSize(2));
+        assertThat(MessageTestSupport.text(AssessmentGradingMessages.ASSESSMENT_STILL_SUBMISSIONS_NOBODY_GRADED_SUBMISSIONS, MessageTestSupport.ENGLISH, "1", "2")).isEqualTo("The assessment still has 1 submissions that nobody has graded and 2 submissions that are partly graded. Finish them, or confirm publishing with the current AI score.");
+        assertThat(MessageTestSupport.text(AssessmentGradingMessages.ASSESSMENT_STILL_SUBMISSIONS_NOBODY_GRADED_SUBMISSIONS, MessageTestSupport.VIETNAMESE, "1", "2")).isEqualTo("B\u00e0i \u0111\u00e1nh gi\u00e1 v\u1eabn c\u00f2n 1 b\u00e0i n\u1ed9p ch\u01b0a ai ch\u1ea5m v\u00e0 2 b\u00e0i n\u1ed9p m\u1edbi ch\u1ea5m m\u1ed9t ph\u1ea7n. H\u00e3y ch\u1ea5m xong c\u00e1c b\u00e0i n\u00e0y, ho\u1eb7c x\u00e1c nh\u1eadn c\u00f4ng b\u1ed1 v\u1edbi \u0111i\u1ec3m AI hi\u1ec7n t\u1ea1i.");
 
         verify(assessmentCandidateResultRepository, never()).save(any());
     }
@@ -137,7 +143,10 @@ class BulkFinalizeAssessmentResultsUseCaseTests {
 
         assertThatThrownBy(() -> useCase.execute(confirmed()))
             .isInstanceOf(IllegalArgumentException.class)
-            .hasMessageContaining("appeal");
+            .hasMessage(AssessmentGradingMessages.ASSESSMENT_STILL_UNFINISHED_APPEALS_RESOLVE_REJECT.key())
+            .satisfies(error -> assertThat(((Localizable) error).messageArgs()).hasSize(1));
+        assertThat(MessageTestSupport.text(AssessmentGradingMessages.ASSESSMENT_STILL_UNFINISHED_APPEALS_RESOLVE_REJECT, MessageTestSupport.ENGLISH, "1")).isEqualTo("The assessment still has 1 unfinished appeals. Resolve or reject these appeals before finalizing.");
+        assertThat(MessageTestSupport.text(AssessmentGradingMessages.ASSESSMENT_STILL_UNFINISHED_APPEALS_RESOLVE_REJECT, MessageTestSupport.VIETNAMESE, "1")).isEqualTo("B\u00e0i \u0111\u00e1nh gi\u00e1 v\u1eabn c\u00f2n 1 ph\u00fac kh\u1ea3o ch\u01b0a ho\u00e0n t\u1ea5t. H\u00e3y gi\u1ea3i quy\u1ebft ho\u1eb7c t\u1eeb ch\u1ed1i c\u00e1c ph\u00fac kh\u1ea3o n\u00e0y tr\u01b0\u1edbc khi ch\u1ed1t k\u1ebft qu\u1ea3.");
 
         verify(assessmentCandidateResultRepository, never()).save(any());
     }
@@ -150,7 +159,10 @@ class BulkFinalizeAssessmentResultsUseCaseTests {
 
         assertThatThrownBy(() -> useCase.execute(confirmed()))
             .isInstanceOf(IllegalArgumentException.class)
-            .hasMessageContaining("appeal");
+            .hasMessage(AssessmentGradingMessages.ASSESSMENT_STILL_HAS_BLOCKING_SUBMISSIONS.key())
+            .satisfies(error -> assertThat(((Localizable) error).messageArgs()).hasSize(1));
+        assertThat(MessageTestSupport.text(AssessmentGradingMessages.ASSESSMENT_STILL_HAS_BLOCKING_SUBMISSIONS, MessageTestSupport.ENGLISH, "1")).isEqualTo("The assessment still has 1. Finalization does not decide score disputes for you: resolve these submissions first.");
+        assertThat(MessageTestSupport.text(AssessmentGradingMessages.ASSESSMENT_STILL_HAS_BLOCKING_SUBMISSIONS, MessageTestSupport.VIETNAMESE, "1")).isEqualTo("B\u00e0i \u0111\u00e1nh gi\u00e1 v\u1eabn c\u00f2n 1. Vi\u1ec7c ch\u1ed1t k\u1ebft qu\u1ea3 kh\u00f4ng gi\u1ea3i quy\u1ebft tranh ch\u1ea5p \u0111i\u1ec3m thay b\u1ea1n: h\u00e3y x\u1eed l\u00fd c\u00e1c b\u00e0i n\u1ed9p n\u00e0y tr\u01b0\u1edbc.");
 
         verify(assessmentCandidateResultRepository, never()).save(any());
     }
@@ -162,7 +174,10 @@ class BulkFinalizeAssessmentResultsUseCaseTests {
 
         assertThatThrownBy(() -> useCase.execute(confirmed()))
             .isInstanceOf(IllegalArgumentException.class)
-            .hasMessageContaining("graded on appeal");
+            .hasMessage(AssessmentGradingMessages.ASSESSMENT_STILL_HAS_BLOCKING_SUBMISSIONS.key())
+            .satisfies(error -> assertThat(((Localizable) error).messageArgs()).hasSize(1));
+        assertThat(MessageTestSupport.text(AssessmentGradingMessages.ASSESSMENT_STILL_HAS_BLOCKING_SUBMISSIONS, MessageTestSupport.ENGLISH, "1")).isEqualTo("The assessment still has 1. Finalization does not decide score disputes for you: resolve these submissions first.");
+        assertThat(MessageTestSupport.text(AssessmentGradingMessages.ASSESSMENT_STILL_HAS_BLOCKING_SUBMISSIONS, MessageTestSupport.VIETNAMESE, "1")).isEqualTo("B\u00e0i \u0111\u00e1nh gi\u00e1 v\u1eabn c\u00f2n 1. Vi\u1ec7c ch\u1ed1t k\u1ebft qu\u1ea3 kh\u00f4ng gi\u1ea3i quy\u1ebft tranh ch\u1ea5p \u0111i\u1ec3m thay b\u1ea1n: h\u00e3y x\u1eed l\u00fd c\u00e1c b\u00e0i n\u1ed9p n\u00e0y tr\u01b0\u1edbc.");
 
         verify(assessmentCandidateResultRepository, never()).save(any());
     }
@@ -176,7 +191,10 @@ class BulkFinalizeAssessmentResultsUseCaseTests {
 
         assertThatThrownBy(() -> useCase.execute(confirmed()))
             .isInstanceOf(IllegalArgumentException.class)
-            .hasMessageContainingAll("appeal", "graded on appeal");
+            .hasMessage(AssessmentGradingMessages.ASSESSMENT_STILL_HAS_BLOCKING_SUBMISSIONS.key())
+            .satisfies(error -> assertThat(((Localizable) error).messageArgs()).hasSize(1));
+        assertThat(MessageTestSupport.text(AssessmentGradingMessages.ASSESSMENT_STILL_HAS_BLOCKING_SUBMISSIONS, MessageTestSupport.ENGLISH, "1")).isEqualTo("The assessment still has 1. Finalization does not decide score disputes for you: resolve these submissions first.");
+        assertThat(MessageTestSupport.text(AssessmentGradingMessages.ASSESSMENT_STILL_HAS_BLOCKING_SUBMISSIONS, MessageTestSupport.VIETNAMESE, "1")).isEqualTo("B\u00e0i \u0111\u00e1nh gi\u00e1 v\u1eabn c\u00f2n 1. Vi\u1ec7c ch\u1ed1t k\u1ebft qu\u1ea3 kh\u00f4ng gi\u1ea3i quy\u1ebft tranh ch\u1ea5p \u0111i\u1ec3m thay b\u1ea1n: h\u00e3y x\u1eed l\u00fd c\u00e1c b\u00e0i n\u1ed9p n\u00e0y tr\u01b0\u1edbc.");
     }
 
     @Test

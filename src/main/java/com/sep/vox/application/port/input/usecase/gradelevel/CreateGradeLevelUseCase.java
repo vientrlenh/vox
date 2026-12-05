@@ -12,6 +12,7 @@ import com.sep.vox.domain.model.user.UserStatus;
 import com.sep.vox.domain.repository.GradeLevelRepository;
 import com.sep.vox.domain.repository.UserRepository;
 import com.sep.vox.application.exception.DataConflictException;
+import com.sep.vox.domain.message.GradeLevelMessages;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -44,19 +45,19 @@ public class CreateGradeLevelUseCase implements IUseCase<CreateGradeLevelCommand
 
     private void validateSystemAdmin(UUID userId) {
         if (!userRepository.existsByIdAndStatus(userId, UserStatus.ACTIVE)) {
-            throw new UnauthorizedException("The account does not exist or has been locked.");
+            throw new UnauthorizedException(GradeLevelMessages.ACCOUNT_DOES_NOT_EXIST_OR_LOCKED);
         }
         if (!userContextPort.isSystemAdmin()) {
-            throw new ForbiddenException("Only a system admin can create a grade level.");
+            throw new ForbiddenException(GradeLevelMessages.ONLY_SYSTEM_ADMIN_CAN_CREATE_GRADE);
         }
     }
 
     private void validateUniqueness(String code, Integer order) {
         if (gradeLevelRepository.existsByCode(code)) {
-            throw new ResourceDuplicatedException("Grade level code already exists.");
+            throw new ResourceDuplicatedException(GradeLevelMessages.GRADE_LEVEL_CODE_ALREADY_EXISTS);
         }
         if (order != null && gradeLevelRepository.existsByOrder(order)) {
-            throw new ResourceDuplicatedException("Grade level order is already in use.");
+            throw new ResourceDuplicatedException(GradeLevelMessages.GRADE_LEVEL_ORDER_ALREADY_USE);
         }
     }
 
@@ -70,7 +71,7 @@ public class CreateGradeLevelUseCase implements IUseCase<CreateGradeLevelCommand
             return gradeLevelRepository.save(newGradeLevel).getId();
         } catch (DataConflictException e) {
             // Race-condition guard: two requests that create the same code/order both pass the exists check and only then hit the unique index.
-            throw new ResourceDuplicatedException("Grade level code or order already exists.");
+            throw new ResourceDuplicatedException(GradeLevelMessages.GRADE_LEVEL_CODE_OR_ORDER_ALREADY);
         }
     }
 }

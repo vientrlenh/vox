@@ -1,5 +1,6 @@
 package com.sep.vox.application.port.input.usecase.question;
 
+import com.sep.vox.domain.message.QuestionMessages;
 import java.util.List;
 import java.util.UUID;
 
@@ -37,7 +38,7 @@ public class QuestionCloneService {
         return questionAssetRepository.findByQuestionId(clonedQuestionId).stream()
             .filter(asset -> asset.getOrder() == order)
             .findFirst()
-            .orElseThrow(() -> new ResourceNotFoundException("Question asset not found in the new draft"));
+            .orElseThrow(() -> new ResourceNotFoundException(QuestionMessages.QUESTION_ASSET_NOT_FOUND_NEW_DRAFT));
     }
 
     private void cloneAssets(UUID sourceQuestionId, UUID targetQuestionId) {

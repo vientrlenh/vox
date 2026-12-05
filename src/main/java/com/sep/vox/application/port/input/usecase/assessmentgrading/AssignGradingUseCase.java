@@ -1,5 +1,7 @@
 package com.sep.vox.application.port.input.usecase.assessmentgrading;
 
+import com.sep.vox.domain.message.AssessmentGradingMessages;
+import com.sep.vox.domain.message.LocalizedIllegalArgumentException;
 import com.sep.vox.domain.model.assessment.AssessmentCandidateResult;
 import java.time.Instant;
 import java.util.ArrayList;
@@ -67,7 +69,7 @@ public class AssignGradingUseCase implements IUseCase<AssignGradingCommand, List
         List<UUID> candidateResultIds = items.stream()
             .map(item -> item.candidateResultId()).toList();
         if (new HashSet<>(candidateResultIds).size() != candidateResultIds.size()) {
-            throw new ResourceDuplicatedException("The same submission must not be assigned twice.");
+            throw new ResourceDuplicatedException(AssessmentGradingMessages.SAME_SUBMISSION_MUST_NOT_ASSIGNED_TWICE);
         }
 
         AssignmentLookups lookups = loadLookups(items, candidateResultIds, currentUserId);
@@ -90,11 +92,11 @@ public class AssignGradingUseCase implements IUseCase<AssignGradingCommand, List
         List<AssignGradingCommand.AssignmentItem> items = requestedItems == null
             ? List.<AssignGradingCommand.AssignmentItem>of() : requestedItems;
         if (items.isEmpty()) {
-            throw new IllegalArgumentException("At least one submission must be selected for assignment.");
+            throw new LocalizedIllegalArgumentException(AssessmentGradingMessages.AT_LEAST_ONE_SUBMISSION_MUST_SELECTED_ASSIGNMENT);
         }
         for (AssignGradingCommand.AssignmentItem item : items) {
             if (item.candidateResultId() == null || item.teacherId() == null) {
-                throw new IllegalArgumentException("The submission or teacher to assign is missing.");
+                throw new LocalizedIllegalArgumentException(AssessmentGradingMessages.SUBMISSION_TEACHER_ASSIGN_MISSING);
             }
         }
         return items;
@@ -118,7 +120,7 @@ public class AssignGradingUseCase implements IUseCase<AssignGradingCommand, List
             .collect(Collectors.toMap(result -> result.getId(), Function.identity(), (left, right) -> left));
         for (UUID candidateResultId : candidateResultIds) {
             if (!resultsById.containsKey(candidateResultId)) {
-                throw new ResourceNotFoundException("Submission result not found.");
+                throw new ResourceNotFoundException(AssessmentGradingMessages.SUBMISSION_RESULT_NOT_FOUND);
             }
         }
         return resultsById;
@@ -133,7 +135,7 @@ public class AssignGradingUseCase implements IUseCase<AssignGradingCommand, List
         for (AssessmentCandidateResult result : resultsById.values()) {
             UUID schoolId = schoolIdByAssessmentId.get(result.getAssessmentId());
             if (schoolId == null) {
-                throw new ResourceNotFoundException("The assessment of this result was not found.");
+                throw new ResourceNotFoundException(AssessmentGradingMessages.ASSESSMENT_RESULT_WAS_NOT_FOUND);
             }
             schoolIdByResultId.put(result.getId(), schoolId);
         }
@@ -200,31 +202,29 @@ public class AssignGradingUseCase implements IUseCase<AssignGradingCommand, List
             GradingRoundType roundType,
             AssignmentLookups lookups) {
         if (!GradingRoundPolicy.isAssignable(roundType, result.getStatus())) {
-            throw new IllegalArgumentException(
-                "The submission is not in a status suitable for the grading round " + roundType.name() + ".");
+            throw new LocalizedIllegalArgumentException(AssessmentGradingMessages.SUBMISSION_NOT_STATUS_SUITABLE_GRADING_ROUND, roundType.name());
         }
         // Pre-check so the error message is in Vietnamese instead of letting the unique index throw
         // DataIntegrityViolation; the index remains the last safeguard when there is a race.
         if (lookups.alreadyAssigned().contains(item.candidateResultId())) {
-            throw new ResourceDuplicatedException("This submission is being graded by a teacher.");
+            throw new ResourceDuplicatedException(AssessmentGradingMessages.SUBMISSION_BEING_GRADED_TEACHER);
         }
         UUID schoolId = lookups.schoolIdByResultId().get(item.candidateResultId());
         if (!lookups.validTeachersBySchool().getOrDefault(schoolId, Set.of()).contains(item.teacherId())) {
-            throw new IllegalArgumentException("The grader must be a teacher of the same school as the assessment.");
+            throw new LocalizedIllegalArgumentException(AssessmentGradingMessages.GRADER_MUST_TEACHER_SAME_SCHOOL_ASSESSMENT);
         }
     }
 
     private GradingRoundType requireNotAppealRound(GradingRoundType roundType) {
         if (roundType == GradingRoundType.APPEAL) {
-            throw new IllegalArgumentException(
-                "Appeal rounds are assigned from the appeal screen, not here.");
+            throw new LocalizedIllegalArgumentException(AssessmentGradingMessages.APPEAL_ROUNDS_ASSIGNED_FROM_APPEAL_SCREEN);
         }
         return roundType;
     }
 
     private Instant validateDeadline(Instant deadlineAt) {
         if (deadlineAt != null && deadlineAt.isBefore(Instant.now())) {
-            throw new IllegalArgumentException("The grading deadline must be in the future.");
+            throw new LocalizedIllegalArgumentException(AssessmentGradingMessages.GRADING_DEADLINE_MUST_FUTURE);
         }
         return deadlineAt;
     }

@@ -1,5 +1,7 @@
 package com.sep.vox.application.port.input.usecase.scoringrule;
 
+import com.sep.vox.domain.message.ScoringRuleMessages;
+
 import com.sep.vox.domain.model.assessmentpolicy.AssessmentPolicy;
 import com.sep.vox.domain.model.scoringrule.ScoringRule;
 import com.sep.vox.domain.model.user.User;
@@ -55,17 +57,17 @@ public class ViewAllSystemScoringRuleUseCase implements IUseCase<ViewAllScoringR
     private void requireActiveAccount() {
         UUID currentUserId = userContextPort.getCurrentAuthenticatedUserId();
         User currentUser = userRepository.findById(currentUserId)
-                .orElseThrow(() -> new UnauthorizedException("Account not found."));
+                .orElseThrow(() -> new UnauthorizedException(ScoringRuleMessages.ACCOUNT_NOT_FOUND));
         if (currentUser.getStatus() != UserStatus.ACTIVE) {
-            throw new UnauthorizedException("The account has been locked.");
+            throw new UnauthorizedException(ScoringRuleMessages.ACCOUNT_HAS_BEEN_LOCKED);
         }
     }
 
     private void requireSystemPolicy(UUID policyId) {
         AssessmentPolicy policy = assessmentPolicyRepository.findById(policyId)
-                .orElseThrow(() -> new ResourceNotFoundException("Assessment Policy not found."));
+                .orElseThrow(() -> new ResourceNotFoundException(ScoringRuleMessages.ASSESSMENT_POLICY_NOT_FOUND));
         if (policy.getSchoolId() != null) {
-            throw new ForbiddenException("Cannot view the Scoring Rules of an Assessment Policy that belongs to a school.");
+            throw new ForbiddenException(ScoringRuleMessages.CANNOT_VIEW_SCORING_RULES_ASSESSMENT_POLICY);
         }
     }
 

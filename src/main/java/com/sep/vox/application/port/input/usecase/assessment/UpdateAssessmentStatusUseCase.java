@@ -57,6 +57,8 @@ import com.sep.vox.domain.repository.SchoolSubscriptionRepository;
 import com.sep.vox.domain.repository.SchoolUserRepository;
 import com.sep.vox.domain.repository.SubscriptionPlanRepository;
 import com.sep.vox.domain.service.assessment.AssessmentScheduleWindowMessages;
+import com.sep.vox.domain.message.AssessmentMessages;
+import com.sep.vox.domain.message.LocalizedIllegalArgumentException;
 
 @Service
 @RequiredArgsConstructor
@@ -107,7 +109,7 @@ public class UpdateAssessmentStatusUseCase implements IUseCase<UpdateAssessmentS
             .anyMatch(role -> "SCHOOL_ADMIN".equals(role.roleCode()));
 
         Assessment assessment = assessmentRepository.findById(command.assessmentId())
-            .orElseThrow(() -> new ResourceNotFoundException("Assessment not found"));
+            .orElseThrow(() -> new ResourceNotFoundException(AssessmentMessages.ASSESSMENT_NOT_FOUND));
 
         authorizeMutation(assessment.getId(), assessment.getSchoolId(), assessment.getKind(), currentUserId, currentSchoolId, schoolAdmin);
 
@@ -123,7 +125,7 @@ public class UpdateAssessmentStatusUseCase implements IUseCase<UpdateAssessmentS
             case "CLOSE" -> applyClose(assessment);
             case "PUBLISH_RESULTS" -> applyPublishResults(assessment);
             case "CANCEL" -> applyCancel(assessment);
-            default -> throw new IllegalArgumentException("Invalid action");
+            default -> throw new LocalizedIllegalArgumentException(AssessmentMessages.INVALID_ACTION);
         }
     }
 
@@ -196,10 +198,10 @@ public class UpdateAssessmentStatusUseCase implements IUseCase<UpdateAssessmentS
             if (assessmentMemberRepository.existsByAssessmentIdAndUserIdAndRole(assessmentId, currentUserId, AssessmentMemberRole.CHAIR)) {
                 return;
             }
-            throw new ForbiddenException("Access denied");
+            throw new ForbiddenException(AssessmentMessages.ACCESS_DENIED);
         }
         if (!assessmentMemberRepository.existsByAssessmentIdAndUserIdAndRole(assessmentId, currentUserId, AssessmentMemberRole.CHAIR)) {
-            throw new ForbiddenException("Access denied");
+            throw new ForbiddenException(AssessmentMessages.ACCESS_DENIED);
         }
     }
 
@@ -214,24 +216,20 @@ public class UpdateAssessmentStatusUseCase implements IUseCase<UpdateAssessmentS
      */
     private void requireTransition(Assessment assessment, Set<AssessmentStatus> allowedFrom, AssessmentStatus to) {
         if (!allowedFrom.contains(assessment.getStatus())) {
-            throw new IllegalArgumentException("The current assessment status is not valid for this action");
+            throw new LocalizedIllegalArgumentException(AssessmentMessages.CURRENT_ASSESSMENT_STATUS_NOT_VALID_ACTION);
         }
         assessment.setStatus(to);
     }
 
     private void validatePlanLimits(Assessment assessment) {
         SchoolSubscription activeSubscription = schoolSubscriptionRepository.findActiveBySchoolId(assessment.getSchoolId())
-            .orElseThrow(() -> new BusinessRuleViolationException(
-                "The school has no active subscription plan, so the assessment cannot be scheduled"));
+            .orElseThrow(() -> new BusinessRuleViolationException(AssessmentMessages.SCHOOL_NO_ACTIVE_SUBSCRIPTION_PLAN_SO));
         SubscriptionPlan plan = subscriptionPlanRepository.findById(activeSubscription.getSubscriptionPlanId())
-            .orElseThrow(() -> new ResourceNotFoundException("Subscription plan not found"));
+            .orElseThrow(() -> new ResourceNotFoundException(AssessmentMessages.SUBSCRIPTION_PLAN_NOT_FOUND));
 
         if (assessment.getAssessmentTimeDurationSecond() != null && plan.getMaxTimePerAttemptMin() != null
                 && assessment.getAssessmentTimeDurationSecond() > plan.getMaxTimePerAttemptMin() * 60) {
-            throw new BusinessRuleViolationException(
-                "The assessment duration (" + assessment.getAssessmentTimeDurationSecond() + " seconds) exceeds the limit of the plan \""
-                    + plan.getName() + "\" (at most " + plan.getMaxTimePerAttemptMin() + " minutes per attempt)"
-            );
+            throw new BusinessRuleViolationException(AssessmentMessages.ASSESSMENT_DURATION_SECONDS_EXCEEDS_LIMIT_PLAN, String.valueOf(assessment.getAssessmentTimeDurationSecond()), String.valueOf(plan.getName()), String.valueOf(plan.getMaxTimePerAttemptMin()));
         }
 
         // Worst-case estimate: every candidate uses the whole assessment duration on every attempt. Check the GRADING
@@ -259,14 +257,13 @@ public class UpdateAssessmentStatusUseCase implements IUseCase<UpdateAssessmentS
             .filter(candidate -> candidate.getScheduleId() == null)
             .count();
         if (withoutSchedule > 0) {
-            throw new IllegalArgumentException(
-                "There are still " + withoutSchedule + " students not placed in an assessment schedule");
+            throw new LocalizedIllegalArgumentException(AssessmentMessages.THERE_STILL_STUDENTS_NOT_PLACED_ASSESSMENT, String.valueOf(withoutSchedule));
         }
         long withoutPaper = candidates.stream()
             .filter(candidate -> candidate.getAssignedPaperId() == null)
             .count();
         if (withoutPaper > 0) {
-            throw new IllegalArgumentException("There are still " + withoutPaper + " students not assigned a paper");
+            throw new LocalizedIllegalArgumentException(AssessmentMessages.THERE_STILL_STUDENTS_NOT_ASSIGNED_PAPER, String.valueOf(withoutPaper));
         }
     }
 
@@ -287,10 +284,10 @@ public class UpdateAssessmentStatusUseCase implements IUseCase<UpdateAssessmentS
             List<AssessmentSchedule> schedules) {
         for (AssessmentSchedule schedule : schedules) {
             if (schedule.getSchoolRoomId() == null) {
-                throw new IllegalArgumentException("The assessment schedule has no room selected");
+                throw new LocalizedIllegalArgumentException(AssessmentMessages.ASSESSMENT_SCHEDULE_NO_ROOM_SELECTED);
             }
             if (assessmentScheduleProctorRepository.countByScheduleId(schedule.getId()) == 0) {
-                throw new IllegalArgumentException("The assessment schedule has no proctor");
+                throw new LocalizedIllegalArgumentException(AssessmentMessages.ASSESSMENT_SCHEDULE_NO_PROCTOR);
             }
         }
     }
@@ -312,14 +309,14 @@ public class UpdateAssessmentStatusUseCase implements IUseCase<UpdateAssessmentS
     private void requireCentralizedScheduleReadiness(Assessment assessment) {
         List<AssessmentSchedule> schedules = effectiveSchedules(assessment.getId());
         if (schedules.isEmpty()) {
-            throw new IllegalArgumentException("The assessment has no assessment schedule, so it cannot be scheduled");
+            throw new LocalizedIllegalArgumentException(AssessmentMessages.ASSESSMENT_NO_ASSESSMENT_SCHEDULE_SO_CANNOT);
         }
         requireSchedulesHaveRoomAndProctor(schedules);
         if (assessmentCandidateRepository.countByAssessmentId(assessment.getId()) == 0) {
-            throw new IllegalArgumentException("The assessment has no candidate, so it cannot be scheduled");
+            throw new LocalizedIllegalArgumentException(AssessmentMessages.ASSESSMENT_NO_CANDIDATE_SO_CANNOT_SCHEDULED);
         }
         if (assessmentPaperRepository.findByAssessmentId(assessment.getId()).isEmpty()) {
-            throw new IllegalArgumentException("The assessment has no paper, so it cannot be scheduled");
+            throw new LocalizedIllegalArgumentException(AssessmentMessages.ASSESSMENT_NO_PAPER_SO_CANNOT_SCHEDULED);
         }
         // Publishing each session is a separate operation (UpdateAssessmentScheduleStatusUseCase) and does not require the status of the
         // assessment, so blocking here does not lock the flow: publish all the sessions first, then the assessment can be scheduled.
@@ -327,8 +324,7 @@ public class UpdateAssessmentStatusUseCase implements IUseCase<UpdateAssessmentS
             .filter(schedule -> schedule.getStatus() == AssessmentScheduleStatus.DRAFT)
             .count();
         if (draftScheduleCount > 0) {
-            throw new IllegalArgumentException(
-                "There are still " + draftScheduleCount + " assessment schedules not published, so the assessment cannot be scheduled");
+            throw new LocalizedIllegalArgumentException(AssessmentMessages.THERE_STILL_ASSESSMENT_SCHEDULES_NOT_PUBLISHED, String.valueOf(draftScheduleCount));
         }
     }
 
@@ -343,24 +339,23 @@ public class UpdateAssessmentStatusUseCase implements IUseCase<UpdateAssessmentS
         requireClassTestScheduleWindow(assessment);
         List<AssessmentSchedule> schedules = effectiveSchedules(assessment.getId());
         if (schedules.isEmpty()) {
-            throw new IllegalArgumentException("The class test has no schedule");
+            throw new LocalizedIllegalArgumentException(AssessmentMessages.CLASS_TEST_NO_SCHEDULE);
         }
         requireClassTestScheduleReadiness(assessment, schedules);
         long draftScheduleCount = schedules.stream()
             .filter(schedule -> schedule.getStatus() == AssessmentScheduleStatus.DRAFT)
             .count();
         if (draftScheduleCount > 0) {
-            throw new IllegalArgumentException(
-                "There are still " + draftScheduleCount + " assessment schedules not published, so the class test cannot be scheduled");
+            throw new LocalizedIllegalArgumentException(AssessmentMessages.THERE_STILL_ASSESSMENT_SCHEDULES_NOT_PUBLISHED_2, String.valueOf(draftScheduleCount));
         }
     }
 
     private void requireClassTestScheduleWindow(Assessment assessment) {
         if (assessment.getOpenAt() == null || assessment.getCloseAt() == null) {
-            throw new IllegalArgumentException("A class test must have an opening time and a closing time before it is scheduled");
+            throw new LocalizedIllegalArgumentException(AssessmentMessages.CLASS_TEST_MUST_OPENING_TIME_CLOSING_2);
         }
         if (!assessment.getOpenAt().isBefore(assessment.getCloseAt())) {
-            throw new IllegalArgumentException("The opening time must be earlier than the closing time");
+            throw new LocalizedIllegalArgumentException(AssessmentMessages.OPENING_TIME_MUST_EARLIER_THAN_CLOSING);
         }
         // The session of a class test follows exactly the open/close window, so the window has to be enough for the attempt time.
         // Placed here (not in CreateClassTestUseCase.createDraftSchedule) because when the session is created
@@ -373,7 +368,7 @@ public class UpdateAssessmentStatusUseCase implements IUseCase<UpdateAssessmentS
     private void requireClassTestCanStart(Assessment assessment) {
         Instant now = Instant.now();
         if (assessment.getCloseAt() != null && !now.isBefore(assessment.getCloseAt())) {
-            throw new IllegalArgumentException("The class test closing time has already passed");
+            throw new LocalizedIllegalArgumentException(AssessmentMessages.CLASS_TEST_CLOSING_TIME_ALREADY_PASSED);
         }
     }
 
@@ -412,8 +407,7 @@ public class UpdateAssessmentStatusUseCase implements IUseCase<UpdateAssessmentS
             .filter(session -> assessmentCandidateResultRepository.findBySessionId(session.getId()).isEmpty())
             .count();
         if (missingResultCount > 0) {
-            throw new IllegalArgumentException(
-                "There are still " + missingResultCount + " assessment sessions without a result, so the results cannot be published");
+            throw new LocalizedIllegalArgumentException(AssessmentMessages.THERE_STILL_ASSESSMENT_SESSIONS_WITHOUT_RESULT, String.valueOf(missingResultCount));
         }
     }
 
@@ -424,8 +418,7 @@ public class UpdateAssessmentStatusUseCase implements IUseCase<UpdateAssessmentS
                 && result.getStatus() != AssessmentCandidateResultStatus.DELETED)
             .count();
         if (notReadyCount > 0) {
-            throw new IllegalArgumentException(
-                "There are still " + notReadyCount + " results that are neither RELEASED nor INVALID, so the results cannot be published");
+            throw new LocalizedIllegalArgumentException(AssessmentMessages.THERE_STILL_RESULTS_NEITHER_RELEASED_NOR, String.valueOf(notReadyCount));
         }
     }
 

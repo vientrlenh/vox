@@ -1,5 +1,7 @@
 package com.sep.vox.application.port.input.usecase.assessmentsession;
 
+import com.sep.vox.domain.message.AssessmentSessionMessages;
+import com.sep.vox.domain.message.LocalizedIllegalArgumentException;
 import java.time.Instant;
 import java.util.UUID;
 
@@ -33,7 +35,7 @@ public class UpdateAssessmentSessionStatusUseCase implements IUseCase<UpdateAsse
     @Transactional
     public AssessmentSessionResponse execute(UpdateAssessmentSessionStatusCommand input) {
         AssessmentSession session = assessmentSessionRepository.findById(input.sessionId())
-            .orElseThrow(() -> new ResourceNotFoundException("Assessment session not found"));
+            .orElseThrow(() -> new ResourceNotFoundException(AssessmentSessionMessages.ASSESSMENT_SESSION_NOT_FOUND));
 
         if (isSubmittedAfterExpiry(session, input)) {
             return CreateAssessmentSessionUseCase.toResponse(session);
@@ -123,7 +125,7 @@ public class UpdateAssessmentSessionStatusUseCase implements IUseCase<UpdateAsse
 
     private void validateTransition(AssessmentSessionStatus from, AssessmentSessionStatus to) {
         if (from == null || to == null) {
-            throw new IllegalArgumentException("Invalid assessment session status");
+            throw new LocalizedIllegalArgumentException(AssessmentSessionMessages.INVALID_ASSESSMENT_SESSION_STATUS);
         }
         if (from == to) {
             return;
@@ -131,7 +133,7 @@ public class UpdateAssessmentSessionStatusUseCase implements IUseCase<UpdateAsse
         if (isAllowedTransition(from, to)) {
             return;
         }
-        throw new IllegalArgumentException("Cannot change the assessment session status from " + from + " to " + to);
+        throw new LocalizedIllegalArgumentException(AssessmentSessionMessages.CANNOT_CHANGE_ASSESSMENT_SESSION_STATUS_FROM, String.valueOf(from), String.valueOf(to));
     }
 
     private boolean isAllowedTransition(AssessmentSessionStatus from, AssessmentSessionStatus to) {

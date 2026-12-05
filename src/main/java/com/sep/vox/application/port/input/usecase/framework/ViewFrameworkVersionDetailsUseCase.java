@@ -10,6 +10,7 @@ import com.sep.vox.application.port.input.usecase.IUseCase;
 import com.sep.vox.domain.dto.FrameworkVersionDto;
 import com.sep.vox.domain.mapper.FrameworkVersionDtoMapper;
 import com.sep.vox.domain.repository.FrameworkVersionRepository;
+import com.sep.vox.domain.message.FrameworkMessages;
 
 @Service
 @RequiredArgsConstructor
@@ -20,7 +21,7 @@ public class ViewFrameworkVersionDetailsUseCase implements IUseCase<ViewFramewor
     @Override
     public FrameworkVersionDto execute(ViewFrameworkVersionDetailsQuery input) {
         FrameworkVersion version = frameworkVersionRepository.findById(input.versionId())
-            .orElseThrow(() -> new ResourceNotFoundException("Framework version not found"));
+            .orElseThrow(() -> new ResourceNotFoundException(FrameworkMessages.FRAMEWORK_VERSION_NOT_FOUND));
         return FrameworkVersionDtoMapper.toDto(version);
     }
 }

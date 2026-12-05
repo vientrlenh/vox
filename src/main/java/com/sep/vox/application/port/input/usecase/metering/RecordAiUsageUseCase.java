@@ -12,6 +12,8 @@ import com.sep.vox.application.port.input.usecase.IUseCase;
 import com.sep.vox.application.port.output.QuotaPricingPort;
 import com.sep.vox.domain.model.metering.AiUsageRecord;
 import com.sep.vox.domain.repository.AiUsageRecordRepository;
+import com.sep.vox.domain.message.LocalizedIllegalArgumentException;
+import com.sep.vox.domain.message.MeteringMessages;
 
 // Internal service-to-service use case (a Kafka consumer receiving the usage report from the Agentic AI after every turn,
 // and the REST path ReportAiUsageUseCase for sources that cannot reach Kafka), not end-user-facing.
@@ -43,15 +45,15 @@ public class RecordAiUsageUseCase implements IUseCase<RecordAiUsageCommand, Void
 
     private void requireRequiredUsageFields(RecordAiUsageCommand input) {
         if (input.usageEventId() == null) {
-            throw new IllegalArgumentException("usageEventId is missing from the usage data");
+            throw new LocalizedIllegalArgumentException(MeteringMessages.USAGEEVENTID_MISSING_FROM_USAGE_DATA);
         }
         if (input.assessmentSessionId() == null) {
-            throw new IllegalArgumentException("assessmentSessionId is missing from the usage data");
+            throw new LocalizedIllegalArgumentException(MeteringMessages.ASSESSMENTSESSIONID_MISSING_FROM_USAGE_DATA);
         }
         // Block early instead of letting an NPE happen in the multiplication in saveUsageRecord: cost_vnd is NOT NULL, so a row missing
         // costUsd cannot be written, and swallowing it silently means losing a real charge entirely.
         if (input.costUsd() == null) {
-            throw new IllegalArgumentException("costUsd is missing from the usage data");
+            throw new LocalizedIllegalArgumentException(MeteringMessages.COSTUSD_MISSING_FROM_USAGE_DATA);
         }
     }
 

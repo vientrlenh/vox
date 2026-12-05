@@ -1,5 +1,7 @@
 package com.sep.vox.application.port.input.usecase.assessmentschedule;
 
+import com.sep.vox.domain.message.AssessmentScheduleMessages;
+
 import com.sep.vox.domain.model.assessment.AssessmentSchedule;
 import java.util.ArrayList;
 import java.util.List;
@@ -44,7 +46,7 @@ public class ViewStudentBusySlotsUseCase
         List<StudentBusySlotResponse> slots = new ArrayList<StudentBusySlotResponse>();
         for (UUID scheduleId : input.scheduleIds()) {
             AssessmentSchedule schedule = assessmentScheduleRepository.findById(scheduleId)
-                .orElseThrow(() -> new ResourceNotFoundException("Assessment schedule not found"));
+                .orElseThrow(() -> new ResourceNotFoundException(AssessmentScheduleMessages.ASSESSMENT_SCHEDULE_NOT_FOUND));
             // The same permission rule as the student directory: whoever can see the list may also know who in it is busy.
             assessmentDirectoryAccessService.resolveByAssessmentId(schedule.getAssessmentId());
             addBusySlots(slots, schedule, input.studentIds());

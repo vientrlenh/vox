@@ -37,6 +37,9 @@ import com.sep.vox.domain.model.assessment.GradingRoundType;
 import com.sep.vox.domain.repository.AssessmentCandidateResultRepository;
 import com.sep.vox.domain.repository.AssessmentGradingAssignmentRepository;
 import com.sep.vox.domain.repository.AssessmentRepository;
+import com.sep.vox.domain.message.AssessmentGradingMessages;
+import com.sep.vox.support.MessageTestSupport;
+import com.sep.vox.domain.message.Localizable;
 
 public class AssignGradingUseCaseTests {
 
@@ -162,7 +165,9 @@ public class AssignGradingUseCaseTests {
         // One submission, one teacher. The unique index is the last guard; this is the readable error.
         assertThatThrownBy(() -> useCase.execute(command(firstResultId, secondResultId)))
             .isInstanceOf(ResourceDuplicatedException.class)
-            .hasMessageContaining("is being graded by a teacher");
+            .hasMessage(AssessmentGradingMessages.SUBMISSION_BEING_GRADED_TEACHER.key());
+        assertThat(MessageTestSupport.text(AssessmentGradingMessages.SUBMISSION_BEING_GRADED_TEACHER, MessageTestSupport.ENGLISH)).isEqualTo("This submission is being graded by a teacher.");
+        assertThat(MessageTestSupport.text(AssessmentGradingMessages.SUBMISSION_BEING_GRADED_TEACHER, MessageTestSupport.VIETNAMESE)).isEqualTo("B\u00e0i n\u1ed9p n\u00e0y \u0111ang \u0111\u01b0\u1ee3c m\u1ed9t gi\u00e1o vi\u00ean ch\u1ea5m \u0111i\u1ec3m.");
 
         verify(assessmentGradingAssignmentRepository, never()).saveAll(anyList());
     }
@@ -171,7 +176,9 @@ public class AssignGradingUseCaseTests {
     void should_reject_duplicate_results_in_the_same_batch() {
         assertThatThrownBy(() -> useCase.execute(command(firstResultId, firstResultId)))
             .isInstanceOf(ResourceDuplicatedException.class)
-            .hasMessageContaining("assigned twice");
+            .hasMessage(AssessmentGradingMessages.SAME_SUBMISSION_MUST_NOT_ASSIGNED_TWICE.key());
+        assertThat(MessageTestSupport.text(AssessmentGradingMessages.SAME_SUBMISSION_MUST_NOT_ASSIGNED_TWICE, MessageTestSupport.ENGLISH)).isEqualTo("The same submission must not be assigned twice.");
+        assertThat(MessageTestSupport.text(AssessmentGradingMessages.SAME_SUBMISSION_MUST_NOT_ASSIGNED_TWICE, MessageTestSupport.VIETNAMESE)).isEqualTo("Kh\u00f4ng \u0111\u01b0\u1ee3c ph\u00e2n c\u00f4ng c\u00f9ng m\u1ed9t b\u00e0i n\u1ed9p hai l\u1ea7n.");
 
         verify(assessmentGradingAssignmentRepository, never()).saveAll(anyList());
     }
@@ -185,7 +192,10 @@ public class AssignGradingUseCaseTests {
         // The INITIAL round only takes PENDING_REVIEW submissions; a RELEASED submission belongs to the SPOT_CHECK round.
         assertThatThrownBy(() -> useCase.execute(command(firstResultId, secondResultId)))
             .isInstanceOf(IllegalArgumentException.class)
-            .hasMessageContaining("INITIAL");
+            .hasMessage(AssessmentGradingMessages.SUBMISSION_NOT_STATUS_SUITABLE_GRADING_ROUND.key())
+            .satisfies(error -> assertThat(((Localizable) error).messageArgs()).containsExactly("INITIAL"));
+        assertThat(MessageTestSupport.text(AssessmentGradingMessages.SUBMISSION_NOT_STATUS_SUITABLE_GRADING_ROUND, MessageTestSupport.ENGLISH, "INITIAL")).isEqualTo("The submission is not in a status suitable for the grading round INITIAL.");
+        assertThat(MessageTestSupport.text(AssessmentGradingMessages.SUBMISSION_NOT_STATUS_SUITABLE_GRADING_ROUND, MessageTestSupport.VIETNAMESE, "INITIAL")).isEqualTo("B\u00e0i n\u1ed9p kh\u00f4ng \u1edf tr\u1ea1ng th\u00e1i ph\u00f9 h\u1ee3p cho v\u00f2ng ch\u1ea5m \u0111i\u1ec3m INITIAL.");
 
         // Even if the first submission is valid it must not be written: validate everything, then persist.
         verify(assessmentGradingAssignmentRepository, never()).saveAll(anyList());
@@ -210,7 +220,9 @@ public class AssignGradingUseCaseTests {
         // so it can only be assigned from the appeal screen.
         assertThatThrownBy(() -> useCase.execute(command(GradingRoundType.APPEAL, firstResultId)))
             .isInstanceOf(IllegalArgumentException.class)
-            .hasMessageContaining("appeal");
+            .hasMessage(AssessmentGradingMessages.APPEAL_ROUNDS_ASSIGNED_FROM_APPEAL_SCREEN.key());
+        assertThat(MessageTestSupport.text(AssessmentGradingMessages.APPEAL_ROUNDS_ASSIGNED_FROM_APPEAL_SCREEN, MessageTestSupport.ENGLISH)).isEqualTo("Appeal rounds are assigned from the appeal screen, not here.");
+        assertThat(MessageTestSupport.text(AssessmentGradingMessages.APPEAL_ROUNDS_ASSIGNED_FROM_APPEAL_SCREEN, MessageTestSupport.VIETNAMESE)).isEqualTo("V\u00f2ng ph\u00fac kh\u1ea3o \u0111\u01b0\u1ee3c ph\u00e2n c\u00f4ng t\u1eeb m\u00e0n h\u00ecnh ph\u00fac kh\u1ea3o, kh\u00f4ng ph\u1ea3i \u1edf \u0111\u00e2y.");
 
         verify(assessmentGradingAssignmentRepository, never()).saveAll(anyList());
     }
@@ -243,7 +255,9 @@ public class AssignGradingUseCaseTests {
             GradingRoundType.INITIAL, null, List.of(
                 new AssignGradingCommand.AssignmentItem(firstResultId, outsider)))))
             .isInstanceOf(IllegalArgumentException.class)
-            .hasMessageContaining("same school");
+            .hasMessage(AssessmentGradingMessages.GRADER_MUST_TEACHER_SAME_SCHOOL_ASSESSMENT.key());
+        assertThat(MessageTestSupport.text(AssessmentGradingMessages.GRADER_MUST_TEACHER_SAME_SCHOOL_ASSESSMENT, MessageTestSupport.ENGLISH)).isEqualTo("The grader must be a teacher of the same school as the assessment.");
+        assertThat(MessageTestSupport.text(AssessmentGradingMessages.GRADER_MUST_TEACHER_SAME_SCHOOL_ASSESSMENT, MessageTestSupport.VIETNAMESE)).isEqualTo("Ng\u01b0\u1eddi ch\u1ea5m ph\u1ea3i l\u00e0 gi\u00e1o vi\u00ean c\u1ee7a c\u00f9ng tr\u01b0\u1eddng v\u1edbi b\u00e0i \u0111\u00e1nh gi\u00e1.");
 
         verify(assessmentGradingAssignmentRepository, never()).saveAll(anyList());
     }

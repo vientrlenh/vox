@@ -9,6 +9,8 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import com.sep.vox.domain.message.SchoolClassMessages;
+import com.sep.vox.support.MessageTestSupport;
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
@@ -93,7 +95,9 @@ class ViewMyClassMembersUseCaseTests {
             () -> useCase.execute(new ViewMyClassMembersQuery(classId, null, null, 1, 20))
         );
 
-        assertThat(exception.getMessage()).isEqualTo("Class not found");
+        assertThat(exception.getMessage()).isEqualTo(SchoolClassMessages.CLASS_NOT_FOUND.key());
+        assertThat(MessageTestSupport.text(SchoolClassMessages.CLASS_NOT_FOUND, MessageTestSupport.ENGLISH)).isEqualTo("Class not found");
+        assertThat(MessageTestSupport.text(SchoolClassMessages.CLASS_NOT_FOUND, MessageTestSupport.VIETNAMESE)).isEqualTo("Kh\u00f4ng t\u00ecm th\u1ea5y l\u1edbp");
         verify(schoolClassUserRepository, never()).findBySchoolClassId(classId, null, null, 1, 20);
     }
 

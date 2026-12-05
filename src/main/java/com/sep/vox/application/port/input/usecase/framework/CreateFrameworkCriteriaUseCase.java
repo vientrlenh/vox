@@ -22,6 +22,8 @@ import com.sep.vox.domain.model.framework.FrameworkVersionStatus;
 import com.sep.vox.domain.repository.FrameworkCriterionRepository;
 import com.sep.vox.domain.repository.FrameworkVersionRepository;
 import com.sep.vox.domain.valueobject.framework.FrameworkCriterionCode;
+import com.sep.vox.domain.message.FrameworkMessages;
+import com.sep.vox.domain.message.LocalizedIllegalArgumentException;
 
 @Service
 @RequiredArgsConstructor
@@ -54,13 +56,13 @@ public class CreateFrameworkCriteriaUseCase
                     .map(fc -> fc.getId())
                     .collect(Collectors.toList());
         } catch (DataConflictException e) {
-            throw new IllegalArgumentException("Criterion code already exists in the database", e);
+            throw new LocalizedIllegalArgumentException(FrameworkMessages.CRITERION_CODE_ALREADY_EXISTS_DATABASE);
         }
     }
 
     private FrameworkVersion getVersion(CreateFrameworkCriteriaCommand command) {
         return frameworkVersionRepository.findById(command.versionId())
-            .orElseThrow(() -> new ResourceNotFoundException("Framework version not found"));
+            .orElseThrow(() -> new ResourceNotFoundException(FrameworkMessages.FRAMEWORK_VERSION_NOT_FOUND));
     }
 
     private void validateRequest(CreateFrameworkCriteriaCommand command, FrameworkVersion version) {
@@ -75,35 +77,35 @@ public class CreateFrameworkCriteriaUseCase
         requireOrdersContinuousFromOne(allOrders);
 
         if (frameworkCriterionRepository.existsByFrameworkVersionIdAndCodeIn(command.versionId(), requestCodes))
-            throw new IllegalArgumentException("Criterion code already exists");
+            throw new LocalizedIllegalArgumentException(FrameworkMessages.CRITERION_CODE_ALREADY_EXISTS);
     }
 
     private void requireDraftVersionOfFramework(CreateFrameworkCriteriaCommand command, FrameworkVersion version) {
         if (!version.getFrameworkId().equals(command.frameworkId()))
-            throw new IllegalArgumentException("The version does not belong to this framework");
+            throw new LocalizedIllegalArgumentException(FrameworkMessages.VERSION_DOES_NOT_BELONG_FRAMEWORK);
 
         if (version.getStatus() != FrameworkVersionStatus.DRAFT)
-            throw new IllegalArgumentException("Criteria can only be added while the version is in DRAFT status");
+            throw new LocalizedIllegalArgumentException(FrameworkMessages.CRITERIA_CAN_ONLY_ADDED_WHILE_VERSION);
     }
 
     private void requireUniqueValidCriterion(CreateFrameworkCriteriaCommand.CriterionItemCommand criterionCmd,
                                              Set<String> requestCodes, Set<Integer> allOrders) {
         String safeCode = StringNormalization.normalizeCode(criterionCmd.code());
         if (!FrameworkCriterionCode.ALLOWED_CODES.contains(safeCode)) {
-            throw new IllegalArgumentException("Invalid criterion code: " + safeCode);
+            throw new LocalizedIllegalArgumentException(FrameworkMessages.INVALID_CRITERION_CODE, safeCode);
         }
         if (!requestCodes.add(safeCode)) {
-            throw new IllegalArgumentException("The submitted data repeats the criterion code: " + safeCode);
+            throw new LocalizedIllegalArgumentException(FrameworkMessages.SUBMITTED_DATA_REPEATS_CRITERION_CODE, safeCode);
         }
         if (!allOrders.add(criterionCmd.order())) {
-            throw new IllegalArgumentException("Duplicate criterion order: " + criterionCmd.order());
+            throw new LocalizedIllegalArgumentException(FrameworkMessages.DUPLICATE_CRITERION_ORDER, String.valueOf(criterionCmd.order()));
         }
     }
 
     private void requireOrdersContinuousFromOne(Set<Integer> allOrders) {
         for (int i = 1; i <= allOrders.size(); i++) {
             if (!allOrders.contains(i)) {
-                throw new IllegalArgumentException("Criterion order must increase continuously from 1 without skipping a number");
+                throw new LocalizedIllegalArgumentException(FrameworkMessages.CRITERION_ORDER_MUST_INCREASE_CONTINUOUSLY_FROM);
             }
         }
     }

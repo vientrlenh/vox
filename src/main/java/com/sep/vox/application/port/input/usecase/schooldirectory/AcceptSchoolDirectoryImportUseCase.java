@@ -21,6 +21,8 @@ import com.sep.vox.domain.model.importfile.ImportSession;
 import com.sep.vox.domain.model.importfile.ImportSessionStatus;
 import com.sep.vox.domain.model.importfile.ImportType;
 import com.sep.vox.domain.repository.ImportSessionRepository;
+import com.sep.vox.domain.message.SchoolDirectoryMessages;
+import com.sep.vox.domain.message.LocalizedIllegalArgumentException;
 
 @Service
 @RequiredArgsConstructor
@@ -52,36 +54,36 @@ public class AcceptSchoolDirectoryImportUseCase
         int queued = importSessionRepository.markQueued(
                 input.importSessionId(), SCHOOL_DIRECTORY_TYPE, confirmedMappingJson, now);
         if (queued == 0) {
-            throw new IllegalArgumentException("The import session is not in a state that allows accepting, or it has expired");
+            throw new LocalizedIllegalArgumentException(SchoolDirectoryMessages.IMPORT_SESSION_NOT_STATE_THAT_ALLOWS);
         }
         return null;
     }
 
     private void validateCommand(AcceptSchoolDirectoryImportCommand input) {
         if (input == null || input.importSessionId() == null) {
-            throw new IllegalArgumentException("The import session must not be empty");
+            throw new LocalizedIllegalArgumentException(SchoolDirectoryMessages.IMPORT_SESSION_MUST_NOT_EMPTY);
         }
         if (input.confirmedMapping() == null || input.confirmedMapping().isEmpty()) {
-            throw new IllegalArgumentException("The import mapping must not be empty");
+            throw new LocalizedIllegalArgumentException(SchoolDirectoryMessages.IMPORT_MAPPING_MUST_NOT_EMPTY);
         }
     }
 
     private ImportSession findSession(UUID importSessionId) {
         return importSessionRepository.findById(importSessionId)
-                .orElseThrow(() -> new ResourceNotFoundException("Import session not found"));
+                .orElseThrow(() -> new ResourceNotFoundException(SchoolDirectoryMessages.IMPORT_SESSION_NOT_FOUND));
     }
 
     private void validateSession(ImportSession session, Instant now) {
         if (session.getType() != ImportType.SCHOOL_DIRECTORY) {
-            throw new IllegalArgumentException("The import session is not a school directory import");
+            throw new LocalizedIllegalArgumentException(SchoolDirectoryMessages.IMPORT_SESSION_NOT_SCHOOL_DIRECTORY_IMPORT);
         }
         if (session.getStatus() != ImportSessionStatus.PREVIEWED) {
-            throw new IllegalArgumentException("The import session is not in a state that allows accepting");
+            throw new LocalizedIllegalArgumentException(SchoolDirectoryMessages.IMPORT_SESSION_NOT_STATE_THAT_ALLOWS_2);
         }
         if (session.getExpiresAt() != null && session.getExpiresAt().isBefore(now)) {
             session.setStatus(ImportSessionStatus.EXPIRED);
             importSessionRepository.save(session);
-            throw new IllegalArgumentException("The import session has expired");
+            throw new LocalizedIllegalArgumentException(SchoolDirectoryMessages.IMPORT_SESSION_EXPIRED);
         }
     }
 
@@ -95,8 +97,7 @@ public class AcceptSchoolDirectoryImportUseCase
                 .filter(field -> !mappedFields.contains(field))
                 .toList();
         if (!missingFields.isEmpty()) {
-            throw new IllegalArgumentException(
-                    "The import mapping is missing required fields: " + String.join(", ", missingFields));
+            throw new LocalizedIllegalArgumentException(SchoolDirectoryMessages.IMPORT_MAPPING_MISSING_REQUIRED_FIELDS_0, String.join(", ", missingFields));
         }
     }
 }

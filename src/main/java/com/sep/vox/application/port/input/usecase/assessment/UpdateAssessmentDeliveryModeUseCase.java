@@ -26,6 +26,8 @@ import com.sep.vox.domain.repository.AssessmentMemberRepository;
 import com.sep.vox.domain.repository.AssessmentPaperRepository;
 import com.sep.vox.domain.repository.AssessmentRepository;
 import com.sep.vox.domain.repository.SchoolUserRepository;
+import com.sep.vox.domain.message.AssessmentMessages;
+import com.sep.vox.domain.message.LocalizedIllegalArgumentException;
 
 @Service
 @RequiredArgsConstructor
@@ -52,7 +54,7 @@ public class UpdateAssessmentDeliveryModeUseCase implements IUseCase<UpdateAsses
             .anyMatch(role -> "SCHOOL_ADMIN".equals(role.roleCode()));
 
         Assessment assessment = assessmentRepository.findById(input.assessmentId())
-            .orElseThrow(() -> new ResourceNotFoundException("Assessment not found"));
+            .orElseThrow(() -> new ResourceNotFoundException(AssessmentMessages.ASSESSMENT_NOT_FOUND));
 
         authorize(assessment, currentUserId, currentSchoolId, schoolAdmin);
 
@@ -66,12 +68,11 @@ public class UpdateAssessmentDeliveryModeUseCase implements IUseCase<UpdateAsses
 
     private void requireDeliveryModeChangeable(Assessment assessment, AssessmentDeliveryMode deliveryMode) {
         if (assessment.getStatus() != AssessmentStatus.DRAFT && assessment.getStatus() != AssessmentStatus.SCHEDULED) {
-            throw new IllegalArgumentException("The delivery mode cannot be changed after the assessment has started or ended");
+            throw new LocalizedIllegalArgumentException(AssessmentMessages.DELIVERY_MODE_CANNOT_CHANGED_AFTER_ASSESSMENT);
         }
         if (deliveryMode != assessment.getDeliveryMode()
                 && assessmentCandidateRepository.existsByAssessmentIdAndScheduleIdIsNotNull(assessment.getId())) {
-            throw new IllegalArgumentException(
-                "The delivery mode cannot be changed while candidates are placed in assessment schedules: remove all candidates from the schedules first");
+            throw new LocalizedIllegalArgumentException(AssessmentMessages.DELIVERY_MODE_CANNOT_CHANGED_WHILE_CANDIDATES);
         }
     }
 
@@ -82,7 +83,7 @@ public class UpdateAssessmentDeliveryModeUseCase implements IUseCase<UpdateAsses
         if (assessmentMemberRepository.existsByAssessmentIdAndUserIdAndRole(assessment.getId(), currentUserId, AssessmentMemberRole.CHAIR)) {
             return;
         }
-        throw new ForbiddenException("Access denied");
+        throw new ForbiddenException(AssessmentMessages.ACCESS_DENIED);
     }
 
     private boolean papersLocked(UUID assessmentId) {

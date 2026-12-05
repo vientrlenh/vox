@@ -24,6 +24,8 @@ import com.sep.vox.domain.model.question.QuestionConfidentiality;
 import com.sep.vox.domain.repository.AssessmentMemberRepository;
 import com.sep.vox.domain.repository.AssessmentSecurePoolRepository;
 import com.sep.vox.domain.repository.QuestionRepository;
+import com.sep.vox.domain.message.AssessmentMessages;
+import com.sep.vox.domain.message.LocalizedIllegalArgumentException;
 
 @Service
 @RequiredArgsConstructor
@@ -40,10 +42,10 @@ public class UpdateAssessmentSecurePoolStatusUseCase implements IUseCase<UpdateA
         String action = StringNormalization.normalizeCode(input.action());
         UUID currentUserId = userContextPort.getCurrentAuthenticatedUserId();
         AssessmentSecurePool pool = assessmentSecurePoolRepository.findByAssessmentId(input.assessmentId())
-            .orElseThrow(() -> new ResourceNotFoundException("The assessment has no question that needs to be kept secret"));
+            .orElseThrow(() -> new ResourceNotFoundException(AssessmentMessages.ASSESSMENT_NO_QUESTION_NEEDS_KEPT_SECRET));
 
         if (!assessmentMemberRepository.existsByAssessmentIdAndUserIdAndRole(input.assessmentId(), currentUserId, AssessmentMemberRole.CHAIR)) {
-            throw new ForbiddenException("Access denied");
+            throw new ForbiddenException(AssessmentMessages.ACCESS_DENIED);
         }
         requireManualReleasePossible(action, pool);
 
@@ -60,10 +62,10 @@ public class UpdateAssessmentSecurePoolStatusUseCase implements IUseCase<UpdateA
 
     private void requireManualReleasePossible(String action, AssessmentSecurePool pool) {
         if (!"RELEASE".equals(action)) {
-            throw new IllegalArgumentException("Invalid action");
+            throw new LocalizedIllegalArgumentException(AssessmentMessages.INVALID_ACTION);
         }
         if (pool.getReleaseMode() != AssessmentSecurePoolReleaseMode.MANUAL || pool.getStatus() != AssessmentSecurePoolStatus.SEALED) {
-            throw new IllegalArgumentException("The secure pool is not in a state that can be released manually");
+            throw new LocalizedIllegalArgumentException(AssessmentMessages.SECURE_POOL_NOT_STATE_RELEASED_MANUALLY);
         }
     }
 

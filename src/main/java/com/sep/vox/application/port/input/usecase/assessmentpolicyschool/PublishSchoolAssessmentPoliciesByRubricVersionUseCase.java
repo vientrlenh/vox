@@ -1,5 +1,7 @@
 package com.sep.vox.application.port.input.usecase.assessmentpolicyschool;
 
+import com.sep.vox.domain.message.AssessmentPolicySchoolMessages;
+import com.sep.vox.domain.message.LocalizedIllegalArgumentException;
 import com.sep.vox.application.exception.ForbiddenException;
 import com.sep.vox.application.exception.ResourceNotFoundException;
 import com.sep.vox.application.exception.UnauthorizedException;
@@ -51,10 +53,9 @@ public class PublishSchoolAssessmentPoliciesByRubricVersionUseCase
         // Validate and publish each policy (roll everything back if one policy is invalid)
         for (AssessmentPolicy policy : draftPolicies) {
             FrameworkVersion frameworkVersion = frameworkVersionRepository.findById(policy.getFrameworkVersionId())
-                    .orElseThrow(() -> new ResourceNotFoundException("The linked Framework Version was not found."));
+                    .orElseThrow(() -> new ResourceNotFoundException(AssessmentPolicySchoolMessages.LINKED_FRAMEWORK_VERSION_WAS_NOT_FOUND));
             if (frameworkVersion.getStatus() != FrameworkVersionStatus.PUBLISHED) {
-                throw new IllegalArgumentException("Cannot publish Assessment Policy (ID: " + policy.getId()
-                        + ") because the linked Framework Version is no longer PUBLISHED.");
+                throw new LocalizedIllegalArgumentException(AssessmentPolicySchoolMessages.CANNOT_PUBLISH_ASSESSMENT_POLICY_ID_BECAUSE, policy.getId());
             }
 
             policy.setStatus(AssessmentPolicyStatus.PUBLISHED);
@@ -67,35 +68,35 @@ public class PublishSchoolAssessmentPoliciesByRubricVersionUseCase
     private void requireActiveSchoolAdmin(UUID schoolId) {
         UUID currentUserId = userContextPort.getCurrentAuthenticatedUserId();
         User currentUser = userRepository.findById(currentUserId)
-                .orElseThrow(() -> new UnauthorizedException("Account not found."));
+                .orElseThrow(() -> new UnauthorizedException(AssessmentPolicySchoolMessages.ACCOUNT_NOT_FOUND));
         if (currentUser.getStatus() != UserStatus.ACTIVE) {
-            throw new UnauthorizedException("The account has been locked.");
+            throw new UnauthorizedException(AssessmentPolicySchoolMessages.ACCOUNT_HAS_BEEN_LOCKED);
         }
 
         SchoolUser schoolUser = schoolUserRepository.findByUserId(currentUserId)
-                .orElseThrow(() -> new ForbiddenException("Your account is not assigned to any school."));
+                .orElseThrow(() -> new ForbiddenException(AssessmentPolicySchoolMessages.YOUR_ACCOUNT_NOT_ASSIGNED_ANY_SCHOOL));
         if (!schoolUser.getSchoolId().equals(schoolId)) {
-            throw new ForbiddenException("SECURITY: You are not allowed to modify the Assessment Policy of another school.");
+            throw new ForbiddenException(AssessmentPolicySchoolMessages.SECURITY_YOU_NOT_ALLOWED_MODIFY_ASSESSMENT);
         }
 
         School school = schoolRepository.findById(schoolId)
-                .orElseThrow(() -> new ResourceNotFoundException("School not found."));
+                .orElseThrow(() -> new ResourceNotFoundException(AssessmentPolicySchoolMessages.SCHOOL_NOT_FOUND));
         if (!school.isActive()) {
-            throw new ForbiddenException("Action denied: this school has been deactivated in the system.");
+            throw new ForbiddenException(AssessmentPolicySchoolMessages.ACTION_DENIED_SCHOOL_HAS_BEEN_DEACTIVATED);
         }
     }
 
     private List<AssessmentPolicy> loadDraftPolicies(PublishSchoolAssessmentPoliciesByRubricVersionCommand command) {
         RubricVersion rubricVersion = rubricVersionRepository.findById(command.rubricVersionId())
-                .orElseThrow(() -> new ResourceNotFoundException("Rubric version not found."));
+                .orElseThrow(() -> new ResourceNotFoundException(AssessmentPolicySchoolMessages.RUBRIC_VERSION_NOT_FOUND));
         if (rubricVersion.getStatus() != RubricStatus.DRAFT) {
-            throw new IllegalArgumentException("Assessment Policies can only be published in bulk while the linked Rubric Version is DRAFT.");
+            throw new LocalizedIllegalArgumentException(AssessmentPolicySchoolMessages.ASSESSMENT_POLICIES_CAN_ONLY_PUBLISHED_BULK);
         }
 
         List<AssessmentPolicy> draftPolicies = assessmentPolicyRepository
                 .findDraftBySchoolIdAndRubricVersionId(command.schoolId(), command.rubricVersionId());
         if (draftPolicies.isEmpty()) {
-            throw new ResourceNotFoundException("No DRAFT Assessment Policy of the school is linked to this Rubric Version.");
+            throw new ResourceNotFoundException(AssessmentPolicySchoolMessages.NO_DRAFT_ASSESSMENT_POLICY_SCHOOL_LINKED);
         }
         return draftPolicies;
     }

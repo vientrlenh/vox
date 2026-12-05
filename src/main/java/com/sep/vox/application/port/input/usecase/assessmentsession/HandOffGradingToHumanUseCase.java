@@ -1,5 +1,7 @@
 package com.sep.vox.application.port.input.usecase.assessmentsession;
 
+import com.sep.vox.domain.message.AssessmentSessionMessages;
+import com.sep.vox.domain.message.LocalizedIllegalArgumentException;
 import com.sep.vox.domain.model.assessmentpolicy.AssessmentPolicy;
 import com.sep.vox.domain.model.assessment.Assessment;
 import com.sep.vox.domain.model.assessment.AssessmentCandidate;
@@ -67,11 +69,11 @@ public class HandOffGradingToHumanUseCase implements IUseCase<HandOffGradingToHu
     @Transactional
     public UUID execute(HandOffGradingToHumanCommand input) {
         AssessmentSession session = assessmentSessionRepository.findById(input.sessionId())
-            .orElseThrow(() -> new ResourceNotFoundException("Assessment session not found"));
+            .orElseThrow(() -> new ResourceNotFoundException(AssessmentSessionMessages.ASSESSMENT_SESSION_NOT_FOUND));
         AssessmentCandidate candidate = assessmentCandidateRepository.findById(session.getCandidateId())
-            .orElseThrow(() -> new ResourceNotFoundException("Candidate of the assessment session not found"));
+            .orElseThrow(() -> new ResourceNotFoundException(AssessmentSessionMessages.CANDIDATE_ASSESSMENT_SESSION_NOT_FOUND));
         Assessment assessment = assessmentRepository.findById(session.getAssessmentId())
-            .orElseThrow(() -> new ResourceNotFoundException("Assessment of the session not found"));
+            .orElseThrow(() -> new ResourceNotFoundException(AssessmentSessionMessages.SESSION_ASSESSMENT_NOT_FOUND));
 
         moderationAccessService.authorize(assessment, candidate);
         requireHandOffable(assessment, session);
@@ -93,18 +95,17 @@ public class HandOffGradingToHumanUseCase implements IUseCase<HandOffGradingToHu
 
     private void requireHandOffable(Assessment assessment, AssessmentSession session) {
         if (assessment.getStatus() == AssessmentStatus.RESULTS_PUBLISHED) {
-            throw new IllegalArgumentException("The assessment scores have been published, so it cannot be moved to manual grading");
+            throw new LocalizedIllegalArgumentException(AssessmentSessionMessages.ASSESSMENT_SCORES_HAVE_PUBLISHED_SO_CANNOT);
         }
         if (session.getStatus() != AssessmentSessionStatus.GRADING_FAILED) {
-            throw new IllegalArgumentException("It can only be moved to manual grading when AI grading failed");
+            throw new LocalizedIllegalArgumentException(AssessmentSessionMessages.CAN_ONLY_MOVED_MANUAL_GRADING_WHEN);
         }
 
         // With no answers there is nothing for the grader to look at. Assigning a blank attempt only creates a task
         // that cannot be done: the teacher opens it, sees nothing, and cannot close the assignment either because
         // there is nothing to grade.
         if (assessmentItemResponseRepository.findBySessionId(session.getId()).isEmpty()) {
-            throw new IllegalArgumentException(
-                "This session has no answer, so there is nothing for a grader to look at");
+            throw new LocalizedIllegalArgumentException(AssessmentSessionMessages.SESSION_HAS_NO_ANSWER_SO_THERE);
         }
     }
 

@@ -1,5 +1,7 @@
 package com.sep.vox.application.port.input.usecase.assessmentappeal;
 
+import com.sep.vox.domain.message.AssessmentAppealMessages;
+
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalTime;
@@ -54,9 +56,7 @@ public class ApproveAndClaimAssessmentAppealUseCase implements IUseCase<UUID, UU
         // all the way into Assign and get the message "the grader must be a teacher of the same school" --
         // which does not explain the real problem.
         if (!assessmentAppealAccessService.isClassTestChair(context, currentUserId)) {
-            throw new ForbiddenException(
-                "Only the teacher in charge of the test can claim the grading. "
-                    + "A school admin should approve the appeal and then assign a grader.");
+            throw new ForbiddenException(AssessmentAppealMessages.ONLY_TEACHER_CHARGE_TEST_CAN_CLAIM);
         }
 
         Instant deadline = defaultDeadline();

@@ -1,5 +1,8 @@
 package com.sep.vox.application.port.input.usecase.scoringrule;
 
+import com.sep.vox.domain.message.ScoringRuleMessages;
+import com.sep.vox.domain.message.LocalizedIllegalArgumentException;
+
 import com.sep.vox.domain.model.user.User;
 import java.util.UUID;
 
@@ -35,16 +38,16 @@ public class DeleteSystemScoringRuleUseCase implements IUseCase<DeleteScoringRul
     public Void execute(DeleteScoringRuleCommand command) {
         UUID currentUserId = userContextPort.getCurrentAuthenticatedUserId();
         User currentUser = userRepository.findById(currentUserId)
-                .orElseThrow(() -> new UnauthorizedException("Account not found."));
+                .orElseThrow(() -> new UnauthorizedException(ScoringRuleMessages.ACCOUNT_NOT_FOUND));
         if (currentUser.getStatus() != UserStatus.ACTIVE) {
-            throw new UnauthorizedException("The account has been locked.");
+            throw new UnauthorizedException(ScoringRuleMessages.ACCOUNT_HAS_BEEN_LOCKED);
         }
 
         ScoringRule rule = requireRuleForPolicy(command.ruleId(), command.policyId());
 
         AssessmentPolicy policy = requirePolicy(rule.getPolicyId());
         if (policy.getSchoolId() != null) {
-            throw new ForbiddenException("Cannot interfere with the Assessment Policy of a school.");
+            throw new ForbiddenException(ScoringRuleMessages.CANNOT_INTERFERE_ASSESSMENT_POLICY_SCHOOL);
         }
 
         // Only delete a Scoring Rule while the Policy is still DRAFT (avoids silently deleting the scoring rules
@@ -57,23 +60,23 @@ public class DeleteSystemScoringRuleUseCase implements IUseCase<DeleteScoringRul
 
     private ScoringRule requireRuleForPolicy(UUID ruleId, UUID policyId) {
         ScoringRule rule = scoringRuleRepository.findById(ruleId)
-                .orElseThrow(() -> new ResourceNotFoundException("Scoring Rule not found."));
+                .orElseThrow(() -> new ResourceNotFoundException(ScoringRuleMessages.SCORING_RULE_NOT_FOUND));
         if (!rule.getPolicyId().equals(policyId)) {
-            throw new ForbiddenException("SECURITY: This Scoring Rule does not belong to the specified Assessment Policy.");
+            throw new ForbiddenException(ScoringRuleMessages.SECURITY_SCORING_RULE_DOES_NOT_BELONG);
         }
         return rule;
     }
 
     private AssessmentPolicy requirePolicy(UUID policyId) {
         return assessmentPolicyRepository.findById(policyId)
-                .orElseThrow(() -> new ResourceNotFoundException("Assessment Policy not found."));
+                .orElseThrow(() -> new ResourceNotFoundException(ScoringRuleMessages.ASSESSMENT_POLICY_NOT_FOUND));
     }
 
     // Only delete a Scoring Rule while the Policy is still DRAFT (avoids silently deleting the scoring rules
     // of a PUBLISHED Policy that is grading real assessments). Call it after ownership/scope has been checked.
     private void requireDraftStatus(AssessmentPolicy policy) {
         if (policy.getStatus() != AssessmentPolicyStatus.DRAFT) {
-            throw new IllegalArgumentException("A Scoring Rule can only be deleted while the Assessment Policy is in DRAFT status.");
+            throw new LocalizedIllegalArgumentException(ScoringRuleMessages.SCORING_RULE_CAN_ONLY_DELETED_WHILE);
         }
     }
 }

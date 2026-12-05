@@ -21,6 +21,8 @@ import com.sep.vox.domain.model.framework.FrameworkVersion;
 import com.sep.vox.domain.model.framework.FrameworkVersionStatus;
 import com.sep.vox.domain.repository.FrameworkResultBandRepository;
 import com.sep.vox.domain.repository.FrameworkVersionRepository;
+import com.sep.vox.domain.message.FrameworkMessages;
+import com.sep.vox.domain.message.LocalizedIllegalArgumentException;
 
 @Service
 @RequiredArgsConstructor
@@ -53,13 +55,13 @@ public class CreateFrameworkResultBandsUseCase
             List<FrameworkResultBand> savedBands = frameworkResultBandRepository.saveAll(bandsToSave);
             return savedBands.stream().map(frb -> frb.getId()).collect(Collectors.toList());
         } catch (DataConflictException e) {
-            throw new IllegalArgumentException("The result code or label already exists for this version", e);
+            throw new LocalizedIllegalArgumentException(FrameworkMessages.RESULT_CODE_OR_LABEL_ALREADY_EXISTS);
         }
     }
 
     private FrameworkVersion getVersion(CreateFrameworkResultBandsCommand command) {
         return frameworkVersionRepository.findById(command.versionId())
-            .orElseThrow(() -> new ResourceNotFoundException("Framework version not found"));
+            .orElseThrow(() -> new ResourceNotFoundException(FrameworkMessages.FRAMEWORK_VERSION_NOT_FOUND));
     }
 
     private void validateRequest(CreateFrameworkResultBandsCommand command, FrameworkVersion version) {
@@ -75,18 +77,18 @@ public class CreateFrameworkResultBandsUseCase
         requireOrdersContinuousFromOne(allOrders);
 
         if (frameworkResultBandRepository.existsByFrameworkVersionIdAndCodeIn(command.versionId(), requestCodes))
-            throw new IllegalArgumentException("Result code already exists");
+            throw new LocalizedIllegalArgumentException(FrameworkMessages.RESULT_CODE_ALREADY_EXISTS);
 
         if (frameworkResultBandRepository.existsByFrameworkVersionIdAndLabelIn(command.versionId(), requestLabels))
-            throw new IllegalArgumentException("Result label already exists");
+            throw new LocalizedIllegalArgumentException(FrameworkMessages.RESULT_LABEL_ALREADY_EXISTS);
     }
 
     private void requireDraftVersionOfFramework(CreateFrameworkResultBandsCommand command, FrameworkVersion version) {
         if (!version.getFrameworkId().equals(command.frameworkId()))
-            throw new IllegalArgumentException("The version does not belong to this framework");
+            throw new LocalizedIllegalArgumentException(FrameworkMessages.VERSION_DOES_NOT_BELONG_FRAMEWORK);
 
         if (version.getStatus() != FrameworkVersionStatus.DRAFT)
-            throw new IllegalArgumentException("Result bands can only be added while the version is in DRAFT status");
+            throw new LocalizedIllegalArgumentException(FrameworkMessages.RESULT_BANDS_CAN_ONLY_ADDED_WHILE);
     }
 
     private void requireUniqueBand(CreateFrameworkResultBandsCommand.ResultBandItemCommand bandCmd,
@@ -95,20 +97,20 @@ public class CreateFrameworkResultBandsUseCase
         String safeLabel = StringNormalization.trimAndCollapseSpaces(bandCmd.label());
 
         if (!requestCodes.add(safeCode)) {
-            throw new IllegalArgumentException("The submitted data repeats the result code: " + safeCode);
+            throw new LocalizedIllegalArgumentException(FrameworkMessages.SUBMITTED_DATA_REPEATS_RESULT_CODE_2, safeCode);
         }
         if (!requestLabels.add(safeLabel)) {
-            throw new IllegalArgumentException("The submitted data repeats the result label: " + safeLabel);
+            throw new LocalizedIllegalArgumentException(FrameworkMessages.SUBMITTED_DATA_REPEATS_RESULT_LABEL, safeLabel);
         }
         if (!allOrders.add(bandCmd.order())) {
-            throw new IllegalArgumentException("Duplicate result band order: " + bandCmd.order());
+            throw new LocalizedIllegalArgumentException(FrameworkMessages.DUPLICATE_RESULT_BAND_ORDER, String.valueOf(bandCmd.order()));
         }
     }
 
     private void requireOrdersContinuousFromOne(Set<Integer> allOrders) {
         for (int i = 1; i <= allOrders.size(); i++) {
             if (!allOrders.contains(i)) {
-                throw new IllegalArgumentException("Result band order must increase continuously from 1 without skipping a number");
+                throw new LocalizedIllegalArgumentException(FrameworkMessages.RESULT_BAND_ORDER_MUST_INCREASE_CONTINUOUSLY);
             }
         }
     }

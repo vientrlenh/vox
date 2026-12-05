@@ -33,6 +33,8 @@ import com.sep.vox.domain.repository.FrameworkCriterionRepository;
 import com.sep.vox.domain.repository.FrameworkResultBandRepository;
 import com.sep.vox.domain.repository.FrameworkVersionRepository;
 import com.sep.vox.domain.valueobject.framework.FrameworkCriterionSignals;
+import com.sep.vox.domain.message.FrameworkMessages;
+import com.sep.vox.support.MessageTestSupport;
 
 public class CreateFrameworkCriterionBandsUseCaseTests {
 
@@ -122,7 +124,9 @@ public class CreateFrameworkCriterionBandsUseCaseTests {
 
         assertThatThrownBy(() -> useCase.execute(command))
             .isInstanceOf(IllegalArgumentException.class)
-            .hasMessage("The result code already has a band assigned for this criterion");
+            .hasMessage(FrameworkMessages.RESULT_CODE_ALREADY_HAS_BAND_ASSIGNED.key());
+        org.assertj.core.api.Assertions.assertThat(MessageTestSupport.text(FrameworkMessages.RESULT_CODE_ALREADY_HAS_BAND_ASSIGNED, MessageTestSupport.ENGLISH)).isEqualTo("The result code already has a band assigned for this criterion");
+        org.assertj.core.api.Assertions.assertThat(MessageTestSupport.text(FrameworkMessages.RESULT_CODE_ALREADY_HAS_BAND_ASSIGNED, MessageTestSupport.VIETNAMESE)).isEqualTo("M\u00e3 k\u1ebft qu\u1ea3 \u0111\u00e3 c\u00f3 m\u1ee9c \u0111\u01b0\u1ee3c g\u00e1n cho ti\u00eau ch\u00ed n\u00e0y.");
     }
 
     @Test

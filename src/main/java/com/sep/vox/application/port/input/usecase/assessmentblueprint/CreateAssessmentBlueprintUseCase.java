@@ -18,6 +18,7 @@ import com.sep.vox.domain.model.assessment.AssessmentBlueprint;
 import com.sep.vox.domain.repository.AssessmentBlueprintRepository;
 import com.sep.vox.domain.repository.GradeLevelRepository;
 import com.sep.vox.domain.repository.SchoolUserRepository;
+import com.sep.vox.domain.message.AssessmentBlueprintMessages;
 
 @Service
 @RequiredArgsConstructor
@@ -35,12 +36,12 @@ public class CreateAssessmentBlueprintUseCase implements IUseCase<CreateAssessme
         UUID currentUserId = userContextPort.getCurrentAuthenticatedUserId();
         UUID currentSchoolId = schoolUserRepository.findByUserId(currentUserId)
             .map(schoolUser -> schoolUser.getSchoolId())
-            .orElseThrow(() -> new ForbiddenException("Access denied"));
+            .orElseThrow(() -> new ForbiddenException(AssessmentBlueprintMessages.ACCESS_DENIED));
 
         // Grade level is a shared catalog: it only has to exist, it no longer belongs to a school.
         if (command.gradeLevelId() != null
                 && gradeLevelRepository.findById(command.gradeLevelId()).isEmpty()) {
-            throw new ResourceNotFoundException("Grade level not found");
+            throw new ResourceNotFoundException(AssessmentBlueprintMessages.GRADE_LEVEL_NOT_FOUND);
         }
 
         AssessmentBlueprint blueprint = AssessmentBlueprint.create(

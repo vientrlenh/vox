@@ -1,5 +1,7 @@
 package com.sep.vox.application.port.input.usecase.assessmentpolicyschool;
 
+import com.sep.vox.domain.message.AssessmentPolicySchoolMessages;
+import com.sep.vox.domain.message.LocalizedIllegalArgumentException;
 import com.sep.vox.application.exception.ForbiddenException;
 import com.sep.vox.application.exception.ResourceNotFoundException;
 import com.sep.vox.application.exception.UnauthorizedException;
@@ -59,25 +61,25 @@ public class AcceptSchoolAssessmentPolicyImportUseCase implements IUseCase<Accep
 
     private void requireSchoolMember(AcceptSchoolAssessmentPolicyImportCommand command) {
         UUID currentUserId = userContextPort.getCurrentAuthenticatedUserId();
-        User currentUser = userRepository.findById(currentUserId).orElseThrow(() -> new UnauthorizedException("The account does not exist."));
-        if (currentUser.getStatus() != UserStatus.ACTIVE) throw new UnauthorizedException("The account is locked.");
+        User currentUser = userRepository.findById(currentUserId).orElseThrow(() -> new UnauthorizedException(AssessmentPolicySchoolMessages.ACCOUNT_DOES_NOT_EXIST));
+        if (currentUser.getStatus() != UserStatus.ACTIVE) throw new UnauthorizedException(AssessmentPolicySchoolMessages.ACCOUNT_LOCKED);
 
         SchoolUser schoolUser = schoolUserRepository.findByUserId(currentUserId)
-                .orElseThrow(() -> new ForbiddenException("You do not belong to any school."));
+                .orElseThrow(() -> new ForbiddenException(AssessmentPolicySchoolMessages.YOU_DO_NOT_BELONG_ANY_SCHOOL));
         if (!schoolUser.getSchoolId().equals(command.schoolId()))
-            throw new ForbiddenException("SECURITY: The school security code does not match.");
+            throw new ForbiddenException(AssessmentPolicySchoolMessages.SECURITY_SCHOOL_SECURITY_CODE_DOES_NOT);
     }
 
     private ImportSession loadPreviewedSession(AcceptSchoolAssessmentPolicyImportCommand command) {
         ImportSession session = importSessionRepository.findById(command.sessionId())
-                .orElseThrow(() -> new ResourceNotFoundException("Import session not found."));
+                .orElseThrow(() -> new ResourceNotFoundException(AssessmentPolicySchoolMessages.IMPORT_SESSION_NOT_FOUND));
 
         if (session.getType() != ImportType.ASSESSMENT_POLICY || session.getSchoolId() == null
                 || !session.getSchoolId().equals(command.schoolId())) {
-            throw new IllegalArgumentException("The session data does not belong to your school or has an invalid format.");
+            throw new LocalizedIllegalArgumentException(AssessmentPolicySchoolMessages.SESSION_DATA_DOES_NOT_BELONG_YOUR);
         }
         if (session.getStatus() != ImportSessionStatus.PREVIEWED) {
-            throw new IllegalArgumentException("The session status is not valid for approval.");
+            throw new LocalizedIllegalArgumentException(AssessmentPolicySchoolMessages.SESSION_STATUS_NOT_VALID_APPROVAL);
         }
         return session;
     }

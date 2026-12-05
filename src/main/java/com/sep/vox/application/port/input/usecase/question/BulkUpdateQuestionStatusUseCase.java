@@ -1,5 +1,7 @@
 package com.sep.vox.application.port.input.usecase.question;
 
+import com.sep.vox.domain.message.QuestionMessages;
+import com.sep.vox.domain.message.LocalizedIllegalArgumentException;
 import com.sep.vox.domain.dto.QuestionDto;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
@@ -58,7 +60,7 @@ public class BulkUpdateQuestionStatusUseCase
     @Transactional
     public BulkUpdateQuestionStatusResponse execute(BulkUpdateQuestionStatusCommand input) {
         if (input.questionIds() == null || input.questionIds().isEmpty()) {
-            throw new IllegalArgumentException("The question list must not be empty");
+            throw new LocalizedIllegalArgumentException(QuestionMessages.QUESTION_LIST_MUST_NOT_EMPTY);
         }
 
         String action = StringNormalization.normalizeCode(input.action());

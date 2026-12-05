@@ -20,6 +20,8 @@ import com.sep.vox.domain.common.EventTypeConstant;
 import com.sep.vox.domain.model.outbox.Outbox;
 import com.sep.vox.domain.repository.OutboxRepository;
 import com.sep.vox.domain.repository.RegisterFormRepository;
+import com.sep.vox.domain.message.LocalizedIllegalArgumentException;
+import com.sep.vox.domain.message.RegistrationMessages;
 
 @Service
 @RequiredArgsConstructor
@@ -38,11 +40,11 @@ public class RejectRegisterFormUseCase implements IUseCase<RejectRegisterFormCom
         UUID currentUserId = userContextPort.getCurrentAuthenticatedUserId();
 
         RegisterForm registerForm = registerFormRepository.findById(command.registerFormId())
-            .orElseThrow(() -> new ResourceNotFoundException("Register form not found"));
+            .orElseThrow(() -> new ResourceNotFoundException(RegistrationMessages.REGISTER_FORM_NOT_FOUND));
 
         int updatedRows = registerFormRepository.updateRejectedRegisterForm(command.registerFormId(), currentUserId, command.reason());
         if (updatedRows == 0) {
-            throw new IllegalArgumentException("The register form is not pending or does not exist");
+            throw new LocalizedIllegalArgumentException(RegistrationMessages.REGISTER_FORM_NOT_PENDING_OR_DOES_NOT);
         }
         
         outboxRepository.save(toRejectedOutboxEvent(registerForm, command.reason(), now));

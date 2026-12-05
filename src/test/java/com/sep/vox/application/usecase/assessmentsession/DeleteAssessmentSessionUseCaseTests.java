@@ -1,5 +1,7 @@
 package com.sep.vox.application.usecase.assessmentsession;
 
+import com.sep.vox.support.MessageTestSupport;
+import com.sep.vox.domain.message.AssessmentSessionMessages;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
@@ -160,7 +162,10 @@ public class DeleteAssessmentSessionUseCaseTests {
 
         assertThatThrownBy(() -> delete("Chấm lỗi"))
             .isInstanceOf(IllegalArgumentException.class)
-            .hasMessageContaining("closed");
+            .hasMessage(AssessmentSessionMessages.SUBMISSION_CANNOT_DELETED_AFTER_ASSESSMENT_HAS.key());
+
+        assertThat(MessageTestSupport.text(AssessmentSessionMessages.SUBMISSION_CANNOT_DELETED_AFTER_ASSESSMENT_HAS, MessageTestSupport.ENGLISH)).isEqualTo("A submission cannot be deleted after the assessment has closed or its results have been published");
+        assertThat(MessageTestSupport.text(AssessmentSessionMessages.SUBMISSION_CANNOT_DELETED_AFTER_ASSESSMENT_HAS, MessageTestSupport.VIETNAMESE)).isEqualTo("Kh\u00f4ng th\u1ec3 x\u00f3a b\u00e0i n\u1ed9p sau khi b\u00e0i \u0111\u00e1nh gi\u00e1 \u0111\u00e3 \u0111\u00f3ng ho\u1eb7c k\u1ebft qu\u1ea3 \u0111\u00e3 \u0111\u01b0\u1ee3c c\u00f4ng b\u1ed1");
 
         verify(assessmentSessionRepository, never()).softDelete(any(), any(), any());
     }

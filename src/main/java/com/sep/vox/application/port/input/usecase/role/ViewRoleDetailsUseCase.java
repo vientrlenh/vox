@@ -11,6 +11,7 @@ import com.sep.vox.application.port.input.usecase.IUseCase;
 import com.sep.vox.domain.dto.RoleDto;
 import com.sep.vox.domain.mapper.RoleDtoMapper;
 import com.sep.vox.domain.repository.RoleRepository;
+import com.sep.vox.domain.message.RoleMessages;
 
 @Service
 @RequiredArgsConstructor
@@ -22,7 +23,7 @@ public class ViewRoleDetailsUseCase implements IUseCase<ViewRoleDetailsQuery, Ro
     @Transactional(readOnly = true)
     public RoleDto execute(ViewRoleDetailsQuery input) {
         Role role = roleRepository.findById(input.id())
-            .orElseThrow(() -> new ResourceNotFoundException("The requested role was not found"));
+            .orElseThrow(() -> new ResourceNotFoundException(RoleMessages.REQUESTED_ROLE_WAS_NOT_FOUND));
         return RoleDtoMapper.toRoleDto(role);
     }
     

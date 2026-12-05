@@ -14,6 +14,7 @@ import com.sep.vox.domain.mapper.FrameworkVersionDtoMapper;
 import com.sep.vox.domain.model.framework.FrameworkVersionStatus;
 import com.sep.vox.domain.repository.FrameworkRepository;
 import com.sep.vox.domain.repository.FrameworkVersionRepository;
+import com.sep.vox.domain.message.FrameworkMessages;
 
 @Service
 @RequiredArgsConstructor
@@ -25,9 +26,9 @@ public class ViewPublishedFrameworkVersionsUseCase implements IUseCase<ViewFrame
     @Override
     public PageResult<FrameworkVersionDto> execute(ViewFrameworkVersionsQuery input) {
         Framework framework = frameworkRepository.findById(input.frameworkId())
-            .orElseThrow(() -> new ResourceNotFoundException("Framework not found"));
+            .orElseThrow(() -> new ResourceNotFoundException(FrameworkMessages.FRAMEWORK_NOT_FOUND));
         if (!framework.isActive()) {
-            throw new ResourceNotFoundException("Framework not found");
+            throw new ResourceNotFoundException(FrameworkMessages.FRAMEWORK_NOT_FOUND);
         }
 
         PageResult<FrameworkVersion> result = frameworkVersionRepository.findByFrameworkIdAndStatus(

@@ -18,6 +18,7 @@ import com.sep.vox.domain.model.gradelevel.GradeLevelStatus;
 import com.sep.vox.domain.model.user.UserStatus;
 import com.sep.vox.domain.repository.GradeLevelRepository;
 import com.sep.vox.domain.repository.UserRepository;
+import com.sep.vox.domain.message.GradeLevelMessages;
 
 /**
  * Reads the grade level catalog: every active user can view it (no longer limited by school,
@@ -36,7 +37,7 @@ public class ViewGradeLevelsUseCase implements IUseCase<ViewGradeLevelsQuery, Pa
     public PageResult<GradeLevelDto> execute(ViewGradeLevelsQuery input) {
         UUID currentUserId = userContextPort.getCurrentAuthenticatedUserId();
         if (!userRepository.existsByIdAndStatus(currentUserId, UserStatus.ACTIVE)) {
-            throw new UnauthorizedException("The account does not exist or has been locked.");
+            throw new UnauthorizedException(GradeLevelMessages.ACCOUNT_DOES_NOT_EXIST_OR_LOCKED);
         }
 
         // Soft-deleted grade levels are hidden by default: without a status filter only ACTIVE is returned.

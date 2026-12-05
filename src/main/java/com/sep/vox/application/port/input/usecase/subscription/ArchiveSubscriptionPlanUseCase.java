@@ -1,5 +1,7 @@
 package com.sep.vox.application.port.input.usecase.subscription;
 
+import com.sep.vox.domain.message.SubscriptionMessages;
+import com.sep.vox.domain.message.LocalizedIllegalArgumentException;
 import com.sep.vox.domain.model.subscription.SubscriptionPlan;
 import java.util.UUID;
 
@@ -28,7 +30,7 @@ public class ArchiveSubscriptionPlanUseCase implements IUseCase<ArchiveSubscript
     @Transactional
     public UUID execute(ArchiveSubscriptionPlanCommand input) {
         SubscriptionPlan plan = subscriptionPlanRepository.findById(input.subscriptionPlanId())
-            .orElseThrow(() -> new ResourceNotFoundException("Plan not found"));
+            .orElseThrow(() -> new ResourceNotFoundException(SubscriptionMessages.PLAN_NOT_FOUND));
 
         requireArchivable(plan);
         requireReplacementWhenPlanInUse(plan, input.replacedByPlanId());
@@ -41,10 +43,10 @@ public class ArchiveSubscriptionPlanUseCase implements IUseCase<ArchiveSubscript
 
     private void requireArchivable(SubscriptionPlan plan) {
         if (plan.getStatus() == SubscriptionPlanStatus.DRAFT) {
-            throw new IllegalArgumentException("A plan in DRAFT status must be hard-deleted, not archived.");
+            throw new LocalizedIllegalArgumentException(SubscriptionMessages.PLAN_DRAFT_STATUS_MUST_HARD_DELETED_NOT_ARCHIVED);
         }
         if (plan.getStatus() == SubscriptionPlanStatus.ARCHIVED) {
-            throw new IllegalArgumentException("The plan was already archived.");
+            throw new LocalizedIllegalArgumentException(SubscriptionMessages.PLAN_ALREADY_ARCHIVED);
         }
     }
 
@@ -60,12 +62,10 @@ public class ArchiveSubscriptionPlanUseCase implements IUseCase<ArchiveSubscript
     private void requireReplacementWhenPlanInUse(SubscriptionPlan plan, @Nullable UUID replacedByPlanId) {
         if (replacedByPlanId == null) {
             if (schoolSubscriptionRepository.existsActiveByPlanId(plan.getId())) {
-                throw new IllegalArgumentException(
-                    "Schools are using this plan; choose a replacement plan or wait until no school uses this plan before archiving.");
+                throw new LocalizedIllegalArgumentException(SubscriptionMessages.SCHOOLS_USING_PLAN_CHOOSE_REPLACEMENT_PLAN_WAIT_UNTIL);
             }
             if (subscriptionPlanRepository.existsByReplacedByPlanId(plan.getId())) {
-                throw new IllegalArgumentException(
-                    "This plan is the replacement of another plan; choose the next replacement plan before archiving.");
+                throw new LocalizedIllegalArgumentException(SubscriptionMessages.PLAN_REPLACEMENT_ANOTHER_PLAN_CHOOSE_NEXT_REPLACEMENT_PLAN);
             }
         }
     }
@@ -73,7 +73,7 @@ public class ArchiveSubscriptionPlanUseCase implements IUseCase<ArchiveSubscript
     private void assignReplacementIfGiven(SubscriptionPlan plan, @Nullable UUID replacedByPlanId) {
         if (replacedByPlanId != null) {
             SubscriptionPlan replacement = subscriptionPlanRepository.findById(replacedByPlanId)
-                .orElseThrow(() -> new ResourceNotFoundException("Replacement plan not found"));
+                .orElseThrow(() -> new ResourceNotFoundException(SubscriptionMessages.REPLACEMENT_PLAN_NOT_FOUND));
             // A school forced to change plan on renewal (SubscriptionPlanResolver.resolveActivePlan) has no chance to refuse -- see
             // SubscriptionPlanReplacementValidator for the full set of rules.
             replacementValidator.requireValidReplacement(replacement, plan);

@@ -13,6 +13,8 @@ import com.sep.vox.application.port.input.usecase.IUseCase;
 import com.sep.vox.application.port.output.UserContextPort;
 import com.sep.vox.domain.repository.AssessmentBlueprintRepository;
 import com.sep.vox.domain.repository.SchoolUserRepository;
+import com.sep.vox.domain.message.AssessmentBlueprintMessages;
+import com.sep.vox.domain.message.LocalizedIllegalArgumentException;
 
 @Service
 @RequiredArgsConstructor
@@ -28,20 +30,19 @@ public class DeleteAssessmentBlueprintUseCase implements IUseCase<DeleteAssessme
         UUID currentUserId = userContextPort.getCurrentAuthenticatedUserId();
         UUID currentSchoolId = schoolUserRepository.findByUserId(currentUserId)
             .map(schoolUser -> schoolUser.getSchoolId())
-            .orElseThrow(() -> new ForbiddenException("Access denied"));
+            .orElseThrow(() -> new ForbiddenException(AssessmentBlueprintMessages.ACCESS_DENIED));
 
         AssessmentBlueprint blueprint = assessmentBlueprintRepository.findById(input.blueprintId())
-            .orElseThrow(() -> new ResourceNotFoundException("Assessment blueprint not found"));
+            .orElseThrow(() -> new ResourceNotFoundException(AssessmentBlueprintMessages.ASSESSMENT_BLUEPRINT_NOT_FOUND));
         if (!assessmentBlueprintRepository.canEditBlueprint(blueprint.getId(), currentUserId, currentSchoolId)) {
-            throw new ForbiddenException("Access denied");
+            throw new ForbiddenException(AssessmentBlueprintMessages.ACCESS_DENIED);
         }
         if (assessmentBlueprintRepository.existsUsedByAssessment(blueprint.getId())) {
-            throw new IllegalArgumentException(
-                "The blueprint is still referenced by at least 1 assessment and cannot be deleted: detach it from that assessment first");
+            throw new LocalizedIllegalArgumentException(AssessmentBlueprintMessages.BLUEPRINT_STILL_REFERENCED_LEAST_1_ASSESSMENT);
         }
 
         if (blueprint.isActive()) {
-            throw new IllegalArgumentException("A blueprint can only be deleted when isActive=false");
+            throw new LocalizedIllegalArgumentException(AssessmentBlueprintMessages.BLUEPRINT_DELETED_WHEN_ISACTIVE_FALSE);
         }
 
         assessmentBlueprintRepository.deleteById(blueprint.getId());

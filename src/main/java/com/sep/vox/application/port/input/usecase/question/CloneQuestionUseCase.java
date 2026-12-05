@@ -1,5 +1,6 @@
 package com.sep.vox.application.port.input.usecase.question;
 
+import com.sep.vox.domain.message.QuestionMessages;
 import com.sep.vox.domain.model.question.Question;
 import com.sep.vox.domain.model.question.QuestionBank;
 import java.util.UUID;
@@ -36,9 +37,9 @@ public class CloneQuestionUseCase implements IUseCase<CloneQuestionCommand, Ques
         UUID currentUserId = userContextPort.getCurrentAuthenticatedUserId();
 
         Question question = questionRepository.findById(input.questionId())
-            .orElseThrow(() -> new ResourceNotFoundException("Question not found"));
+            .orElseThrow(() -> new ResourceNotFoundException(QuestionMessages.QUESTION_NOT_FOUND));
         QuestionBank bank = questionBankRepository.findById(question.getQuestionBankId())
-            .orElseThrow(() -> new ResourceNotFoundException("Question bank not found"));
+            .orElseThrow(() -> new ResourceNotFoundException(QuestionMessages.QUESTION_BANK_NOT_FOUND));
 
         boolean owner = question.isCreatedBy(currentUserId);
         boolean usableCollaborator = questionCollaboratorRepository.findByQuestionIdAndUserId(question.getId(), currentUserId)
@@ -49,7 +50,7 @@ public class CloneQuestionUseCase implements IUseCase<CloneQuestionCommand, Ques
             && bank.getOwnerType() == QuestionBankOwnerType.SYSTEM;
 
         if (!systemAdminOnSystemBank && !usableCollaborator && !owner) {
-            throw new ForbiddenException("Access denied");
+            throw new ForbiddenException(QuestionMessages.ACCESS_DENIED);
         }
 
         Question cloned = questionCloneService.cloneAsDraftWithDetails(question, currentUserId);

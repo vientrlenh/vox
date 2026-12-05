@@ -1,5 +1,6 @@
 package com.sep.vox.application.port.input.usecase.assessmentpaper;
 
+import com.sep.vox.domain.message.AssessmentPaperMessages;
 import com.sep.vox.domain.model.assessment.AssessmentPaper;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -25,7 +26,7 @@ public class ViewAssessmentPaperDetailsUseCase implements IUseCase<ViewAssessmen
     @Transactional(readOnly = true)
     public AssessmentPaperDto execute(ViewAssessmentPaperDetailsQuery input) {
         AssessmentPaper paper = assessmentPaperRepository.findById(input.id())
-            .orElseThrow(() -> new ResourceNotFoundException("Assessment paper not found"));
+            .orElseThrow(() -> new ResourceNotFoundException(AssessmentPaperMessages.ASSESSMENT_PAPER_NOT_FOUND));
 
         // Reuses exactly the existing permission rule for viewing an assessment -- throws ForbiddenException/ResourceNotFoundException
         // if the user has no right to view the parent assessment, without rewriting separate permission logic.

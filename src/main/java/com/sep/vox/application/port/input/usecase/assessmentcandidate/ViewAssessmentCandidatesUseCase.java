@@ -1,5 +1,6 @@
 package com.sep.vox.application.port.input.usecase.assessmentcandidate;
 
+import com.sep.vox.domain.message.AssessmentCandidateMessages;
 import com.sep.vox.domain.model.assessment.AssessmentCandidate;
 import java.util.List;
 
@@ -40,7 +41,7 @@ public class ViewAssessmentCandidatesUseCase implements IUseCase<ViewAssessmentC
     @Transactional(readOnly = true)
     public List<AssessmentCandidateDto> execute(ViewAssessmentCandidatesQuery input) {
         Assessment assessment = assessmentRepository.findById(input.assessmentId())
-            .orElseThrow(() -> new ResourceNotFoundException("Assessment not found"));
+            .orElseThrow(() -> new ResourceNotFoundException(AssessmentCandidateMessages.ASSESSMENT_FOUND));
         authorize(assessment, input.scheduleId());
 
         List<AssessmentCandidate> candidates = assessmentCandidateRepository.findByAssessmentId(assessment.getId()).stream()
@@ -72,6 +73,6 @@ public class ViewAssessmentCandidatesUseCase implements IUseCase<ViewAssessmentC
         if (scheduleId != null && assessmentScheduleProctorRepository.existsByScheduleIdAndTeacherId(scheduleId, currentUserId)) {
             return;
         }
-        throw new ForbiddenException("Access denied");
+        throw new ForbiddenException(AssessmentCandidateMessages.ACCESS_DENIED);
     }
 }

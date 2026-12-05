@@ -26,6 +26,8 @@ import com.sep.vox.domain.repository.AssessmentPaperItemRepository;
 import com.sep.vox.domain.repository.AssessmentPaperRepository;
 import com.sep.vox.domain.repository.AssessmentPaperSectionRepository;
 import com.sep.vox.domain.repository.AssessmentRepository;
+import com.sep.vox.domain.message.AssessmentMessages;
+import com.sep.vox.domain.message.LocalizedIllegalArgumentException;
 
 @Service
 @RequiredArgsConstructor
@@ -44,14 +46,14 @@ public class DeleteClassTestSectionUseCase implements IUseCase<DeleteClassTestSe
     public AssessmentDto execute(DeleteClassTestSectionCommand input) {
         UUID currentUserId = userContextPort.getCurrentAuthenticatedUserId();
         Assessment assessment = assessmentRepository.findById(input.assessmentId())
-            .orElseThrow(() -> new ResourceNotFoundException("Assessment not found"));
+            .orElseThrow(() -> new ResourceNotFoundException(AssessmentMessages.ASSESSMENT_NOT_FOUND));
 
         classTestDirectEditGuard.requireDirectlyEditable(assessment, currentUserId);
 
         // The paper is derived from the section being deleted: a class test can now have several papers,
         // and guessing "the first paper" would delete a section of another paper by mistake.
         AssessmentPaperSection paperSection = assessmentPaperSectionRepository.findById(input.sectionId())
-            .orElseThrow(() -> new ResourceNotFoundException("Section not found"));
+            .orElseThrow(() -> new ResourceNotFoundException(AssessmentMessages.SECTION_NOT_FOUND));
         AssessmentPaper paper = requirePaperOfAssessment(paperSection, assessment);
         List<AssessmentPaperSection> allPaperSections = requireMoreThanOneSection(paper);
 
@@ -80,9 +82,9 @@ public class DeleteClassTestSectionUseCase implements IUseCase<DeleteClassTestSe
 
     private AssessmentPaper requirePaperOfAssessment(AssessmentPaperSection paperSection, Assessment assessment) {
         AssessmentPaper paper = assessmentPaperRepository.findById(paperSection.getPaperId())
-            .orElseThrow(() -> new ResourceNotFoundException("Assessment paper not found"));
+            .orElseThrow(() -> new ResourceNotFoundException(AssessmentMessages.ASSESSMENT_PAPER_NOT_FOUND));
         if (!paper.getAssessmentId().equals(assessment.getId())) {
-            throw new ResourceNotFoundException("Section not found");
+            throw new ResourceNotFoundException(AssessmentMessages.SECTION_NOT_FOUND);
         }
         return paper;
     }
@@ -92,7 +94,7 @@ public class DeleteClassTestSectionUseCase implements IUseCase<DeleteClassTestSe
             .sorted((a, b) -> Integer.compare(a.getOrder(), b.getOrder()))
             .toList();
         if (allPaperSections.size() <= 1) {
-            throw new IllegalArgumentException("A paper must have at least 1 section");
+            throw new LocalizedIllegalArgumentException(AssessmentMessages.PAPER_MUST_AT_LEAST_1_SECTION);
         }
         return allPaperSections;
     }

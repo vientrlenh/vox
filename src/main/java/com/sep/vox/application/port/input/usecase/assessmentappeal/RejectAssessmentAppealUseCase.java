@@ -1,5 +1,8 @@
 package com.sep.vox.application.port.input.usecase.assessmentappeal;
 
+import com.sep.vox.domain.message.AssessmentAppealMessages;
+import com.sep.vox.domain.message.LocalizedIllegalArgumentException;
+
 import com.sep.vox.domain.model.assessment.AssessmentCandidateResult;
 import com.sep.vox.domain.model.assessment.AssessmentResultAppeal;
 import java.time.Instant;
@@ -57,10 +60,10 @@ public class RejectAssessmentAppealUseCase implements IUseCase<RejectAssessmentA
 
     private void requireRejectable(AssessmentResultAppeal appeal, RejectAssessmentAppealCommand command) {
         if (appeal.getStatus() != AssessmentAppealStatus.PENDING) {
-            throw new IllegalArgumentException("Only an appeal in the Pending status can be rejected.");
+            throw new LocalizedIllegalArgumentException(AssessmentAppealMessages.ONLY_APPEAL_PENDING_STATUS_CAN_REJECTED);
         }
         if (command.reason() == null || command.reason().isBlank()) {
-            throw new IllegalArgumentException("A reason for rejecting the appeal must be given.");
+            throw new LocalizedIllegalArgumentException(AssessmentAppealMessages.REASON_REJECTING_APPEAL_MUST_GIVEN);
         }
     }
 

@@ -1,5 +1,7 @@
 package com.sep.vox.application.port.input.usecase.schoolclass;
 
+import com.sep.vox.domain.message.LocalizedIllegalArgumentException;
+import com.sep.vox.domain.message.SchoolClassMessages;
 import com.sep.vox.domain.model.school.School;
 import java.util.UUID;
 
@@ -49,7 +51,7 @@ public class UpdateSchoolClassUseCase implements IUseCase<UpdateSchoolClassComma
 
         int updatedRows = updateMutableFields(command, schoolId, status);
         if (updatedRows == 0) {
-            throw new ResourceNotFoundException("Class not found");
+            throw new ResourceNotFoundException(SchoolClassMessages.CLASS_NOT_FOUND);
         }
 
         return new UpdateSchoolClassResponse(command.id());
@@ -84,7 +86,7 @@ public class UpdateSchoolClassUseCase implements IUseCase<UpdateSchoolClassComma
 
     private void validateCommand(UpdateSchoolClassCommand command) {
         if (!command.nameProvided() && !command.descriptionProvided() && !command.statusProvided()) {
-            throw new IllegalArgumentException("At least one field must be provided to update");
+            throw new LocalizedIllegalArgumentException(SchoolClassMessages.LEAST_ONE_FIELD_MUST_PROVIDED_UPDATE);
         }
         if (command.nameProvided()) {
             validateName(command.name());
@@ -99,49 +101,49 @@ public class UpdateSchoolClassUseCase implements IUseCase<UpdateSchoolClassComma
 
     private void validateName(String name) {
         if (name == null || name.isBlank()) {
-            throw new IllegalArgumentException("The class name must not be empty");
+            throw new LocalizedIllegalArgumentException(SchoolClassMessages.CLASS_NAME_MUST_NOT_EMPTY);
         }
         if (name.length() > MAX_NAME_LENGTH) {
-            throw new IllegalArgumentException("The class name must not exceed 255 characters");
+            throw new LocalizedIllegalArgumentException(SchoolClassMessages.CLASS_NAME_MUST_NOT_EXCEED_255);
         }
     }
 
     private void validateDescription(String description) {
         if (description.length() > MAX_DESCRIPTION_LENGTH) {
-            throw new IllegalArgumentException("The description must not exceed 2048 characters");
+            throw new LocalizedIllegalArgumentException(SchoolClassMessages.DESCRIPTION_MUST_NOT_EXCEED_2048_CHARACTERS);
         }
     }
 
     private void validateStatus(SchoolClassStatus status) {
         if (status == null) {
-            throw new IllegalArgumentException("The class status is invalid");
+            throw new LocalizedIllegalArgumentException(SchoolClassMessages.CLASS_STATUS_INVALID);
         }
     }
 
     private User findCurrentUser(UUID currentUserId) {
         User user = userRepository.findById(currentUserId)
-            .orElseThrow(() -> new ResourceNotFoundException("Current user not found"));
+            .orElseThrow(() -> new ResourceNotFoundException(SchoolClassMessages.CURRENT_USER_NOT_FOUND));
         validateCurrentUserIsActive(user);
         return user;
     }
 
     private void validateCurrentUserIsActive(User currentUser) {
         if (currentUser.getStatus() != UserStatus.ACTIVE) {
-            throw new IllegalArgumentException("The current user is not active");
+            throw new LocalizedIllegalArgumentException(SchoolClassMessages.CURRENT_USER_NOT_ACTIVE);
         }
     }
 
     private UUID getSchoolId(User currentUser) {
         SchoolUser schoolUser = schoolUserRepository.findByUserId(currentUser.getId())
-            .orElseThrow(() -> new IllegalArgumentException("The current user does not belong to any school"));
+            .orElseThrow(() -> new LocalizedIllegalArgumentException(SchoolClassMessages.CURRENT_USER_DOES_NOT_BELONG_ANY));
         return schoolUser.getSchoolId();
     }
 
     private void validateSchool(UUID schoolId) {
         School school = schoolRepository.findById(schoolId)
-            .orElseThrow(() -> new ResourceNotFoundException("School not found"));
+            .orElseThrow(() -> new ResourceNotFoundException(SchoolClassMessages.SCHOOL_NOT_FOUND));
         if (!school.isActive()) {
-            throw new IllegalArgumentException("The school is not active");
+            throw new LocalizedIllegalArgumentException(SchoolClassMessages.SCHOOL_NOT_ACTIVE);
         }
     }
 }

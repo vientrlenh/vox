@@ -1,5 +1,6 @@
 package com.sep.vox.application.port.input.usecase.question;
 
+import com.sep.vox.domain.message.QuestionMessages;
 import com.sep.vox.domain.model.question.Question;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
@@ -35,7 +36,7 @@ public class UpsertQuestionEvaluationGuideUseCase implements IUseCase<UpsertQues
         UUID currentUserId = userContextPort.getCurrentAuthenticatedUserId();
 
         Question question = questionRepository.findById(command.questionId())
-            .orElseThrow(() -> new ResourceNotFoundException("Question not found"));
+            .orElseThrow(() -> new ResourceNotFoundException(QuestionMessages.QUESTION_NOT_FOUND));
         boolean immutable = questionEditAccessService.authorizeEditing(question, currentUserId);
 
         Question targetQuestion = immutable

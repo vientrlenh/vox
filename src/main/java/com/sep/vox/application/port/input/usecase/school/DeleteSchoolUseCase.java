@@ -11,6 +11,8 @@ import com.sep.vox.domain.model.school.SchoolGradeStatus;
 import com.sep.vox.domain.model.user.User;
 import com.sep.vox.domain.model.user.UserStatus;
 import com.sep.vox.domain.repository.*;
+import com.sep.vox.domain.message.SchoolMessages;
+import com.sep.vox.domain.message.LocalizedIllegalArgumentException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -36,12 +38,12 @@ public class DeleteSchoolUseCase implements IUseCase<DeleteSchoolCommand, UUID> 
 
         // Lock the school data (avoids a clash when someone is updating it)
         School school = schoolRepository.findById(command.id())
-                .orElseThrow(() -> new ResourceNotFoundException("No school found with the given ID."));
+                .orElseThrow(() -> new ResourceNotFoundException(SchoolMessages.NO_SCHOOL_FOUND_ID));
 
         requireActiveCurrentUser();
 
         if (!school.isActive()) {
-            throw new IllegalArgumentException("This school was already deactivated (deleted).");
+            throw new LocalizedIllegalArgumentException(SchoolMessages.SCHOOL_WAS_ALREADY_DEACTIVATED_DELETED);
         }
 
         rejectWhenSchoolHasActiveDependencies(school);
@@ -56,27 +58,27 @@ public class DeleteSchoolUseCase implements IUseCase<DeleteSchoolCommand, UUID> 
     private void requireActiveCurrentUser() {
         UUID currentUserId = userContextPort.getCurrentAuthenticatedUserId();
         User currentUser = userRepository.findById(currentUserId)
-                .orElseThrow(() -> new UnauthorizedException("Your account was not found."));
+                .orElseThrow(() -> new UnauthorizedException(SchoolMessages.YOUR_ACCOUNT_WAS_NOT_FOUND));
 
         if (currentUser.getStatus() != UserStatus.ACTIVE) {
-            throw new UnauthorizedException("Your account has been locked.");
+            throw new UnauthorizedException(SchoolMessages.YOUR_ACCOUNT_LOCKED);
         }
     }
 
     private void rejectWhenSchoolHasActiveDependencies(School school) {
         boolean hasActiveRooms = schoolRoomRepository.existsBySchoolIdAndIsActive(school.getId(), true);
         if (hasActiveRooms) {
-            throw new IllegalArgumentException("Cannot delete. This school still has active rooms.");
+            throw new LocalizedIllegalArgumentException(SchoolMessages.CANNOT_DELETE_SCHOOL_STILL_ACTIVE_ROOMS);
         }
 
         boolean hasActiveGrades = schoolGradeRepository.existsBySchoolIdAndStatus(school.getId(), SchoolGradeStatus.ACTIVE.name());
         if (hasActiveGrades) {
-            throw new IllegalArgumentException("Cannot delete. This school still has active grades/school years.");
+            throw new LocalizedIllegalArgumentException(SchoolMessages.CANNOT_DELETE_SCHOOL_STILL_ACTIVE_GRADES);
         }
 
         boolean hasActiveClasses = schoolClassRepository.existsBySchoolIdAndStatus(school.getId(), SchoolClassStatus.ACTIVE.name());
         if (hasActiveClasses) {
-            throw new IllegalArgumentException("Cannot delete. This school still has active classes.");
+            throw new LocalizedIllegalArgumentException(SchoolMessages.CANNOT_DELETE_SCHOOL_STILL_ACTIVE_CLASSES);
         }
     }
 }

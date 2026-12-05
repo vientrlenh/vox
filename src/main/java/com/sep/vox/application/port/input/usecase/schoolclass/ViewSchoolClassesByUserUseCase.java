@@ -1,5 +1,6 @@
 package com.sep.vox.application.port.input.usecase.schoolclass;
 
+import com.sep.vox.domain.message.SchoolClassMessages;
 import com.sep.vox.domain.model.school.SchoolClass;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
@@ -35,13 +36,13 @@ public class ViewSchoolClassesByUserUseCase implements IUseCase<ViewSchoolClasse
         UUID callerId = userContextPort.getCurrentAuthenticatedUserId();
 
         if (!userRepository.existsByIdAndStatus(callerId, UserStatus.ACTIVE)) {
-            throw new UnauthorizedException("The user status is invalid");
+            throw new UnauthorizedException(SchoolClassMessages.USER_STATUS_INVALID);
         }
         if (!schoolUserRepository.existsBySchoolIdAndUserId(input.schoolId(), callerId)) {
-            throw new ForbiddenException("The access permission is invalid");
+            throw new ForbiddenException(SchoolClassMessages.ACCESS_PERMISSION_INVALID);
         }
         if (!schoolUserRepository.existsBySchoolIdAndUserId(input.schoolId(), input.userId())) {
-            throw new ResourceNotFoundException("User not found in the school");
+            throw new ResourceNotFoundException(SchoolClassMessages.USER_NOT_FOUND_SCHOOL);
         }
 
         PageResult<SchoolClass> schoolClassesPage = schoolClassRepository.findByUserId(

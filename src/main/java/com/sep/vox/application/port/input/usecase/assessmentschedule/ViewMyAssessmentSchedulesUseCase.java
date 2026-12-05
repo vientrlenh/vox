@@ -1,5 +1,7 @@
 package com.sep.vox.application.port.input.usecase.assessmentschedule;
 
+import com.sep.vox.domain.message.AssessmentScheduleMessages;
+
 import com.sep.vox.domain.model.assessment.AssessmentCandidate;
 import java.util.Comparator;
 import java.util.List;
@@ -42,7 +44,7 @@ public class ViewMyAssessmentSchedulesUseCase
             .filter(candidate -> input.assessmentId() == null || input.assessmentId().equals(candidate.getAssessmentId()))
             .toList();
         if (input.assessmentId() != null && candidates.isEmpty()) {
-            throw new ForbiddenException("You are not a candidate of this assessment.");
+            throw new ForbiddenException(AssessmentScheduleMessages.YOU_NOT_CANDIDATE_ASSESSMENT);
         }
 
         Set<UUID> publishedAssessmentIds = publishedAssessmentIdsOf(candidates);

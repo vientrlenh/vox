@@ -17,6 +17,7 @@ import com.sep.vox.domain.mapper.SchoolUserDtoMapper;
 import com.sep.vox.domain.model.user.UserStatus;
 import com.sep.vox.domain.repository.SchoolUserRepository;
 import com.sep.vox.domain.repository.UserRepository;
+import com.sep.vox.domain.message.SchoolUserMessages;
 
 @Service
 @RequiredArgsConstructor
@@ -32,17 +33,17 @@ public class ViewSchoolUserDetailsUseCase implements IUseCase<ViewSchoolUserDeta
         UUID callerId = userContextPort.getCurrentAuthenticatedUserId();
 
         if (!userRepository.existsByIdAndStatus(callerId, UserStatus.ACTIVE)) {
-            throw new UnauthorizedException("The user status is invalid");
+            throw new UnauthorizedException(SchoolUserMessages.USER_STATUS_INVALID);
         }
 
         if (!userContextPort.isSystemAdmin() && !schoolUserRepository.existsBySchoolIdAndUserId(input.schoolId(), callerId)) {
-            throw new ForbiddenException("The access permission is invalid");
+            throw new ForbiddenException(SchoolUserMessages.ACCESS_PERMISSION_INVALID);
         }
 
         // An admin may also see deactivated (DISABLED) users -- the FE has a "Show deactivated users" filter and
         // allows viewing their details. Access is already restricted to SCHOOL_ADMIN/SYSTEM_ADMIN above.
         SchoolUser schoolUser = schoolUserRepository.findBySchoolIdAndUserId(input.schoolId(), input.userId())
-            .orElseThrow(() -> new ResourceNotFoundException("The requested school user was not found"));
+            .orElseThrow(() -> new ResourceNotFoundException(SchoolUserMessages.REQUESTED_SCHOOL_USER_WAS_NOT_FOUND));
 
         return SchoolUserDtoMapper.toSchoolUserDto(schoolUser);
     }

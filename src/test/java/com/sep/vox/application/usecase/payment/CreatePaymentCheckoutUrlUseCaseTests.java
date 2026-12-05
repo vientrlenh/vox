@@ -43,6 +43,8 @@ import com.sep.vox.domain.model.payment.PaymentRecord;
 import com.sep.vox.domain.model.payment.PaymentStatus;
 import com.sep.vox.domain.repository.OrderRepository;
 import com.sep.vox.domain.repository.PaymentRecordRepository;
+import com.sep.vox.domain.message.PaymentMessages;
+import com.sep.vox.support.MessageTestSupport;
 
 
 /**
@@ -148,7 +150,7 @@ class CreatePaymentCheckoutUrlUseCaseTests {
 
         assertThatThrownBy(() -> useCase.execute(new CreatePaymentCheckoutUrlCommand(ORDER_ID, PaymentProvider.PAYOS)))
             .isInstanceOf(IllegalArgumentException.class)
-            .hasMessageContaining("is not configured");
+            .hasMessage(PaymentMessages.PAYMENT_GATEWAY_NOT_CONFIGURED_ON_SYSTEM_PLEASE.key());
 
         verify(paymentRecordRepository, never()).save(any());
         verify(paymentProcessPort, never()).createPaymentLink(any());
@@ -262,7 +264,9 @@ class CreatePaymentCheckoutUrlUseCaseTests {
 
         assertThatThrownBy(() -> useCase.execute(new CreatePaymentCheckoutUrlCommand(ORDER_ID, PaymentProvider.PAYOS)))
             .isInstanceOf(IllegalArgumentException.class)
-            .hasMessageContaining("try again in a few minutes");
+            .hasMessage(PaymentMessages.ORDER_JUST_OPENED_PAYMENT_SESSION_THAT_GATEWAY.key());
+        assertThat(MessageTestSupport.text(PaymentMessages.ORDER_JUST_OPENED_PAYMENT_SESSION_THAT_GATEWAY, MessageTestSupport.ENGLISH)).isEqualTo("The order has just opened a payment session that the gateway has not confirmed yet. Please try again in a few minutes.");
+        assertThat(MessageTestSupport.text(PaymentMessages.ORDER_JUST_OPENED_PAYMENT_SESSION_THAT_GATEWAY, MessageTestSupport.VIETNAMESE)).isEqualTo("\u0110\u01a1n h\u00e0ng v\u1eeba m\u1edf m\u1ed9t phi\u00ean thanh to\u00e1n m\u00e0 c\u1ed5ng thanh to\u00e1n ch\u01b0a x\u00e1c nh\u1eadn. Vui l\u00f2ng th\u1eed l\u1ea1i sau v\u00e0i ph\u00fat.");
 
         assertThat(justOpened.getStatus()).isEqualTo(PaymentStatus.PENDING);
         verify(paymentProcessPort, never()).createPaymentLink(any());
@@ -280,7 +284,9 @@ class CreatePaymentCheckoutUrlUseCaseTests {
 
         assertThatThrownBy(() -> useCase.execute(new CreatePaymentCheckoutUrlCommand(ORDER_ID, PaymentProvider.PAYOS)))
             .isInstanceOf(IllegalArgumentException.class)
-            .hasMessageContaining("already been paid");
+            .hasMessage(PaymentMessages.THIS_ORDER_ALREADY_PAID_AND_SYSTEM_RECORDING.key());
+        assertThat(MessageTestSupport.text(PaymentMessages.THIS_ORDER_ALREADY_PAID_AND_SYSTEM_RECORDING, MessageTestSupport.ENGLISH)).isEqualTo("This order has already been paid and the system is recording it. Please wait a moment.");
+        assertThat(MessageTestSupport.text(PaymentMessages.THIS_ORDER_ALREADY_PAID_AND_SYSTEM_RECORDING, MessageTestSupport.VIETNAMESE)).isEqualTo("\u0110\u01a1n h\u00e0ng n\u00e0y \u0111\u00e3 \u0111\u01b0\u1ee3c thanh to\u00e1n v\u00e0 h\u1ec7 th\u1ed1ng \u0111ang ghi nh\u1eadn. Vui l\u00f2ng ch\u1edd trong gi\u00e2y l\u00e1t.");
 
         verify(paymentProcessPort, never()).createPaymentLink(any());
     }

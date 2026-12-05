@@ -1,5 +1,7 @@
 package com.sep.vox.application.port.input.usecase.subscription;
 
+import com.sep.vox.domain.message.SubscriptionMessages;
+import com.sep.vox.domain.message.LocalizedIllegalArgumentException;
 import java.math.BigDecimal;
 
 import lombok.RequiredArgsConstructor;
@@ -31,14 +33,14 @@ public class SetQuotaDistributionPolicyUseCase implements IUseCase<SetQuotaDistr
     @Transactional
     public BigDecimal execute(SetQuotaDistributionPolicyCommand input) {
         if (!userContextPort.isSystemAdmin() && !input.schoolId().equals(userContextPort.getCurrentSchoolId())) {
-            throw new ForbiddenException("Access denied");
+            throw new ForbiddenException(SubscriptionMessages.ACCESS_DENIED);
         }
 
         BigDecimal ratio = input.distributableRatio();
         // The DB has a CHECK keeping this range, but it is checked here so the error comes out as a readable message
         // instead of a DataIntegrityViolationException.
         if (ratio == null || ratio.compareTo(BigDecimal.ZERO) < 0 || ratio.compareTo(BigDecimal.ONE) > 0) {
-            throw new IllegalArgumentException("The distribution ceiling must be between 0 and 100 percent");
+            throw new LocalizedIllegalArgumentException(SubscriptionMessages.DISTRIBUTION_CEILING_MUST_BETWEEN_0_100_PERCENT);
         }
 
         return schoolQuotaPolicyRepository

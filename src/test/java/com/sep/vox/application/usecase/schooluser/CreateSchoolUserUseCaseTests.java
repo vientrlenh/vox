@@ -44,6 +44,8 @@ import com.sep.vox.domain.valueobject.Email;
 import com.sep.vox.domain.valueobject.FullName;
 import com.sep.vox.domain.valueobject.Phone;
 import com.sep.vox.domain.valueobject.RoleCode;
+import com.sep.vox.domain.message.SchoolUserMessages;
+import com.sep.vox.support.MessageTestSupport;
 
 public class CreateSchoolUserUseCaseTests {
 
@@ -395,7 +397,9 @@ public class CreateSchoolUserUseCaseTests {
 
         assertThatThrownBy(() -> createSchoolUserUseCase.execute(command))
             .isInstanceOf(ResourceDuplicatedException.class)
-            .hasMessage("Email or phone number already exists");
+            .hasMessage(SchoolUserMessages.EMAIL_OR_PHONE_NUMBER_ALREADY_EXISTS.key());
+        assertThat(MessageTestSupport.text(SchoolUserMessages.EMAIL_OR_PHONE_NUMBER_ALREADY_EXISTS, MessageTestSupport.ENGLISH)).isEqualTo("Email or phone number already exists");
+        assertThat(MessageTestSupport.text(SchoolUserMessages.EMAIL_OR_PHONE_NUMBER_ALREADY_EXISTS, MessageTestSupport.VIETNAMESE)).isEqualTo("Email ho\u1eb7c s\u1ed1 \u0111i\u1ec7n tho\u1ea1i \u0111\u00e3 t\u1ed3n t\u1ea1i");
     }
 
     @Test
@@ -408,7 +412,9 @@ public class CreateSchoolUserUseCaseTests {
 
         assertThatThrownBy(() -> createSchoolUserUseCase.execute(command))
             .isInstanceOf(IllegalArgumentException.class)
-            .hasMessage("Cannot assign the user to the school: invalid data");
+            .hasMessage(SchoolUserMessages.CANNOT_ASSIGN_USER_SCHOOL_INVALID_DATA.key());
+        assertThat(MessageTestSupport.text(SchoolUserMessages.CANNOT_ASSIGN_USER_SCHOOL_INVALID_DATA, MessageTestSupport.ENGLISH)).isEqualTo("Cannot assign the user to the school: invalid data");
+        assertThat(MessageTestSupport.text(SchoolUserMessages.CANNOT_ASSIGN_USER_SCHOOL_INVALID_DATA, MessageTestSupport.VIETNAMESE)).isEqualTo("Kh\u00f4ng th\u1ec3 g\u00e1n ng\u01b0\u1eddi d\u00f9ng v\u00e0o tr\u01b0\u1eddng: d\u1eef li\u1ec7u kh\u00f4ng h\u1ee3p l\u1ec7");
     }
 
     private CreateSchoolUserCommand stubStudentCreationUpToTheUserSave() {

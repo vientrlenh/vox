@@ -1,5 +1,6 @@
 package com.sep.vox.application.port.input.usecase.schoolgrade;
 
+import com.sep.vox.domain.message.SchoolGradeMessages;
 import com.sep.vox.application.exception.ForbiddenException;
 import com.sep.vox.application.exception.ResourceNotFoundException;
 import com.sep.vox.application.exception.UnauthorizedException;
@@ -39,16 +40,16 @@ public class DeleteSchoolGradeUseCase implements IUseCase<DeleteSchoolGradeComma
         requireCallerBelongsToSchool(command.schoolId());
 
         SchoolGrade grade = schoolGradeRepository.findById(command.id())
-                .orElseThrow(() -> new ResourceNotFoundException("This school year/course was not found."));
+                .orElseThrow(() -> new ResourceNotFoundException(SchoolGradeMessages.SCHOOL_YEAR_COURSE_WAS_NOT_FOUND));
 
         // school_grades carries schoolId directly -- the grade level no longer has to serve as a "bridge".
         if (!grade.getSchoolId().equals(command.schoolId())) {
-            throw new ForbiddenException("SECURITY: This data is not managed by your school.");
+            throw new ForbiddenException(SchoolGradeMessages.SECURITY_DATA_NOT_MANAGED_BY_YOUR);
         }
 
         // Already soft-deleted (ARCHIVED) earlier -> treated as non-existent.
         if (grade.getStatus() == SchoolGradeStatus.ARCHIVED) {
-            throw new ResourceNotFoundException("This school year/course was already deleted.");
+            throw new ResourceNotFoundException(SchoolGradeMessages.SCHOOL_YEAR_COURSE_WAS_ALREADY_DELETED);
         }
 
         archiveGradeWithClassesAndMemberships(grade);
@@ -59,14 +60,14 @@ public class DeleteSchoolGradeUseCase implements IUseCase<DeleteSchoolGradeComma
     private void requireCallerBelongsToSchool(UUID schoolId) {
         UUID currentUserId = userContextPort.getCurrentAuthenticatedUserId();
         if (!userRepository.existsByIdAndStatus(currentUserId, UserStatus.ACTIVE)) {
-            throw new UnauthorizedException("The account does not exist or is locked.");
+            throw new UnauthorizedException(SchoolGradeMessages.ACCOUNT_DOES_NOT_EXIST_OR_LOCKED);
         }
 
         SchoolUser schoolUser = schoolUserRepository.findByUserId(currentUserId)
-                .orElseThrow(() -> new ForbiddenException("Your account is not linked to a school."));
+                .orElseThrow(() -> new ForbiddenException(SchoolGradeMessages.YOUR_ACCOUNT_NOT_LINKED_SCHOOL));
 
         if (!schoolUser.getSchoolId().equals(schoolId)) {
-            throw new ForbiddenException("SECURITY: You are not allowed to act on another school's data.");
+            throw new ForbiddenException(SchoolGradeMessages.SECURITY_YOU_NOT_ALLOWED_ACT_ON);
         }
     }
 

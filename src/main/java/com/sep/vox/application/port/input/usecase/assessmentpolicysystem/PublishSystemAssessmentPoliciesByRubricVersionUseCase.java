@@ -1,5 +1,7 @@
 package com.sep.vox.application.port.input.usecase.assessmentpolicysystem;
 
+import com.sep.vox.domain.message.AssessmentPolicySystemMessages;
+import com.sep.vox.domain.message.LocalizedIllegalArgumentException;
 import com.sep.vox.application.exception.ResourceNotFoundException;
 import com.sep.vox.application.exception.UnauthorizedException;
 import com.sep.vox.application.port.input.command.assessmentpolicysystem.PublishSystemAssessmentPoliciesByRubricVersionCommand;
@@ -44,10 +46,9 @@ public class PublishSystemAssessmentPoliciesByRubricVersionUseCase
         // Validate and publish each policy (roll everything back if one policy is invalid)
         for (AssessmentPolicy policy : draftPolicies) {
             FrameworkVersion frameworkVersion = frameworkVersionRepository.findById(policy.getFrameworkVersionId())
-                    .orElseThrow(() -> new ResourceNotFoundException("The linked Framework Version was not found."));
+                    .orElseThrow(() -> new ResourceNotFoundException(AssessmentPolicySystemMessages.LINKED_FRAMEWORK_VERSION_WAS_NOT_FOUND));
             if (frameworkVersion.getStatus() != FrameworkVersionStatus.PUBLISHED) {
-                throw new IllegalArgumentException("Cannot publish Assessment Policy (ID: " + policy.getId()
-                        + ") because the linked Framework Version is no longer PUBLISHED.");
+                throw new LocalizedIllegalArgumentException(AssessmentPolicySystemMessages.CANNOT_PUBLISH_ASSESSMENT_POLICY_ID_BECAUSE, policy.getId());
             }
 
             policy.setStatus(AssessmentPolicyStatus.PUBLISHED);
@@ -60,23 +61,23 @@ public class PublishSystemAssessmentPoliciesByRubricVersionUseCase
     private void requireActiveUser() {
         UUID currentUserId = userContextPort.getCurrentAuthenticatedUserId();
         User currentUser = userRepository.findById(currentUserId)
-                .orElseThrow(() -> new UnauthorizedException("Account not found."));
+                .orElseThrow(() -> new UnauthorizedException(AssessmentPolicySystemMessages.ACCOUNT_NOT_FOUND));
         if (currentUser.getStatus() != UserStatus.ACTIVE) {
-            throw new UnauthorizedException("The account has been locked.");
+            throw new UnauthorizedException(AssessmentPolicySystemMessages.ACCOUNT_HAS_BEEN_LOCKED);
         }
     }
 
     private List<AssessmentPolicy> loadDraftPolicies(PublishSystemAssessmentPoliciesByRubricVersionCommand command) {
         RubricVersion rubricVersion = rubricVersionRepository.findById(command.rubricVersionId())
-                .orElseThrow(() -> new ResourceNotFoundException("Rubric version not found."));
+                .orElseThrow(() -> new ResourceNotFoundException(AssessmentPolicySystemMessages.RUBRIC_VERSION_NOT_FOUND));
         if (rubricVersion.getStatus() != RubricStatus.DRAFT) {
-            throw new IllegalArgumentException("Assessment Policies can only be published in bulk while the linked Rubric Version is DRAFT.");
+            throw new LocalizedIllegalArgumentException(AssessmentPolicySystemMessages.ASSESSMENT_POLICIES_CAN_ONLY_PUBLISHED_BULK);
         }
 
         List<AssessmentPolicy> draftPolicies = assessmentPolicyRepository
                 .findDraftSystemWideByRubricVersionId(command.rubricVersionId());
         if (draftPolicies.isEmpty()) {
-            throw new ResourceNotFoundException("No DRAFT system Assessment Policy is linked to this Rubric Version.");
+            throw new ResourceNotFoundException(AssessmentPolicySystemMessages.NO_DRAFT_SYSTEM_ASSESSMENT_POLICY_LINKED);
         }
         return draftPolicies;
     }

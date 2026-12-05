@@ -43,6 +43,8 @@ import com.sep.vox.domain.repository.AssessmentRepository;
 import com.sep.vox.domain.repository.AssessmentScheduleRepository;
 import com.sep.vox.domain.repository.AssessmentSessionRepository;
 import com.sep.vox.domain.repository.SchoolSubscriptionRepository;
+import com.sep.vox.domain.message.AssessmentMessages;
+import com.sep.vox.support.MessageTestSupport;
 
 /**
  * A class test is now taken in a room with proctors, so the entry gate must be as strict as for a centralized
@@ -182,7 +184,9 @@ class StartClassTestSessionUseCaseTests {
 
         assertThatThrownBy(() -> useCase.execute(new StartClassTestSessionCommand(ASSESSMENT_ID)))
             .isInstanceOf(IllegalArgumentException.class)
-            .hasMessageContaining("You have not been marked present");
+            .hasMessage(AssessmentMessages.YOU_NOT_BEEN_MARKED_PRESENT_PLEASE.key());
+        org.assertj.core.api.Assertions.assertThat(MessageTestSupport.text(AssessmentMessages.YOU_NOT_BEEN_MARKED_PRESENT_PLEASE, MessageTestSupport.ENGLISH)).isEqualTo("You have not been marked present, please contact the proctor");
+        org.assertj.core.api.Assertions.assertThat(MessageTestSupport.text(AssessmentMessages.YOU_NOT_BEEN_MARKED_PRESENT_PLEASE, MessageTestSupport.VIETNAMESE)).isEqualTo("B\u1ea1n ch\u01b0a \u0111\u01b0\u1ee3c \u0111i\u1ec3m danh c\u00f3 m\u1eb7t, vui l\u00f2ng li\u00ean h\u1ec7 gi\u00e1m th\u1ecb");
     }
 
     @Test
@@ -194,7 +198,9 @@ class StartClassTestSessionUseCaseTests {
 
         assertThatThrownBy(() -> useCase.execute(new StartClassTestSessionCommand(ASSESSMENT_ID)))
             .isInstanceOf(IllegalArgumentException.class)
-            .hasMessageContaining("You have not been placed in an assessment schedule");
+            .hasMessage(AssessmentMessages.YOU_NOT_BEEN_PLACED_ASSESSMENT_SCHEDULE.key());
+        org.assertj.core.api.Assertions.assertThat(MessageTestSupport.text(AssessmentMessages.YOU_NOT_BEEN_PLACED_ASSESSMENT_SCHEDULE, MessageTestSupport.ENGLISH)).isEqualTo("You have not been placed in an assessment schedule");
+        org.assertj.core.api.Assertions.assertThat(MessageTestSupport.text(AssessmentMessages.YOU_NOT_BEEN_PLACED_ASSESSMENT_SCHEDULE, MessageTestSupport.VIETNAMESE)).isEqualTo("B\u1ea1n ch\u01b0a \u0111\u01b0\u1ee3c x\u1ebfp v\u00e0o l\u1ecbch c\u1ee7a b\u00e0i \u0111\u00e1nh gi\u00e1");
     }
 
     @Test
@@ -204,7 +210,9 @@ class StartClassTestSessionUseCaseTests {
 
         assertThatThrownBy(() -> useCase.execute(new StartClassTestSessionCommand(ASSESSMENT_ID)))
             .isInstanceOf(ResourceNotFoundException.class)
-            .hasMessageContaining("The assessment schedule is invalid or has expired");
+            .hasMessage(AssessmentMessages.ASSESSMENT_SCHEDULE_INVALID_EXPIRED.key());
+        org.assertj.core.api.Assertions.assertThat(MessageTestSupport.text(AssessmentMessages.ASSESSMENT_SCHEDULE_INVALID_EXPIRED, MessageTestSupport.ENGLISH)).isEqualTo("The assessment schedule is invalid or has expired");
+        org.assertj.core.api.Assertions.assertThat(MessageTestSupport.text(AssessmentMessages.ASSESSMENT_SCHEDULE_INVALID_EXPIRED, MessageTestSupport.VIETNAMESE)).isEqualTo("L\u1ecbch c\u1ee7a b\u00e0i \u0111\u00e1nh gi\u00e1 kh\u00f4ng h\u1ee3p l\u1ec7 ho\u1eb7c \u0111\u00e3 h\u1ebft h\u1ea1n");
     }
 
     /** When the teacher turns OTP on, the student must use the OTP gate and cannot enter directly through this one. */
@@ -214,7 +222,9 @@ class StartClassTestSessionUseCaseTests {
 
         assertThatThrownBy(() -> useCase.execute(new StartClassTestSessionCommand(ASSESSMENT_ID)))
             .isInstanceOf(IllegalArgumentException.class)
-            .hasMessageContaining("requires OTP verification");
+            .hasMessage(AssessmentMessages.ASSESSMENT_REQUIRES_OTP_VERIFICATION_PLEASE_USE.key());
+        org.assertj.core.api.Assertions.assertThat(MessageTestSupport.text(AssessmentMessages.ASSESSMENT_REQUIRES_OTP_VERIFICATION_PLEASE_USE, MessageTestSupport.ENGLISH)).isEqualTo("This assessment requires OTP verification, please use the OTP verification flow");
+        org.assertj.core.api.Assertions.assertThat(MessageTestSupport.text(AssessmentMessages.ASSESSMENT_REQUIRES_OTP_VERIFICATION_PLEASE_USE, MessageTestSupport.VIETNAMESE)).isEqualTo("B\u00e0i \u0111\u00e1nh gi\u00e1 n\u00e0y y\u00eau c\u1ea7u x\u00e1c minh OTP, vui l\u00f2ng d\u00f9ng lu\u1ed3ng x\u00e1c minh OTP");
     }
 
     @Test
@@ -226,7 +236,9 @@ class StartClassTestSessionUseCaseTests {
 
         assertThatThrownBy(() -> useCase.execute(new StartClassTestSessionCommand(ASSESSMENT_ID)))
             .isInstanceOf(IllegalArgumentException.class)
-            .hasMessageContaining("Your attempt at this assessment was force-ended");
+            .hasMessage(AssessmentMessages.YOUR_ATTEMPT_AT_ASSESSMENT_WAS_FORCE.key());
+        org.assertj.core.api.Assertions.assertThat(MessageTestSupport.text(AssessmentMessages.YOUR_ATTEMPT_AT_ASSESSMENT_WAS_FORCE, MessageTestSupport.ENGLISH)).isEqualTo("Your attempt at this assessment was force-ended, you cannot re-enter");
+        org.assertj.core.api.Assertions.assertThat(MessageTestSupport.text(AssessmentMessages.YOUR_ATTEMPT_AT_ASSESSMENT_WAS_FORCE, MessageTestSupport.VIETNAMESE)).isEqualTo("L\u01b0\u1ee3t l\u00e0m b\u00e0i \u0111\u00e1nh gi\u00e1 n\u00e0y c\u1ee7a b\u1ea1n \u0111\u00e3 b\u1ecb bu\u1ed9c k\u1ebft th\u00fac, b\u1ea1n kh\u00f4ng th\u1ec3 v\u00e0o l\u1ea1i");
     }
 
     private AssessmentCandidate candidate(AssessmentCandidateStatus status) {

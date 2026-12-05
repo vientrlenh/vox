@@ -16,6 +16,8 @@ import com.sep.vox.application.response.input.framework.CreateFrameworkVersionRe
 import com.sep.vox.domain.model.framework.FrameworkVersion;
 import com.sep.vox.domain.repository.FrameworkRepository;
 import com.sep.vox.domain.repository.FrameworkVersionRepository;
+import com.sep.vox.domain.message.FrameworkMessages;
+import com.sep.vox.domain.message.LocalizedIllegalArgumentException;
 
 @Service
 @RequiredArgsConstructor
@@ -29,11 +31,11 @@ public class CreateFrameworkVersionUseCase implements IUseCase<CreateFrameworkVe
     public CreateFrameworkVersionResponse execute(CreateFrameworkVersionCommand input) {
         CreateFrameworkVersionCommand command = normalize(input);
         if (command.effectiveTo() != null && !command.effectiveTo().isAfter(command.effectiveFrom())) {
-            throw new IllegalArgumentException("The expiry date must be after the effective date");
+            throw new LocalizedIllegalArgumentException(FrameworkMessages.EXPIRY_DATE_MUST_AFTER_EFFECTIVE_DATE);
         }
 
         frameworkRepository.findById(command.frameworkId())
-            .orElseThrow(() -> new ResourceNotFoundException("Framework not found"));
+            .orElseThrow(() -> new ResourceNotFoundException(FrameworkMessages.FRAMEWORK_NOT_FOUND));
 
         FrameworkVersion version = FrameworkVersion.draft(
             command.frameworkId(),
@@ -48,7 +50,7 @@ public class CreateFrameworkVersionUseCase implements IUseCase<CreateFrameworkVe
             FrameworkVersion saved = frameworkVersionRepository.save(version);
             return CreateFrameworkVersionResponseMapper.toResponse(saved.getId());
         } catch (DataConflictException e) {
-            throw new ResourceDuplicatedException("The version or version code already exists in the framework");
+            throw new ResourceDuplicatedException(FrameworkMessages.VERSION_OR_VERSION_CODE_ALREADY_EXISTS);
         }
     }
 

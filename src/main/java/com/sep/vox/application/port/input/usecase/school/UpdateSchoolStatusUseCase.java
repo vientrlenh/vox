@@ -12,6 +12,8 @@ import com.sep.vox.domain.model.user.UserStatus;
 import com.sep.vox.domain.repository.SchoolRepository;
 import com.sep.vox.domain.repository.SchoolUserRepository;
 import com.sep.vox.domain.repository.UserRepository;
+import com.sep.vox.domain.message.SchoolMessages;
+import com.sep.vox.domain.message.LocalizedIllegalArgumentException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -32,13 +34,13 @@ public class UpdateSchoolStatusUseCase implements IUseCase<UpdateSchoolStatusCom
     @Transactional
     public UUID execute(UpdateSchoolStatusCommand command) {
         School school = schoolRepository.findById(command.id())
-                .orElseThrow(() -> new ResourceNotFoundException("No school found with the given ID."));
+                .orElseThrow(() -> new ResourceNotFoundException(SchoolMessages.NO_SCHOOL_FOUND_ID));
 
         requireCallerMayChangeStatusOf(school);
 
         // Avoid a redundant update
         if (school.isActive() == command.isActive()) {
-            throw new IllegalArgumentException("This school is already " + (command.isActive() ? "active" : "deactivated") + ". No update needed.");
+            throw new LocalizedIllegalArgumentException(command.isActive() ? SchoolMessages.SCHOOL_ALREADY_ACTIVE_NO_UPDATE_NEEDED : SchoolMessages.SCHOOL_ALREADY_DEACTIVATED_NO_UPDATE_NEEDED);
         }
 
         school.setActive(command.isActive());
@@ -51,7 +53,7 @@ public class UpdateSchoolStatusUseCase implements IUseCase<UpdateSchoolStatusCom
     private void requireCallerMayChangeStatusOf(School school) {
         UUID currentUserId = userContextPort.getCurrentAuthenticatedUserId();
         if (!userRepository.existsByIdAndStatus(currentUserId, UserStatus.ACTIVE)) {
-            throw new UnauthorizedException("Your account does not exist or has been locked.");
+            throw new UnauthorizedException(SchoolMessages.YOUR_ACCOUNT_DOES_NOT_EXIST_OR);
         }
 
         // SECURITY GUARD: checked through the SchoolUser link
@@ -61,7 +63,7 @@ public class UpdateSchoolStatusUseCase implements IUseCase<UpdateSchoolStatusCom
         if (schoolUserOpt.isPresent()) {
             SchoolUser schoolUser = schoolUserOpt.get();
             if (!schoolUser.getSchoolId().equals(school.getId())) {
-                throw new ForbiddenException("SECURITY: You are not allowed to update the status of another organization's school.");
+                throw new ForbiddenException(SchoolMessages.SECURITY_YOU_ARE_NOT_ALLOWED_UPDATE);
             }
         }
     }

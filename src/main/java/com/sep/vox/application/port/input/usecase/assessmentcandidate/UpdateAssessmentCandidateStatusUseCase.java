@@ -1,5 +1,7 @@
 package com.sep.vox.application.port.input.usecase.assessmentcandidate;
 
+import com.sep.vox.domain.message.AssessmentCandidateMessages;
+import com.sep.vox.domain.message.LocalizedIllegalArgumentException;
 import com.sep.vox.domain.model.assessment.AssessmentCandidate;
 import com.sep.vox.domain.model.assessment.AssessmentSchedule;
 import java.time.Instant;
@@ -44,20 +46,20 @@ public class UpdateAssessmentCandidateStatusUseCase implements IUseCase<UpdateAs
     @Transactional
     public AssessmentCandidateDto execute(UpdateAssessmentCandidateStatusCommand input) {
         AssessmentCandidate candidate = assessmentCandidateRepository.findById(input.candidateId())
-            .orElseThrow(() -> new ResourceNotFoundException("Candidate not found"));
+            .orElseThrow(() -> new ResourceNotFoundException(AssessmentCandidateMessages.CANDIDATE_FOUND));
         Assessment assessment = assessmentRepository.findById(candidate.getAssessmentId())
-            .orElseThrow(() -> new ResourceNotFoundException("Assessment of the candidate not found"));
+            .orElseThrow(() -> new ResourceNotFoundException(AssessmentCandidateMessages.ASSESSMENT_CANDIDATE_FOUND));
         if (candidate.getScheduleId() == null) {
-            throw new IllegalArgumentException("The candidate has not been placed in an assessment schedule");
+            throw new LocalizedIllegalArgumentException(AssessmentCandidateMessages.CANDIDATE_PLACED_ASSESSMENT_SCHEDULE);
         }
 
         UUID currentUserId = userContextPort.getCurrentAuthenticatedUserId();
         if (!hasAttendanceAccess(assessment, candidate.getScheduleId(), currentUserId)) {
-            throw new ForbiddenException("You are not a proctor of this assessment schedule");
+            throw new ForbiddenException(AssessmentCandidateMessages.PROCTOR_ASSESSMENT_SCHEDULE);
         }
 
         AssessmentSchedule schedule = assessmentScheduleRepository.findById(candidate.getScheduleId())
-            .orElseThrow(() -> new ResourceNotFoundException("Assessment schedule of the candidate not found"));
+            .orElseThrow(() -> new ResourceNotFoundException(AssessmentCandidateMessages.ASSESSMENT_SCHEDULE_CANDIDATE_FOUND));
         Instant now = Instant.now();
         requireInsideAttendanceWindow(schedule, now);
 
@@ -71,7 +73,7 @@ public class UpdateAssessmentCandidateStatusUseCase implements IUseCase<UpdateAs
         Instant windowStart = schedule.getStartDate().minus(30, ChronoUnit.MINUTES);
         Instant windowEnd = schedule.getEndDate();
         if (now.isBefore(windowStart) || now.isAfter(windowEnd)) {
-            throw new IllegalArgumentException("Attendance can only be marked from 30 minutes before until the assessment schedule ends");
+            throw new LocalizedIllegalArgumentException(AssessmentCandidateMessages.ATTENDANCE_MARKED_FROM_30_MINUTES_BEFORE);
         }
     }
 

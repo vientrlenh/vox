@@ -1,5 +1,7 @@
 package com.sep.vox.application.port.input.usecase.scoringrule;
 
+import com.sep.vox.domain.message.ScoringRuleMessages;
+
 import com.sep.vox.domain.model.assessmentpolicy.AssessmentPolicy;
 import com.sep.vox.domain.model.user.User;
 import java.util.UUID;
@@ -45,26 +47,26 @@ public class ViewSystemScoringRuleDetailUseCase implements IUseCase<ViewScoringR
     private void requireActiveAccount() {
         UUID currentUserId = userContextPort.getCurrentAuthenticatedUserId();
         User currentUser = userRepository.findById(currentUserId)
-                .orElseThrow(() -> new UnauthorizedException("Account not found."));
+                .orElseThrow(() -> new UnauthorizedException(ScoringRuleMessages.ACCOUNT_NOT_FOUND));
         if (currentUser.getStatus() != UserStatus.ACTIVE) {
-            throw new UnauthorizedException("The account has been locked.");
+            throw new UnauthorizedException(ScoringRuleMessages.ACCOUNT_HAS_BEEN_LOCKED);
         }
     }
 
     private ScoringRule requireRuleOfPolicy(UUID ruleId, UUID policyId) {
         ScoringRule rule = scoringRuleRepository.findById(ruleId)
-                .orElseThrow(() -> new ResourceNotFoundException("Scoring Rule not found."));
+                .orElseThrow(() -> new ResourceNotFoundException(ScoringRuleMessages.SCORING_RULE_NOT_FOUND));
         if (!rule.getPolicyId().equals(policyId)) {
-            throw new ForbiddenException("SECURITY: This Scoring Rule does not belong to the specified Assessment Policy.");
+            throw new ForbiddenException(ScoringRuleMessages.SECURITY_SCORING_RULE_DOES_NOT_BELONG);
         }
         return rule;
     }
 
     private void requireSystemPolicy(UUID policyId) {
         AssessmentPolicy policy = assessmentPolicyRepository.findById(policyId)
-                .orElseThrow(() -> new ResourceNotFoundException("Assessment Policy not found."));
+                .orElseThrow(() -> new ResourceNotFoundException(ScoringRuleMessages.ASSESSMENT_POLICY_NOT_FOUND));
         if (policy.getSchoolId() != null) {
-            throw new ForbiddenException("Cannot view the Scoring Rules of an Assessment Policy that belongs to a school.");
+            throw new ForbiddenException(ScoringRuleMessages.CANNOT_VIEW_SCORING_RULES_ASSESSMENT_POLICY);
         }
     }
 

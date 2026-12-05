@@ -24,6 +24,8 @@ import com.sep.vox.domain.model.assessment.Assessment;
 import com.sep.vox.domain.repository.AssessmentBlueprintRepository;
 import com.sep.vox.domain.repository.AssessmentRepository;
 import com.sep.vox.domain.repository.SchoolUserRepository;
+import com.sep.vox.domain.message.AssessmentMessages;
+import com.sep.vox.domain.message.LocalizedIllegalArgumentException;
 
 @Service
 @RequiredArgsConstructor
@@ -83,16 +85,16 @@ public class CreateAssessmentUseCase implements IUseCase<CreateAssessmentCommand
             .anyMatch(role -> "SCHOOL_ADMIN".equals(role.roleCode()));
 
         if (!schoolAdmin || currentSchoolId == null) {
-            throw new ForbiddenException("Access denied");
+            throw new ForbiddenException(AssessmentMessages.ACCESS_DENIED);
         }
         return currentSchoolId;
     }
 
     private void requireBlueprintInSchool(UUID blueprintId, UUID currentSchoolId) {
         AssessmentBlueprint blueprint = assessmentBlueprintRepository.findById(blueprintId)
-            .orElseThrow(() -> new ResourceNotFoundException("Assessment blueprint not found"));
+            .orElseThrow(() -> new ResourceNotFoundException(AssessmentMessages.ASSESSMENT_BLUEPRINT_NOT_FOUND));
         if (!currentSchoolId.equals(blueprint.getSchoolId())) {
-            throw new ForbiddenException("The blueprint does not belong to the current school");
+            throw new ForbiddenException(AssessmentMessages.BLUEPRINT_DOES_NOT_BELONG_CURRENT_SCHOOL);
         }
     }
 
@@ -126,10 +128,10 @@ public class CreateAssessmentUseCase implements IUseCase<CreateAssessmentCommand
      */
     private void validateOpenClose(Instant open, Instant close, UUID schoolId) {
         if (open == null || close == null) {
-            throw new IllegalArgumentException("An assessment must have an opening time and a closing time");
+            throw new LocalizedIllegalArgumentException(AssessmentMessages.ASSESSMENT_MUST_OPENING_TIME_CLOSING_TIME);
         }
         if (!open.isBefore(close)) {
-            throw new IllegalArgumentException("The opening time must be earlier than the closing time");
+            throw new LocalizedIllegalArgumentException(AssessmentMessages.OPENING_TIME_MUST_EARLIER_THAN_CLOSING);
         }
         subscriptionPeriodGuardService.requireWithinSubscriptionPeriod(schoolId, open, close);
     }

@@ -1,5 +1,7 @@
 package com.sep.vox.application.port.input.usecase.question;
 
+import com.sep.vox.domain.message.QuestionMessages;
+import com.sep.vox.domain.message.LocalizedIllegalArgumentException;
 import com.sep.vox.application.response.output.ParseImportFileResult;
 import com.sep.vox.domain.model.question.QuestionBank;
 import com.sep.vox.domain.model.question.QuestionTopic;
@@ -83,15 +85,14 @@ public class PreviewQuestionImportFromFileUseCase
      */
     private boolean requireValidSelection(PreviewQuestionImportFromFileCommand input) {
         if (input == null || input.file() == null) {
-            throw new IllegalArgumentException("The import file must not be empty");
+            throw new LocalizedIllegalArgumentException(QuestionMessages.IMPORT_FILE_MUST_NOT_EMPTY);
         }
         // Leaving BOTH empty means bulk mode: every row of the file declares its own bank code and topic code,
         // so one file can spread over several topics. Declaring one without the other has no clear intent,
         // so it is rejected instead of guessed.
         boolean bulkMode = input.questionBankId() == null && input.questionTopicId() == null;
         if (!bulkMode && (input.questionBankId() == null || input.questionTopicId() == null)) {
-            throw new IllegalArgumentException(
-                "Select both the question bank and the topic, or leave both empty for a bulk import");
+            throw new LocalizedIllegalArgumentException(QuestionMessages.SELECT_BOTH_QUESTION_BANK_TOPIC_LEAVE);
         }
         return bulkMode;
     }
@@ -110,22 +111,22 @@ public class PreviewQuestionImportFromFileUseCase
             return null;
         }
         if (currentSchoolId == null) {
-            throw new ForbiddenException("Access denied");
+            throw new ForbiddenException(QuestionMessages.ACCESS_DENIED);
         }
         return currentSchoolId;
     }
 
     private UUID resolveSelectedSessionSchoolId(PreviewQuestionImportFromFileCommand input, UUID currentUserId) {
         QuestionBank questionBank = questionBankRepository.findById(input.questionBankId())
-            .orElseThrow(() -> new ResourceNotFoundException("Question bank not found"));
+            .orElseThrow(() -> new ResourceNotFoundException(QuestionMessages.QUESTION_BANK_NOT_FOUND));
         QuestionTopic questionTopic = questionTopicRepository.findById(input.questionTopicId())
-            .orElseThrow(() -> new ResourceNotFoundException("Question topic not found"));
+            .orElseThrow(() -> new ResourceNotFoundException(QuestionMessages.QUESTION_TOPIC_NOT_FOUND));
 
         if (!questionTopic.getQuestionBankId().equals(questionBank.getId())) {
-            throw new IllegalArgumentException("The topic does not belong to the selected question bank");
+            throw new LocalizedIllegalArgumentException(QuestionMessages.TOPIC_DOES_NOT_BELONG_SELECTED_QUESTION);
         }
         if (questionTopic.getStatus() != QuestionTopicStatus.PUBLISHED) {
-            throw new IllegalArgumentException("Questions can only be imported into a topic in PUBLISHED status");
+            throw new LocalizedIllegalArgumentException(QuestionMessages.QUESTIONS_IMPORTED_INTO_TOPIC_PUBLISHED_STATUS);
         }
         questionEditAccessService.requireCreationAccess(questionBank, currentUserId);
         return questionBank.getOwnerType() == QuestionBankOwnerType.SCHOOL

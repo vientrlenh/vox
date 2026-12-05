@@ -18,6 +18,8 @@ import com.sep.vox.domain.model.framework.FrameworkVersion;
 import com.sep.vox.domain.model.framework.FrameworkVersionStatus;
 import com.sep.vox.domain.repository.FrameworkResultBandRepository;
 import com.sep.vox.domain.repository.FrameworkVersionRepository;
+import com.sep.vox.domain.message.FrameworkMessages;
+import com.sep.vox.domain.message.LocalizedIllegalArgumentException;
 
 @Service
 @RequiredArgsConstructor
@@ -39,7 +41,7 @@ public class UpdateFrameworkResultBandUseCase
         try {
             frameworkResultBandRepository.save(band);
         } catch (DataConflictException e) {
-            throw new IllegalArgumentException("The result code or label already exists for this version", e);
+            throw new LocalizedIllegalArgumentException(FrameworkMessages.RESULT_CODE_OR_LABEL_ALREADY_EXISTS);
         }
 
         return band.getId();
@@ -47,23 +49,23 @@ public class UpdateFrameworkResultBandUseCase
 
     private FrameworkVersion getVersion(UpdateFrameworkResultBandCommand command) {
         return frameworkVersionRepository.findById(command.versionId())
-            .orElseThrow(() -> new ResourceNotFoundException("Framework version not found"));
+            .orElseThrow(() -> new ResourceNotFoundException(FrameworkMessages.FRAMEWORK_VERSION_NOT_FOUND));
     }
 
     private FrameworkResultBand getBand(UpdateFrameworkResultBandCommand command) {
         return frameworkResultBandRepository.findById(command.bandId())
-            .orElseThrow(() -> new ResourceNotFoundException("Result band not found"));
+            .orElseThrow(() -> new ResourceNotFoundException(FrameworkMessages.RESULT_BAND_NOT_FOUND));
     }
 
     private void checkValidRequest(UpdateFrameworkResultBandCommand command, FrameworkVersion version, FrameworkResultBand band) {
         if (!version.getFrameworkId().equals(command.frameworkId()))
-            throw new IllegalArgumentException("The version does not belong to this framework");
+            throw new LocalizedIllegalArgumentException(FrameworkMessages.VERSION_DOES_NOT_BELONG_FRAMEWORK);
 
         if (version.getStatus() != FrameworkVersionStatus.DRAFT)
-            throw new IllegalArgumentException("Result bands can only be updated while the version is in DRAFT status");
+            throw new LocalizedIllegalArgumentException(FrameworkMessages.RESULT_BANDS_CAN_ONLY_UPDATED_WHILE);
 
         if (!band.getFrameworkVersionId().equals(command.versionId()))
-            throw new IllegalArgumentException("The result band does not belong to this version");
+            throw new LocalizedIllegalArgumentException(FrameworkMessages.RESULT_BAND_DOES_NOT_BELONG_VERSION);
 
         requireUniqueCodeAndLabel(command);
         requireOrderKeepsSequenceContinuous(command);
@@ -73,10 +75,10 @@ public class UpdateFrameworkResultBandUseCase
         String safeCode = StringNormalization.normalizeCode(command.code());
         String safeLabel = StringNormalization.trimAndCollapseSpaces(command.label());
         if (frameworkResultBandRepository.existsByFrameworkVersionIdAndCodeAndIdNot(command.versionId(), safeCode, command.bandId())) {
-            throw new IllegalArgumentException("Result code already exists");
+            throw new LocalizedIllegalArgumentException(FrameworkMessages.RESULT_CODE_ALREADY_EXISTS);
         }
         if (frameworkResultBandRepository.existsByFrameworkVersionIdAndLabelAndIdNot(command.versionId(), safeLabel, command.bandId())) {
-            throw new IllegalArgumentException("Result label already exists");
+            throw new LocalizedIllegalArgumentException(FrameworkMessages.RESULT_LABEL_ALREADY_EXISTS);
         }
     }
 
@@ -87,12 +89,12 @@ public class UpdateFrameworkResultBandUseCase
                 .map(frb -> frb.getOrder())
                 .collect(Collectors.toSet());
         if (!otherOrders.add(command.order())) {
-            throw new IllegalArgumentException("Duplicate result band order: " + command.order());
+            throw new LocalizedIllegalArgumentException(FrameworkMessages.DUPLICATE_RESULT_BAND_ORDER, String.valueOf(command.order()));
         }
         int expectedOrder = otherOrders.size();
         for (int i = 1; i <= expectedOrder; i++) {
             if (!otherOrders.contains(i)) {
-                throw new IllegalArgumentException("Result band order must increase continuously from 1 without skipping a number");
+                throw new LocalizedIllegalArgumentException(FrameworkMessages.RESULT_BAND_ORDER_MUST_INCREASE_CONTINUOUSLY);
             }
         }
     }

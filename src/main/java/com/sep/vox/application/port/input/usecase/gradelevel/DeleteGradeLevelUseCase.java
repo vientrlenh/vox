@@ -13,6 +13,8 @@ import com.sep.vox.domain.model.user.UserStatus;
 import com.sep.vox.domain.repository.GradeLevelRepository;
 import com.sep.vox.domain.repository.SchoolGradeRepository;
 import com.sep.vox.domain.repository.UserRepository;
+import com.sep.vox.domain.message.GradeLevelMessages;
+import com.sep.vox.domain.message.LocalizedIllegalArgumentException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -34,13 +36,13 @@ public class DeleteGradeLevelUseCase implements IUseCase<DeleteGradeLevelCommand
         requireActiveSystemAdmin();
 
         GradeLevel gradeLevel = gradeLevelRepository.findById(command.id())
-                .orElseThrow(() -> new ResourceNotFoundException("Grade level not found for the given ID."));
+                .orElseThrow(() -> new ResourceNotFoundException(GradeLevelMessages.GRADE_LEVEL_NOT_FOUND_ID));
 
         // A grade level that was already soft-deleted (INACTIVE) counts as non-existent.
         // Do NOT deleteById here: this runs inside @Transactional, so the throw rolls back
         // and the hard delete would never really happen (an old bug).
         if (gradeLevel.getStatus() != GradeLevelStatus.ACTIVE) {
-            throw new ResourceNotFoundException("Grade level not found.");
+            throw new ResourceNotFoundException(GradeLevelMessages.GRADE_LEVEL_NOT_FOUND);
         }
 
         rejectWhenUsedBySchools(gradeLevel);
@@ -55,10 +57,10 @@ public class DeleteGradeLevelUseCase implements IUseCase<DeleteGradeLevelCommand
     private void requireActiveSystemAdmin() {
         UUID currentUserId = userContextPort.getCurrentAuthenticatedUserId();
         if (!userRepository.existsByIdAndStatus(currentUserId, UserStatus.ACTIVE)) {
-            throw new UnauthorizedException("The account does not exist or has been locked.");
+            throw new UnauthorizedException(GradeLevelMessages.ACCOUNT_DOES_NOT_EXIST_OR_LOCKED);
         }
         if (!userContextPort.isSystemAdmin()) {
-            throw new ForbiddenException("Only a system admin can delete a grade level.");
+            throw new ForbiddenException(GradeLevelMessages.ONLY_SYSTEM_ADMIN_CAN_DELETE_GRADE);
         }
     }
 
@@ -68,7 +70,7 @@ public class DeleteGradeLevelUseCase implements IUseCase<DeleteGradeLevelCommand
         boolean isUsed = schoolGradeRepository.existsByGradeLevelIdAndStatusNot(
                 gradeLevel.getId(), SchoolGradeStatus.ARCHIVED.name());
         if (isUsed) {
-            throw new IllegalArgumentException("Cannot delete because schools are using this grade level.");
+            throw new LocalizedIllegalArgumentException(GradeLevelMessages.CANNOT_DELETE_BECAUSE_SCHOOLS_ARE_USING);
         }
     }
 }

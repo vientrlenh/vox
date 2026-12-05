@@ -1,5 +1,7 @@
 package com.sep.vox.application.port.input.usecase.schoolgrade;
 
+import com.sep.vox.domain.message.LocalizedIllegalArgumentException;
+import com.sep.vox.domain.message.SchoolGradeMessages;
 import com.sep.vox.application.common.StringNormalization;
 import com.sep.vox.application.exception.ForbiddenException;
 import com.sep.vox.application.exception.ResourceNotFoundException;
@@ -32,7 +34,7 @@ public class UpdateSchoolGradeUseCase implements IUseCase<UpdateSchoolGradeComma
     @Transactional
     public UUID execute(UpdateSchoolGradeCommand command) {
         SchoolGrade grade = schoolGradeRepository.findById(command.schoolGradeId())
-                .orElseThrow(() -> new ResourceNotFoundException("School year/course (School Grade) not found."));
+                .orElseThrow(() -> new ResourceNotFoundException(SchoolGradeMessages.SCHOOL_YEAR_COURSE_SCHOOL_GRADE_NOT));
 
         // school_grades carries schoolId directly -- the grade level no longer has to serve as a "bridge".
 
@@ -42,7 +44,7 @@ public class UpdateSchoolGradeUseCase implements IUseCase<UpdateSchoolGradeComma
         int updatedRows = updateAtomically(command);
 
         if (updatedRows == 0) {
-            throw new ResourceNotFoundException("Update failed or no information changed.");
+            throw new ResourceNotFoundException(SchoolGradeMessages.UPDATE_FAILED_OR_NO_INFORMATION_CHANGED);
         }
 
         return command.schoolGradeId();
@@ -52,16 +54,16 @@ public class UpdateSchoolGradeUseCase implements IUseCase<UpdateSchoolGradeComma
         // exists call instead of loading the user, for performance
         UUID currentUserId = userContextPort.getCurrentAuthenticatedUserId();
         if (!userRepository.existsByIdAndStatus(currentUserId, UserStatus.ACTIVE)) {
-            throw new UnauthorizedException("The account does not exist or has been locked.");
+            throw new UnauthorizedException(SchoolGradeMessages.ACCOUNT_DOES_NOT_EXIST_OR_HAS);
         }
 
         // SECURITY GUARD: check the school user's rights (a system admin skips it)
         if (!userContextPort.isSystemAdmin()) {
             SchoolUser schoolUser = schoolUserRepository.findByUserId(currentUserId)
-                .orElseThrow(() -> new ForbiddenException("SECURITY: You are not allowed to edit another school's data."));
+                .orElseThrow(() -> new ForbiddenException(SchoolGradeMessages.SECURITY_YOU_NOT_ALLOWED_EDIT_ANOTHER));
             // Compare the user's SchoolId with the SchoolId of this school grade
             if (!schoolUser.getSchoolId().equals(grade.getSchoolId())) {
-                throw new ForbiddenException("SECURITY: You are not allowed to edit another school's data.");
+                throw new ForbiddenException(SchoolGradeMessages.SECURITY_YOU_NOT_ALLOWED_EDIT_ANOTHER);
             }
         }
     }
@@ -71,7 +73,7 @@ public class UpdateSchoolGradeUseCase implements IUseCase<UpdateSchoolGradeComma
         LocalDate endDate = (command.endDate() != null) ? command.endDate() : grade.getEndDate();
 
         if (startDate != null && endDate != null && !startDate.isBefore(endDate)) {
-            throw new IllegalArgumentException("The start date must fall before the end date.");
+            throw new LocalizedIllegalArgumentException(SchoolGradeMessages.START_DATE_MUST_FALL_BEFORE_END);
         }
     }
 

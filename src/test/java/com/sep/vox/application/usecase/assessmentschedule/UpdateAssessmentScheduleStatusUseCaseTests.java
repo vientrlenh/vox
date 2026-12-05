@@ -19,6 +19,9 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 
+import com.sep.vox.domain.message.AssessmentScheduleMessages;
+import com.sep.vox.support.MessageTestSupport;
+import com.sep.vox.domain.message.Localizable;
 import com.sep.vox.application.exception.ResourceDuplicatedException;
 import com.sep.vox.application.port.input.command.assessmentschedule.UpdateAssessmentScheduleStatusCommand;
 import com.sep.vox.application.port.input.service.AssessmentScheduleCandidateConflictValidator;
@@ -131,7 +134,10 @@ class UpdateAssessmentScheduleStatusUseCaseTests {
 
         assertThatThrownBy(() -> useCase.execute(command("PUBLISH", null)))
             .isInstanceOf(IllegalArgumentException.class)
-            .hasMessageContaining("There are still 1 students not assigned a paper");
+            .hasMessage(AssessmentScheduleMessages.THERE_STILL_STUDENTS_NOT_ASSIGNED_PAPER.key())
+            .satisfies(error -> assertThat(((Localizable) error).messageArgs()).containsExactly(1L));
+        assertThat(MessageTestSupport.text(AssessmentScheduleMessages.THERE_STILL_STUDENTS_NOT_ASSIGNED_PAPER, MessageTestSupport.ENGLISH, 1L)).isEqualTo("There are still 1 students not assigned a paper, so the assessment schedule cannot be published");
+        assertThat(MessageTestSupport.text(AssessmentScheduleMessages.THERE_STILL_STUDENTS_NOT_ASSIGNED_PAPER, MessageTestSupport.VIETNAMESE, 1L)).isEqualTo("V\u1eabn c\u00f2n 1 h\u1ecdc sinh ch\u01b0a \u0111\u01b0\u1ee3c g\u00e1n \u0111\u1ec1 thi n\u00ean kh\u00f4ng th\u1ec3 c\u00f4ng b\u1ed1 l\u1ecbch thi");
         verify(assessmentScheduleRepository, never()).save(any());
     }
 
@@ -143,7 +149,9 @@ class UpdateAssessmentScheduleStatusUseCaseTests {
 
         assertThatThrownBy(() -> useCase.execute(command("PUBLISH", null)))
             .isInstanceOf(IllegalArgumentException.class)
-            .hasMessageContaining("The assessment schedule has no candidate");
+            .hasMessage(AssessmentScheduleMessages.ASSESSMENT_SCHEDULE_HAS_NO_CANDIDATE_SO.key());
+        assertThat(MessageTestSupport.text(AssessmentScheduleMessages.ASSESSMENT_SCHEDULE_HAS_NO_CANDIDATE_SO, MessageTestSupport.ENGLISH)).isEqualTo("The assessment schedule has no candidate, so it cannot be published");
+        assertThat(MessageTestSupport.text(AssessmentScheduleMessages.ASSESSMENT_SCHEDULE_HAS_NO_CANDIDATE_SO, MessageTestSupport.VIETNAMESE)).isEqualTo("L\u1ecbch thi ch\u01b0a c\u00f3 th\u00ed sinh n\u00e0o n\u00ean kh\u00f4ng th\u1ec3 c\u00f4ng b\u1ed1");
         verify(assessmentScheduleRepository, never()).save(any());
     }
 

@@ -1,5 +1,7 @@
 package com.sep.vox.application.port.input.usecase.subscription;
 
+import com.sep.vox.domain.message.SubscriptionMessages;
+import com.sep.vox.domain.message.LocalizedIllegalArgumentException;
 import com.sep.vox.domain.model.subscription.SubscriptionPlan;
 import java.util.UUID;
 
@@ -27,7 +29,7 @@ public class PublishSubscriptionPlanUseCase implements IUseCase<PublishSubscript
     @Transactional
     public UUID execute(PublishSubscriptionPlanCommand input) {
         SubscriptionPlan plan = subscriptionPlanRepository.findById(input.subscriptionPlanId())
-            .orElseThrow(() -> new ResourceNotFoundException("Plan not found"));
+            .orElseThrow(() -> new ResourceNotFoundException(SubscriptionMessages.PLAN_NOT_FOUND));
 
         requireDraft(plan);
         requireAtLeastOneQuota(plan);
@@ -46,7 +48,7 @@ public class PublishSubscriptionPlanUseCase implements IUseCase<PublishSubscript
     // To sell again, create a new plan.
     private void requireDraft(SubscriptionPlan plan) {
         if (plan.getStatus() != SubscriptionPlanStatus.DRAFT) {
-            throw new IllegalArgumentException("Only a plan in DRAFT status can be published.");
+            throw new LocalizedIllegalArgumentException(SubscriptionMessages.PLAN_DRAFT_STATUS_PUBLISHED);
         }
     }
 
@@ -57,7 +59,7 @@ public class PublishSubscriptionPlanUseCase implements IUseCase<PublishSubscript
     // anything, and the error only shows up when grading.
     private void requireAtLeastOneQuota(SubscriptionPlan plan) {
         if (subscriptionPlanQuotaRepository.findBySubscriptionPlanId(plan.getId()).isEmpty()) {
-            throw new IllegalArgumentException("A plan must have at least one quota before it is published.");
+            throw new LocalizedIllegalArgumentException(SubscriptionMessages.PLAN_MUST_HAVE_LEAST_ONE_QUOTA_BEFORE_PUBLISHED);
         }
     }
 

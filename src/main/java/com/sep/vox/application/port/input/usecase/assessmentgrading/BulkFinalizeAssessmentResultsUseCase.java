@@ -1,6 +1,8 @@
 package com.sep.vox.application.port.input.usecase.assessmentgrading;
 
 import com.sep.vox.application.query.dto.BulkFinalizePreviewInfo;
+import com.sep.vox.domain.message.AssessmentGradingMessages;
+import com.sep.vox.domain.message.LocalizedIllegalArgumentException;
 import com.sep.vox.domain.model.assessment.Assessment;
 import com.sep.vox.domain.model.assessment.AssessmentGradingAssignment;
 import java.time.Instant;
@@ -114,7 +116,7 @@ public class BulkFinalizeAssessmentResultsUseCase
 
     private Assessment requireAuthorizedAssessment(UUID assessmentId, UUID currentUserId) {
         Assessment assessment = assessmentRepository.findById(assessmentId)
-            .orElseThrow(() -> new ResourceNotFoundException("Assessment not found."));
+            .orElseThrow(() -> new ResourceNotFoundException(AssessmentGradingMessages.ASSESSMENT_NOT_FOUND));
         // A class test: the school does not grade it, so if only the school admin could close the
         // books the teacher would be stuck -- publishing results requires EVERY attempt to be RELEASED
         // or INVALID (UpdateAssessmentStatusUseCase.requirePublishReadiness).
@@ -132,9 +134,7 @@ public class BulkFinalizeAssessmentResultsUseCase
      */
     private void requireNoOpenAppeals(BulkFinalizePreviewInfo preview) {
         if (preview.openAppeals() > 0) {
-            throw new IllegalArgumentException(
-                "The assessment still has " + preview.openAppeals() + " unfinished appeals. "
-                    + "Resolve or reject these appeals before finalizing.");
+            throw new LocalizedIllegalArgumentException(AssessmentGradingMessages.ASSESSMENT_STILL_UNFINISHED_APPEALS_RESOLVE_REJECT, String.valueOf(preview.openAppeals()));
         }
     }
 
@@ -142,13 +142,11 @@ public class BulkFinalizeAssessmentResultsUseCase
             List<AssessmentCandidateResult> results, BulkFinalizePreviewInfo preview, boolean releasePendingWithAiScores) {
         Map<AssessmentCandidateResultStatus, Integer> blocking = countBlocking(results);
         if (!blocking.isEmpty()) {
-            throw new IllegalArgumentException(describeBlocking(blocking));
+            throw new LocalizedIllegalArgumentException(
+                AssessmentGradingMessages.ASSESSMENT_STILL_HAS_BLOCKING_SUBMISSIONS, describeBlockingCounts(blocking));
         }
         if (!preview.isClean() && !releasePendingWithAiScores) {
-            throw new IllegalArgumentException(
-                "The assessment still has " + preview.pendingUnassigned() + " submissions that nobody has graded and "
-                    + preview.pendingAssigned() + " submissions that are partly graded. "
-                    + "Finish them, or confirm publishing with the current AI score.");
+            throw new LocalizedIllegalArgumentException(AssessmentGradingMessages.ASSESSMENT_STILL_SUBMISSIONS_NOBODY_GRADED_SUBMISSIONS, String.valueOf(preview.pendingUnassigned()), String.valueOf(preview.pendingAssigned()));
         }
     }
 
@@ -231,15 +229,14 @@ public class BulkFinalizeAssessmentResultsUseCase
      * Lists EVERYTHING that is blocking in one message: reporting them one at a time forces the admin to click again
      * many times before knowing what is left to handle.
      */
-    private String describeBlocking(Map<AssessmentCandidateResultStatus, Integer> counts) {
+    private String describeBlockingCounts(Map<AssessmentCandidateResultStatus, Integer> counts) {
         List<String> parts = new ArrayList<String>();
         counts.forEach((status, count) -> parts.add(switch (status) {
             case APPEALED -> count + " submissions with an appeal awaiting processing";
             case RE_GRADING -> count + " submissions being graded on appeal";
             default -> count + " submissions in status " + status.name();
         }));
-        return "The assessment still has " + String.join(", ", parts)
-            + ". Finalization does not decide score disputes for you: resolve these submissions first.";
+        return String.join(", ", parts);
     }
 
     private record ReleaseOutcome(

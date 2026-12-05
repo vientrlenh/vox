@@ -12,6 +12,7 @@ import com.sep.vox.domain.dto.UserDto;
 import com.sep.vox.domain.mapper.UserDtoMapper;
 import com.sep.vox.domain.model.user.UserStatus;
 import com.sep.vox.domain.repository.UserRepository;
+import com.sep.vox.domain.message.UserMessages;
 
 @Service
 @RequiredArgsConstructor
@@ -24,7 +25,7 @@ public class ViewProfileUseCase implements IUseCase<Void, UserDto>{
     public UserDto execute(Void input) {
         UUID userId = userContextPort.getCurrentAuthenticatedUserId();
         User user = userRepository.findByIdAndStatus(userId, UserStatus.ACTIVE)
-            .orElseThrow(() -> new ResourceNotFoundException("The requested user was not found"));
+            .orElseThrow(() -> new ResourceNotFoundException(UserMessages.REQUESTED_USER_WAS_NOT_FOUND));
         
         return UserDtoMapper.toUserDto(user);
     }

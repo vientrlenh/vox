@@ -1,5 +1,7 @@
 package com.sep.vox.application.port.input.usecase.subscription;
 
+import com.sep.vox.domain.message.SubscriptionMessages;
+import com.sep.vox.domain.message.LocalizedIllegalArgumentException;
 import java.time.Instant;
 import java.time.format.DateTimeFormatter;
 import java.util.UUID;
@@ -52,10 +54,10 @@ public class CancelSchoolSubscriptionUseCase implements IUseCase<Void, UUID> {
         UUID schoolId = userContextPort.getCurrentSchoolId();
 
         SchoolSubscription subscription = schoolSubscriptionRepository.findActiveBySchoolId(schoolId)
-            .orElseThrow(() -> new ResourceNotFoundException("The school has no active subscription to cancel."));
+            .orElseThrow(() -> new ResourceNotFoundException(SubscriptionMessages.SCHOOL_HAS_NO_ACTIVE_SUBSCRIPTION_CANCEL));
 
         if (subscription.getCancelledAt() != null) {
-            throw new IllegalArgumentException("The subscription was already cancelled.");
+            throw new LocalizedIllegalArgumentException(SubscriptionMessages.SUBSCRIPTION_ALREADY_CANCELLED);
         }
 
         Instant now = Instant.now();
@@ -71,9 +73,7 @@ public class CancelSchoolSubscriptionUseCase implements IUseCase<Void, UUID> {
     private void requireNoQueuedPeriod(UUID schoolId, Instant now, UUID inForceId) {
         SchoolSubscription queued = queuedPeriod(schoolId, now, inForceId);
         if (queued != null) {
-            throw new IllegalArgumentException(
-                "The school has paid for a following period (running until " + DISPLAY_DATE.format(queued.getEndDate())
-                    + "), so it cannot be marked as cancelled. Please contact support if you want to stop early.");
+            throw new LocalizedIllegalArgumentException(SubscriptionMessages.SCHOOL_HAS_PAID_FOLLOWING_PERIOD_RUNNING_UNTIL_SO, String.valueOf(DISPLAY_DATE.format(queued.getEndDate())));
         }
     }
 

@@ -12,6 +12,7 @@ import com.sep.vox.application.port.input.usecase.IUseCase;
 import com.sep.vox.application.response.input.schooldirectory.CreateSchoolDirectoryResponse;
 import com.sep.vox.domain.model.school.SchoolDirectory;
 import com.sep.vox.domain.repository.SchoolDirectoryRepository;
+import com.sep.vox.domain.message.SchoolDirectoryMessages;
 
 @Service
 @RequiredArgsConstructor
@@ -25,7 +26,7 @@ public class CreateSchoolDirectoryUseCase implements IUseCase<CreateSchoolDirect
         CreateSchoolDirectoryCommand command = normalize(input);
 
         if (schoolDirectoryRepository.existsByCode(command.code())) {
-            throw new ResourceDuplicatedException("This school code already exists in the system directory");
+            throw new ResourceDuplicatedException(SchoolDirectoryMessages.SCHOOL_CODE_ALREADY_EXISTS_SYSTEM_DIRECTORY);
         }
 
         SchoolDirectory directory = SchoolDirectory.createByAdmin(

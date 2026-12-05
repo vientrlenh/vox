@@ -1,5 +1,7 @@
 package com.sep.vox.application.port.input.usecase.assessmentsession;
 
+import com.sep.vox.domain.message.AssessmentSessionMessages;
+import com.sep.vox.domain.message.LocalizedIllegalArgumentException;
 import com.sep.vox.domain.model.assessment.Assessment;
 import com.sep.vox.domain.model.assessment.AssessmentCandidate;
 import com.sep.vox.domain.model.assessment.AssessmentCandidateResult;
@@ -55,13 +57,13 @@ public class DecideAssessmentCandidateResultOutcomeUseCase
     @Transactional
     public UUID execute(DecideAssessmentCandidateResultOutcomeCommand input) {
         AssessmentCandidateResult result = assessmentCandidateResultRepository.findById(input.candidateResultId())
-            .orElseThrow(() -> new ResourceNotFoundException("Submission result not found"));
+            .orElseThrow(() -> new ResourceNotFoundException(AssessmentSessionMessages.SUBMISSION_RESULT_NOT_FOUND));
         AssessmentSession session = assessmentSessionRepository.findById(result.getSessionId())
-            .orElseThrow(() -> new ResourceNotFoundException("Assessment session of this result not found"));
+            .orElseThrow(() -> new ResourceNotFoundException(AssessmentSessionMessages.ASSESSMENT_SESSION_RESULT_NOT_FOUND));
         AssessmentCandidate candidate = assessmentCandidateRepository.findById(session.getCandidateId())
-            .orElseThrow(() -> new ResourceNotFoundException("Candidate of this result not found"));
+            .orElseThrow(() -> new ResourceNotFoundException(AssessmentSessionMessages.CANDIDATE_RESULT_NOT_FOUND));
         Assessment assessment = assessmentRepository.findById(session.getAssessmentId())
-            .orElseThrow(() -> new ResourceNotFoundException("Assessment of this result not found"));
+            .orElseThrow(() -> new ResourceNotFoundException(AssessmentSessionMessages.ASSESSMENT_RESULT_NOT_FOUND));
 
         moderationAccessService.authorize(assessment, candidate);
         requireDecidable(input, assessment, result);
@@ -81,14 +83,14 @@ public class DecideAssessmentCandidateResultOutcomeUseCase
     private void requireDecidable(
         DecideAssessmentCandidateResultOutcomeCommand input, Assessment assessment, AssessmentCandidateResult result) {
         if (assessment.getStatus() != AssessmentStatus.RESULTS_PUBLISHED) {
-            throw new IllegalArgumentException("Pass/fail can only be decided after the assessment results have been published");
+            throw new LocalizedIllegalArgumentException(AssessmentSessionMessages.PASS_FAIL_CAN_ONLY_DECIDED_AFTER);
         }
         if (result.getStatus() != AssessmentCandidateResultStatus.FINAL) {
-            throw new IllegalArgumentException("Pass/fail can only be decided for a result in the FINAL status");
+            throw new LocalizedIllegalArgumentException(AssessmentSessionMessages.PASS_FAIL_CAN_ONLY_DECIDED_RESULT);
         }
         if (input.decision() != AssessmentCandidateResultStatus.PASSED
                 && input.decision() != AssessmentCandidateResultStatus.FAILED) {
-            throw new IllegalArgumentException("Invalid decision, only PASSED or FAILED is accepted");
+            throw new LocalizedIllegalArgumentException(AssessmentSessionMessages.INVALID_DECISION_ONLY_PASSED_FAILED_ACCEPTED);
         }
     }
 

@@ -1,5 +1,6 @@
 package com.sep.vox.application.port.input.usecase.question;
 
+import com.sep.vox.domain.message.QuestionMessages;
 import com.sep.vox.domain.model.question.Question;
 import com.sep.vox.domain.model.question.QuestionBank;
 
@@ -37,9 +38,9 @@ public class DeleteQuestionUseCase implements IUseCase<DeleteQuestionCommand, De
         UUID currentUserId = userContextPort.getCurrentAuthenticatedUserId();
 
         Question question = questionRepository.findById(input.questionId())
-            .orElseThrow(() -> new ResourceNotFoundException("Question not found"));
+            .orElseThrow(() -> new ResourceNotFoundException(QuestionMessages.QUESTION_NOT_FOUND));
         QuestionBank bank = questionBankRepository.findById(question.getQuestionBankId())
-            .orElseThrow(() -> new ResourceNotFoundException("Question bank not found"));
+            .orElseThrow(() -> new ResourceNotFoundException(QuestionMessages.QUESTION_BANK_NOT_FOUND));
 
         boolean owner = question.isCreatedBy(currentUserId);
         boolean usedInAssessment = questionRepository.existsUsedInAssessment(question.getId());
@@ -79,7 +80,7 @@ public class DeleteQuestionUseCase implements IUseCase<DeleteQuestionCommand, De
             && currentSchoolId != null
             && currentSchoolId.equals(bank.getSchoolId());
         if (!systemAdminOnSystemBank && !schoolAdminOnSchoolBank) {
-            throw new ForbiddenException("Access denied");
+            throw new ForbiddenException(QuestionMessages.ACCESS_DENIED);
         }
     }
 }

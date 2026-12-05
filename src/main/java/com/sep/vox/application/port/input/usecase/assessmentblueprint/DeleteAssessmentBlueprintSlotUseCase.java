@@ -19,6 +19,8 @@ import com.sep.vox.domain.repository.AssessmentBlueprintRepository;
 import com.sep.vox.domain.repository.AssessmentBlueprintSlotRepository;
 import com.sep.vox.domain.repository.AssessmentBlueprintVersionRepository;
 import com.sep.vox.domain.repository.SchoolUserRepository;
+import com.sep.vox.domain.message.AssessmentBlueprintMessages;
+import com.sep.vox.domain.message.LocalizedIllegalArgumentException;
 
 @Service
 @RequiredArgsConstructor
@@ -37,20 +39,20 @@ public class DeleteAssessmentBlueprintSlotUseCase implements IUseCase<DeleteAsse
         UUID currentUserId = userContextPort.getCurrentAuthenticatedUserId();
         UUID currentSchoolId = schoolUserRepository.findByUserId(currentUserId)
             .map(schoolUser -> schoolUser.getSchoolId())
-            .orElseThrow(() -> new ForbiddenException("Access denied"));
+            .orElseThrow(() -> new ForbiddenException(AssessmentBlueprintMessages.ACCESS_DENIED));
 
         AssessmentBlueprintSlot slot = assessmentBlueprintSlotRepository.findById(input.slotId())
-            .orElseThrow(() -> new ResourceNotFoundException("Slot not found"));
+            .orElseThrow(() -> new ResourceNotFoundException(AssessmentBlueprintMessages.SLOT_NOT_FOUND));
         AssessmentBlueprintVersion version = assessmentBlueprintVersionRepository.findById(slot.getBlueprintVersionId())
-            .orElseThrow(() -> new ResourceNotFoundException("Blueprint version not found"));
+            .orElseThrow(() -> new ResourceNotFoundException(AssessmentBlueprintMessages.BLUEPRINT_VERSION_NOT_FOUND));
         AssessmentBlueprint blueprint = assessmentBlueprintRepository.findById(version.getBlueprintId())
-            .orElseThrow(() -> new ResourceNotFoundException("Assessment blueprint not found"));
+            .orElseThrow(() -> new ResourceNotFoundException(AssessmentBlueprintMessages.ASSESSMENT_BLUEPRINT_NOT_FOUND));
         if (!assessmentBlueprintRepository.canEditBlueprint(blueprint.getId(), currentUserId, currentSchoolId)) {
-            throw new ForbiddenException("Access denied");
+            throw new ForbiddenException(AssessmentBlueprintMessages.ACCESS_DENIED);
         }
 
         if (version.getStatus() != AssessmentBlueprintVersionStatus.DRAFT) {
-            throw new IllegalArgumentException("A slot can only be deleted while the version is DRAFT");
+            throw new LocalizedIllegalArgumentException(AssessmentBlueprintMessages.SLOT_DELETED_VERSION_DRAFT);
         }
 
         assessmentBlueprintSlotRepository.deleteById(slot.getId());

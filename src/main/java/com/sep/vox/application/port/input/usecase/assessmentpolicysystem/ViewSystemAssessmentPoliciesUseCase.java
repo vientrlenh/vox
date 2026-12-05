@@ -1,5 +1,7 @@
 package com.sep.vox.application.port.input.usecase.assessmentpolicysystem;
 
+import com.sep.vox.domain.message.AssessmentPolicySystemMessages;
+import com.sep.vox.domain.message.LocalizedIllegalArgumentException;
 import com.sep.vox.application.exception.UnauthorizedException;
 import com.sep.vox.application.port.input.query.assessmentpolicysystem.ViewSystemAssessmentPoliciesQuery;
 import com.sep.vox.application.port.input.usecase.IUseCase;
@@ -34,7 +36,7 @@ public class ViewSystemAssessmentPoliciesUseCase implements IUseCase<ViewSystemA
         String safeStatus = query.status() == null ? null : query.status().name();
 
         if (query.effectiveFrom() != null && query.effectiveTo() != null && query.effectiveFrom().isAfter(query.effectiveTo())) {
-            throw new IllegalArgumentException("The effectiveFrom/effectiveTo period is invalid.");
+            throw new LocalizedIllegalArgumentException(AssessmentPolicySystemMessages.EFFECTIVEFROM_EFFECTIVETO_PERIOD_INVALID);
         }
 
         safeStatus = restrictStatusForNonSystemAdmin(safeStatus);
@@ -47,9 +49,9 @@ public class ViewSystemAssessmentPoliciesUseCase implements IUseCase<ViewSystemA
     private void requireActiveUser() {
         UUID currentUserId = userContextPort.getCurrentAuthenticatedUserId();
         User currentUser = userRepository.findById(currentUserId)
-                .orElseThrow(() -> new UnauthorizedException("The account does not exist."));
+                .orElseThrow(() -> new UnauthorizedException(AssessmentPolicySystemMessages.ACCOUNT_DOES_NOT_EXIST));
         if (currentUser.getStatus() != UserStatus.ACTIVE) {
-            throw new UnauthorizedException("The account is locked.");
+            throw new UnauthorizedException(AssessmentPolicySystemMessages.ACCOUNT_LOCKED);
         }
     }
 
@@ -63,8 +65,7 @@ public class ViewSystemAssessmentPoliciesUseCase implements IUseCase<ViewSystemA
             return safeStatus;
         }
         if (safeStatus != null && !AssessmentPolicyStatus.PUBLISHED.name().equals(safeStatus)) {
-            throw new IllegalArgumentException(
-                    "Only published (PUBLISHED) template policies can be viewed.");
+            throw new LocalizedIllegalArgumentException(AssessmentPolicySystemMessages.ONLY_PUBLISHED_PUBLISHED_TEMPLATE_POLICIES_CAN);
         }
         return AssessmentPolicyStatus.PUBLISHED.name();
     }

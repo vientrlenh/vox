@@ -9,6 +9,8 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import com.sep.vox.domain.message.AssessmentPaperMessages;
+import com.sep.vox.support.MessageTestSupport;
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
@@ -129,7 +131,9 @@ class UpdateAssessmentPaperStatusUseCaseTests {
 
         assertThatThrownBy(() -> useCase.execute(new UpdateAssessmentPaperStatusCommand(PAPER_ID, "LOCK", null)))
             .isInstanceOf(IllegalArgumentException.class)
-            .hasMessageContaining("unassigned question slots");
+            .hasMessage(AssessmentPaperMessages.PAPER_HAS_UNASSIGNED_SLOTS_CANNOT_LOCKED.key());
+        assertThat(MessageTestSupport.text(AssessmentPaperMessages.PAPER_HAS_UNASSIGNED_SLOTS_CANNOT_LOCKED, MessageTestSupport.ENGLISH)).isEqualTo("The paper has unassigned question slots, so it cannot be locked");
+        assertThat(MessageTestSupport.text(AssessmentPaperMessages.PAPER_HAS_UNASSIGNED_SLOTS_CANNOT_LOCKED, MessageTestSupport.VIETNAMESE)).isEqualTo("\u0110\u1ec1 thi c\u00f2n v\u1ecb tr\u00ed c\u00e2u h\u1ecfi ch\u01b0a \u0111\u01b0\u1ee3c g\u00e1n n\u00ean kh\u00f4ng th\u1ec3 kh\u00f3a");
         verify(assessmentPaperRepository, never()).save(any());
     }
 
@@ -208,7 +212,9 @@ class UpdateAssessmentPaperStatusUseCaseTests {
 
         assertThatThrownBy(() -> useCase.execute(new UpdateAssessmentPaperStatusCommand(PAPER_ID, "LOCK", null)))
             .isInstanceOf(IllegalArgumentException.class)
-            .hasMessageContaining("The current paper status is not valid");
+            .hasMessage(AssessmentPaperMessages.CURRENT_PAPER_STATUS_NOT_VALID_ACTION.key());
+        assertThat(MessageTestSupport.text(AssessmentPaperMessages.CURRENT_PAPER_STATUS_NOT_VALID_ACTION, MessageTestSupport.ENGLISH)).isEqualTo("The current paper status is not valid for this action");
+        assertThat(MessageTestSupport.text(AssessmentPaperMessages.CURRENT_PAPER_STATUS_NOT_VALID_ACTION, MessageTestSupport.VIETNAMESE)).isEqualTo("Tr\u1ea1ng th\u00e1i hi\u1ec7n t\u1ea1i c\u1ee7a \u0111\u1ec1 thi kh\u00f4ng h\u1ee3p l\u1ec7 cho thao t\u00e1c n\u00e0y");
         verify(assessmentPaperRepository, never()).save(any());
     }
 
@@ -237,7 +243,9 @@ class UpdateAssessmentPaperStatusUseCaseTests {
 
         assertThatThrownBy(() -> useCase.execute(new UpdateAssessmentPaperStatusCommand(PAPER_ID, "APPROVE", null)))
             .isInstanceOf(ForbiddenException.class)
-            .hasMessageContaining("You cannot approve a paper you created yourself");
+            .hasMessage(AssessmentPaperMessages.YOU_CANNOT_APPROVE_PAPER_YOU_CREATED.key());
+        assertThat(MessageTestSupport.text(AssessmentPaperMessages.YOU_CANNOT_APPROVE_PAPER_YOU_CREATED, MessageTestSupport.ENGLISH)).isEqualTo("You cannot approve a paper you created yourself");
+        assertThat(MessageTestSupport.text(AssessmentPaperMessages.YOU_CANNOT_APPROVE_PAPER_YOU_CREATED, MessageTestSupport.VIETNAMESE)).isEqualTo("B\u1ea1n kh\u00f4ng th\u1ec3 ph\u00ea duy\u1ec7t \u0111\u1ec1 thi do ch\u00ednh m\u00ecnh t\u1ea1o");
     }
 
     @Test
@@ -247,7 +255,9 @@ class UpdateAssessmentPaperStatusUseCaseTests {
 
         assertThatThrownBy(() -> useCase.execute(new UpdateAssessmentPaperStatusCommand(PAPER_ID, "APPROVE", null)))
             .isInstanceOf(ForbiddenException.class)
-            .hasMessageContaining("You cannot approve");
+            .hasMessage(AssessmentPaperMessages.YOU_CANNOT_APPROVE_PAPER_YOU_CREATED.key());
+        assertThat(MessageTestSupport.text(AssessmentPaperMessages.YOU_CANNOT_APPROVE_PAPER_YOU_CREATED, MessageTestSupport.ENGLISH)).isEqualTo("You cannot approve a paper you created yourself");
+        assertThat(MessageTestSupport.text(AssessmentPaperMessages.YOU_CANNOT_APPROVE_PAPER_YOU_CREATED, MessageTestSupport.VIETNAMESE)).isEqualTo("B\u1ea1n kh\u00f4ng th\u1ec3 ph\u00ea duy\u1ec7t \u0111\u1ec1 thi do ch\u00ednh m\u00ecnh t\u1ea1o");
     }
 
     // --- Role boundary ---
@@ -269,7 +279,9 @@ class UpdateAssessmentPaperStatusUseCaseTests {
 
         assertThatThrownBy(() -> useCase.execute(new UpdateAssessmentPaperStatusCommand(PAPER_ID, "LOCK", null)))
             .isInstanceOf(ForbiddenException.class)
-            .hasMessageContaining("Access denied");
+            .hasMessage(AssessmentPaperMessages.ACCESS_DENIED.key());
+        assertThat(MessageTestSupport.text(AssessmentPaperMessages.ACCESS_DENIED, MessageTestSupport.ENGLISH)).isEqualTo("Access denied");
+        assertThat(MessageTestSupport.text(AssessmentPaperMessages.ACCESS_DENIED, MessageTestSupport.VIETNAMESE)).isEqualTo("Truy c\u1eadp b\u1ecb t\u1eeb ch\u1ed1i");
     }
 
     @Test

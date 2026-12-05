@@ -1,5 +1,6 @@
 package com.sep.vox.application.port.input.usecase.assessmentevaluation;
 
+import com.sep.vox.domain.message.AssessmentEvaluationMessages;
 import com.sep.vox.domain.model.assessment.Assessment;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
@@ -128,7 +129,7 @@ public class AssessmentSessionResultCalculator {
             AssessmentItemResponse response, Map<UUID, AssessmentItemEvaluation> evaluationsByResponseId) {
         AssessmentItemEvaluation evaluation = evaluationsByResponseId.get(response.getId());
         if (evaluation == null) {
-            throw new ResourceNotFoundException("No evaluation found for answer " + response.getId());
+            throw new ResourceNotFoundException(AssessmentEvaluationMessages.NO_EVALUATION_FOUND_ANSWER, response.getId());
         }
         return evaluation.getItemScore() == null ? BigDecimal.ZERO : evaluation.getItemScore();
     }
@@ -172,7 +173,7 @@ public class AssessmentSessionResultCalculator {
             Map<UUID, BigDecimal> itemScoreByResponseId) {
         AssessmentPaperItem paperItem = loaded.paperItemsById().get(response.getPaperItemId());
         if (paperItem == null) {
-            throw new ResourceNotFoundException("Paper item not found: " + response.getPaperItemId());
+            throw new ResourceNotFoundException(AssessmentEvaluationMessages.PAPER_ITEM_NOT_FOUND, response.getPaperItemId());
         }
         BigDecimal rawScore = itemScoreByResponseId.getOrDefault(response.getId(), BigDecimal.ZERO);
         BigDecimal itemScore = scaled(rawScore == null ? BigDecimal.ZERO : rawScore);
@@ -231,9 +232,9 @@ public class AssessmentSessionResultCalculator {
     /** Everything one scoring run needs, loaded exactly once for both calculate and preview. */
     private LoadedSession load(UUID sessionId) {
         AssessmentSession session = assessmentSessionRepository.findById(sessionId)
-            .orElseThrow(() -> new ResourceNotFoundException("Assessment session not found"));
+            .orElseThrow(() -> new ResourceNotFoundException(AssessmentEvaluationMessages.ASSESSMENT_SESSION_NOT_FOUND));
         Assessment assessment = assessmentRepository.findById(session.getAssessmentId())
-            .orElseThrow(() -> new ResourceNotFoundException("Assessment not found"));
+            .orElseThrow(() -> new ResourceNotFoundException(AssessmentEvaluationMessages.ASSESSMENT_NOT_FOUND));
         AssessmentPolicy policy = loadPolicyOf(assessment);
         List<AssessmentPaperSection> orderedSections = orderedSectionsOfPaper(session.getPaperId());
         Map<UUID, AssessmentPaperItem> paperItemsById = paperItemsById(session.getPaperId());
@@ -246,10 +247,10 @@ public class AssessmentSessionResultCalculator {
 
     private AssessmentPolicy loadPolicyOf(Assessment assessment) {
         if (assessment.getAssessmentPolicyId() == null) {
-            throw new ResourceNotFoundException("The assessment has no assessment policy assigned");
+            throw new ResourceNotFoundException(AssessmentEvaluationMessages.ASSESSMENT_HAS_NO_ASSESSMENT_POLICY_ASSIGNED);
         }
         return assessmentPolicyRepository.findById(assessment.getAssessmentPolicyId())
-            .orElseThrow(() -> new ResourceNotFoundException("Assessment policy not found"));
+            .orElseThrow(() -> new ResourceNotFoundException(AssessmentEvaluationMessages.ASSESSMENT_POLICY_NOT_FOUND));
     }
 
     private List<AssessmentPaperSection> orderedSectionsOfPaper(UUID paperId) {

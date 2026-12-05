@@ -1,5 +1,7 @@
 package com.sep.vox.application.port.input.usecase.assessmentappeal;
 
+import com.sep.vox.domain.message.AssessmentAppealMessages;
+
 import java.util.UUID;
 
 import lombok.RequiredArgsConstructor;
@@ -36,6 +38,6 @@ public class ViewAssessmentAppealDetailUseCase implements IUseCase<UUID, AppealD
             .map(schoolUser -> schoolUser.getSchoolId())
             .orElse(context.schoolId());
         return assessmentAppealQueryRepository.findDetailById(appealId, schoolId)
-            .orElseThrow(() -> new ResourceNotFoundException("Appeal not found."));
+            .orElseThrow(() -> new ResourceNotFoundException(AssessmentAppealMessages.APPEAL_NOT_FOUND));
     }
 }

@@ -29,6 +29,8 @@ import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.UUID;
 import java.util.stream.IntStream;
+import com.sep.vox.domain.message.RubricSystemMessages;
+import com.sep.vox.domain.message.LocalizedIllegalArgumentException;
 
 @Service
 @RequiredArgsConstructor
@@ -64,38 +66,38 @@ public class PreviewSystemRubricCriterionImportFromFileUseCase implements IUseCa
 
     private UUID requireActiveCurrentUser() {
         UUID currentUserId = userContextPort.getCurrentAuthenticatedUserId();
-        User currentUser = userRepository.findById(currentUserId).orElseThrow(() -> new UnauthorizedException("The account does not exist."));
-        if (currentUser.getStatus() != UserStatus.ACTIVE) throw new UnauthorizedException("The account is locked.");
+        User currentUser = userRepository.findById(currentUserId).orElseThrow(() -> new UnauthorizedException(RubricSystemMessages.ACCOUNT_DOES_NOT_EXIST));
+        if (currentUser.getStatus() != UserStatus.ACTIVE) throw new UnauthorizedException(RubricSystemMessages.ACCOUNT_LOCKED);
         return currentUserId;
     }
 
     // Security: a school-scoped call must come from a member of that same school.
     private void requireSchoolMemberWhenSchoolScoped(PreviewRubricCriterionImportCommand command, UUID currentUserId) {
         if (command.schoolId() != null) {
-            SchoolUser schoolUser = schoolUserRepository.findByUserId(currentUserId).orElseThrow(() -> new ForbiddenException("Does not belong to any school."));
-            if (!schoolUser.getSchoolId().equals(command.schoolId())) throw new ForbiddenException("Intrusion into the data of another school was denied.");
+            SchoolUser schoolUser = schoolUserRepository.findByUserId(currentUserId).orElseThrow(() -> new ForbiddenException(RubricSystemMessages.DOES_NOT_BELONG_ANY_SCHOOL));
+            if (!schoolUser.getSchoolId().equals(command.schoolId())) throw new ForbiddenException(RubricSystemMessages.INTRUSION_INTO_DATA_ANOTHER_SCHOOL_DENIED);
         }
     }
 
     // Security: without a school id the rubric must be a SYSTEM rubric; with one it must belong to that school.
     private void requireOwnedRubricVersion(PreviewRubricCriterionImportCommand command) {
         RubricVersion version = rubricVersionRepository.findById(command.rubricVersionId())
-                .orElseThrow(() -> new ResourceNotFoundException("The requested version was not found."));
+                .orElseThrow(() -> new ResourceNotFoundException(RubricSystemMessages.REQUESTED_VERSION_NOT_FOUND));
         Rubric rubric = rubricRepository.findById(version.getRubricId())
-                .orElseThrow(() -> new ResourceNotFoundException("Parent Rubric not found."));
+                .orElseThrow(() -> new ResourceNotFoundException(RubricSystemMessages.PARENT_RUBRIC_NOT_FOUND));
 
         if (command.schoolId() == null && rubric.getOwnerType() != RubricOwnerType.SYSTEM) {
-            throw new ForbiddenException("A System Admin is not allowed to interfere with the Rubric of a School.");
+            throw new ForbiddenException(RubricSystemMessages.SYSTEM_ADMIN_NOT_ALLOWED_INTERFERE_RUBRIC);
         }
         if (command.schoolId() != null && (rubric.getOwnerType() != RubricOwnerType.SCHOOL || !rubric.getSchoolId().equals(command.schoolId()))) {
-            throw new ForbiddenException("This Rubric is not owned by your school.");
+            throw new ForbiddenException(RubricSystemMessages.RUBRIC_NOT_OWNED_YOUR_SCHOOL);
         }
     }
 
     private ParseImportFileResult parseNonEmptyFile(PreviewRubricCriterionImportCommand command) {
         ParseImportFileResult parsedResult = fileProcessingPort.parse(command.file(), ImportType.RUBRIC_CRITERION);
         if (parsedResult.rows() == null || parsedResult.rows().isEmpty()) {
-            throw new IllegalArgumentException("The uploaded file is empty or has no valid data.");
+            throw new LocalizedIllegalArgumentException(RubricSystemMessages.UPLOADED_FILE_EMPTY_NO_VALID_DATA);
         }
         return parsedResult;
     }

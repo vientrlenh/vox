@@ -1,5 +1,7 @@
 package com.sep.vox.application.port.input.usecase.assessmentsession;
 
+import com.sep.vox.domain.message.AssessmentSessionMessages;
+import com.sep.vox.domain.message.LocalizedIllegalArgumentException;
 import com.sep.vox.domain.model.assessment.Assessment;
 import com.sep.vox.domain.model.assessment.AssessmentCandidate;
 import com.sep.vox.domain.model.assessment.AssessmentCandidateResult;
@@ -39,11 +41,11 @@ public class RetryGradingAssessmentSessionUseCase implements IUseCase<RetryGradi
     @Transactional
     public UUID execute(RetryGradingAssessmentSessionCommand input) {
         AssessmentSession session = assessmentSessionRepository.findById(input.sessionId())
-            .orElseThrow(() -> new ResourceNotFoundException("Assessment session not found"));
+            .orElseThrow(() -> new ResourceNotFoundException(AssessmentSessionMessages.ASSESSMENT_SESSION_NOT_FOUND));
         AssessmentCandidate candidate = assessmentCandidateRepository.findById(session.getCandidateId())
-            .orElseThrow(() -> new ResourceNotFoundException("Candidate of the assessment session not found"));
+            .orElseThrow(() -> new ResourceNotFoundException(AssessmentSessionMessages.CANDIDATE_ASSESSMENT_SESSION_NOT_FOUND));
         Assessment assessment = assessmentRepository.findById(session.getAssessmentId())
-            .orElseThrow(() -> new ResourceNotFoundException("Assessment of the session not found"));
+            .orElseThrow(() -> new ResourceNotFoundException(AssessmentSessionMessages.SESSION_ASSESSMENT_NOT_FOUND));
 
         moderationAccessService.authorize(assessment, candidate);
         requireRetryable(assessment, session, candidate);
@@ -55,7 +57,7 @@ public class RetryGradingAssessmentSessionUseCase implements IUseCase<RetryGradi
 
     private void requireRetryable(Assessment assessment, AssessmentSession session, AssessmentCandidate candidate) {
         if (assessment.getStatus() == AssessmentStatus.RESULTS_PUBLISHED) {
-            throw new IllegalArgumentException("The assessment scores have been published, so it cannot be re-graded");
+            throw new LocalizedIllegalArgumentException(AssessmentSessionMessages.REGRADE_BLOCKED_SCORES_PUBLISHED);
         }
         // G.4: besides GRADING_FAILED (a technical grading error), it also allows the first AI grading for 1
         // session that was wrongly flagged as a violation (INVALID) -- already unblocked -- and has NEVER had any
@@ -66,7 +68,7 @@ public class RetryGradingAssessmentSessionUseCase implements IUseCase<RetryGradi
             && result.getStatus() == AssessmentCandidateResultStatus.INVALID
             && candidate.getBlockedAt() == null;
         if (session.getStatus() != AssessmentSessionStatus.GRADING_FAILED && !isUnblockedInvalidRetry) {
-            throw new IllegalArgumentException("Only a session with a grading error can be re-graded");
+            throw new LocalizedIllegalArgumentException(AssessmentSessionMessages.ONLY_SESSION_GRADING_ERROR_CAN_RE);
         }
     }
 
@@ -84,9 +86,7 @@ public class RetryGradingAssessmentSessionUseCase implements IUseCase<RetryGradi
         boolean schoolInitiated = !userContextPort.isSystemAdmin();
         if (schoolInitiated && session.getStatus() == AssessmentSessionStatus.GRADING_FAILED) {
             if (!session.canSchoolRequestAiRegrade()) {
-                throw new IllegalArgumentException(
-                    "The AI re-grading attempts for this session have been used up, please switch to manual grading"
-                );
+                throw new LocalizedIllegalArgumentException(AssessmentSessionMessages.AI_RE_GRADING_ATTEMPTS_SESSION_HAVE);
             }
             session.setSchoolRegradeCount(session.getSchoolRegradeCount() + 1);
             assessmentSessionRepository.save(session);

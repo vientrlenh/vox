@@ -1,5 +1,7 @@
 package com.sep.vox.application.port.input.usecase.assessmentsession;
 
+import com.sep.vox.domain.message.AssessmentSessionMessages;
+import com.sep.vox.domain.message.LocalizedIllegalArgumentException;
 import com.sep.vox.domain.model.assessment.Assessment;
 import com.sep.vox.domain.model.assessment.AssessmentCandidate;
 import com.sep.vox.domain.model.assessment.AssessmentSession;
@@ -41,11 +43,11 @@ public class ForceEndAssessmentSessionUseCase implements IUseCase<ForceEndAssess
     @Transactional
     public UUID execute(ForceEndAssessmentSessionCommand input) {
         AssessmentSession session = assessmentSessionRepository.findById(input.sessionId())
-            .orElseThrow(() -> new ResourceNotFoundException("Assessment session not found"));
+            .orElseThrow(() -> new ResourceNotFoundException(AssessmentSessionMessages.ASSESSMENT_SESSION_NOT_FOUND));
         AssessmentCandidate candidate = assessmentCandidateRepository.findById(session.getCandidateId())
-            .orElseThrow(() -> new ResourceNotFoundException("Candidate of the assessment session not found"));
+            .orElseThrow(() -> new ResourceNotFoundException(AssessmentSessionMessages.CANDIDATE_ASSESSMENT_SESSION_NOT_FOUND));
         Assessment assessment = assessmentRepository.findById(session.getAssessmentId())
-            .orElseThrow(() -> new ResourceNotFoundException("Assessment of the session not found"));
+            .orElseThrow(() -> new ResourceNotFoundException(AssessmentSessionMessages.SESSION_ASSESSMENT_NOT_FOUND));
 
         moderationAccessService.authorize(assessment, candidate);
         requireForceEndable(assessment, session);
@@ -76,11 +78,11 @@ public class ForceEndAssessmentSessionUseCase implements IUseCase<ForceEndAssess
         // G.4: the only hard stop is RESULTS_PUBLISHED - before that (even after the assessment has closed) a late
         // violation can still be found by reviewing the log/video.
         if (assessment.getStatus() == AssessmentStatus.RESULTS_PUBLISHED) {
-            throw new IllegalArgumentException("The assessment results have been published, no further change is possible");
+            throw new LocalizedIllegalArgumentException(AssessmentSessionMessages.ASSESSMENT_RESULTS_HAVE_PUBLISHED_NO_FURTHER);
         }
         boolean isAlreadyGraded = session.getStatus() == AssessmentSessionStatus.GRADED;
         if (!isLiveSession(session) && !isAlreadyGraded) {
-            throw new IllegalArgumentException("Only a session that is in progress or already graded can be force-ended");
+            throw new LocalizedIllegalArgumentException(AssessmentSessionMessages.ONLY_SESSION_PROGRESS_ALREADY_GRADED_CAN);
         }
     }
 
@@ -92,7 +94,7 @@ public class ForceEndAssessmentSessionUseCase implements IUseCase<ForceEndAssess
     private String requireReason(String reason) {
         String normalizedReason = StringNormalization.trimAndCollapseSpaces(reason);
         if (normalizedReason == null || normalizedReason.isEmpty()) {
-            throw new IllegalArgumentException("A reason is required when force-ending a session");
+            throw new LocalizedIllegalArgumentException(AssessmentSessionMessages.REASON_REQUIRED_WHEN_FORCE_ENDING_SESSION);
         }
         return normalizedReason;
     }

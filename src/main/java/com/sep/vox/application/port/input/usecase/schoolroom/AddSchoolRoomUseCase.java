@@ -1,5 +1,6 @@
 package com.sep.vox.application.port.input.usecase.schoolroom;
 
+import com.sep.vox.domain.message.SchoolRoomMessages;
 import com.sep.vox.application.common.StringNormalization;
 import com.sep.vox.application.exception.ResourceDuplicatedException;
 import com.sep.vox.application.exception.ForbiddenException;
@@ -37,12 +38,12 @@ public class AddSchoolRoomUseCase implements IUseCase<AddSchoolRoomCommand, UUID
         validateUserAndAccess(currentUserId, command.schoolId());
 
         if (!schoolRepository.existsById(command.schoolId())) {
-            throw new ResourceNotFoundException("School not found.");
+            throw new ResourceNotFoundException(SchoolRoomMessages.SCHOOL_NOT_FOUND_2);
         }
 
         String safeCode = StringNormalization.normalizeCode(command.code());
         if (schoolRoomRepository.existsBySchoolIdAndCode(command.schoolId(), safeCode)) {
-            throw new ResourceDuplicatedException("The room code already exists in the school.");
+            throw new ResourceDuplicatedException(SchoolRoomMessages.ROOM_CODE_ALREADY_EXISTS_SCHOOL);
         }
 
         SchoolRoom savedRoom = saveRoom(command, safeCode, currentUserId);
@@ -52,14 +53,14 @@ public class AddSchoolRoomUseCase implements IUseCase<AddSchoolRoomCommand, UUID
 
     private void validateUserAndAccess(UUID userId, UUID targetSchoolId) {
         if (!userRepository.existsByIdAndStatus(userId, UserStatus.ACTIVE)) {
-            throw new UnauthorizedException("The account does not exist or is locked.");
+            throw new UnauthorizedException(SchoolRoomMessages.ACCOUNT_DOES_NOT_EXIST_OR_LOCKED);
         }
 
         // A System Admin (who has no SchoolUser) may pass.
         // A School Admin must match the schoolId.
         schoolUserRepository.findSchoolIdByUserId(userId).ifPresent(userSchoolId -> {
             if (!userSchoolId.equals(targetSchoolId)) {
-                throw new ForbiddenException("You are not allowed to manage this school.");
+                throw new ForbiddenException(SchoolRoomMessages.YOU_NOT_ALLOWED_MANAGE_SCHOOL);
             }
         });
     }

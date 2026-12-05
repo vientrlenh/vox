@@ -1,5 +1,8 @@
 package com.sep.vox.application.port.input.usecase.assessmentappeal;
 
+import com.sep.vox.domain.message.AssessmentAppealMessages;
+import com.sep.vox.domain.message.LocalizedIllegalArgumentException;
+
 import com.sep.vox.domain.model.assessment.AssessmentResultAppeal;
 import java.time.Instant;
 import java.util.UUID;
@@ -30,15 +33,15 @@ public class ApproveAssessmentAppealUseCase implements IUseCase<ApproveAssessmen
 
         AssessmentResultAppeal appeal = context.appeal();
         if (appeal.getStatus() != AssessmentAppealStatus.PENDING) {
-            throw new IllegalArgumentException("Only an appeal in the Pending status can be approved.");
+            throw new LocalizedIllegalArgumentException(AssessmentAppealMessages.ONLY_APPEAL_PENDING_STATUS_CAN_APPROVED);
         }
 
         Instant now = Instant.now();
         if (command.deadline() == null) {
-            throw new IllegalArgumentException("A processing deadline must be set for the appeal.");
+            throw new LocalizedIllegalArgumentException(AssessmentAppealMessages.PROCESSING_DEADLINE_MUST_SET_APPEAL);
         }
         if (!command.deadline().isAfter(now)) {
-            throw new IllegalArgumentException("The processing deadline must be in the future.");
+            throw new LocalizedIllegalArgumentException(AssessmentAppealMessages.PROCESSING_DEADLINE_MUST_FUTURE);
         }
 
         appeal.setStatus(AssessmentAppealStatus.APPROVED);

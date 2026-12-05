@@ -1,5 +1,7 @@
 package com.sep.vox.application.port.input.usecase.question;
 
+import com.sep.vox.domain.message.QuestionMessages;
+import com.sep.vox.domain.message.LocalizedIllegalArgumentException;
 import com.sep.vox.domain.model.question.QuestionBank;
 import java.util.UUID;
 
@@ -38,7 +40,7 @@ public class UpdateQuestionUseCase implements IUseCase<UpdateQuestionCommand, Up
         UUID currentUserId = userContextPort.getCurrentAuthenticatedUserId();
 
         Question question = questionRepository.findById(command.id())
-            .orElseThrow(() -> new ResourceNotFoundException("Question not found"));
+            .orElseThrow(() -> new ResourceNotFoundException(QuestionMessages.QUESTION_NOT_FOUND));
         EditAccess access = requireEditAccess(question, currentUserId);
 
         // Sharing is a private setting, not content -- it can be changed at any time.
@@ -58,10 +60,10 @@ public class UpdateQuestionUseCase implements IUseCase<UpdateQuestionCommand, Up
 
     private EditAccess requireEditAccess(Question question, UUID currentUserId) {
         QuestionBank bank = questionBankRepository.findById(question.getQuestionBankId())
-            .orElseThrow(() -> new ResourceNotFoundException("Question bank not found"));
+            .orElseThrow(() -> new ResourceNotFoundException(QuestionMessages.QUESTION_BANK_NOT_FOUND));
         EditAccess access = questionEditAccessService.resolveEditAccess(question, bank, currentUserId);
         if (!access.allowed()) {
-            throw new ForbiddenException("Access denied");
+            throw new ForbiddenException(QuestionMessages.ACCESS_DENIED);
         }
         return access;
     }
@@ -77,17 +79,16 @@ public class UpdateQuestionUseCase implements IUseCase<UpdateQuestionCommand, Up
         boolean usedInAssessment = questionRepository.existsUsedInAssessment(question.getId());
         boolean immutable = question.getStatus() == QuestionStatus.PUBLISHED || question.isLocked() || usedInAssessment;
         if (immutable) {
-            throw new IllegalArgumentException(
-                "The question is published or already used in an assessment and cannot be edited directly — use the Clone button to create an editable copy");
+            throw new LocalizedIllegalArgumentException(QuestionMessages.QUESTION_PUBLISHED_ALREADY_USED_ASSESSMENT_CANNOT);
         }
         if (!access.systemAdminOnSystemBank()
                 && (access.owner() || access.editorCollaborator())
                 && question.getStatus() != QuestionStatus.DRAFT
                 && question.getStatus() != QuestionStatus.REVISION_REQUESTED) {
-            throw new ForbiddenException("A question can only be edited in DRAFT or REVISION_REQUESTED status");
+            throw new ForbiddenException(QuestionMessages.QUESTION_EDITED_DRAFT_REVISION_REQUESTED_STATUS);
         }
         if (command.preparationTimeSeconds() == null || command.minResponseSeconds() == null || command.maxResponseSeconds() == null) {
-            throw new IllegalArgumentException("The preparation time and the minimum and maximum answer times must all be provided");
+            throw new LocalizedIllegalArgumentException(QuestionMessages.PREPARATION_TIME_MINIMUM_MAXIMUM_ANSWER_TIMES);
         }
     }
 
@@ -101,7 +102,7 @@ public class UpdateQuestionUseCase implements IUseCase<UpdateQuestionCommand, Up
         if (command.minResponseSeconds() != null) question.setMinResponseSeconds(command.minResponseSeconds());
         if (command.maxResponseSeconds() != null) question.setMaxResponseSeconds(command.maxResponseSeconds());
         if (question.getMinResponseSeconds() > question.getMaxResponseSeconds()) {
-            throw new IllegalArgumentException("The minimum answer time must not be greater than the maximum answer time");
+            throw new LocalizedIllegalArgumentException(QuestionMessages.MINIMUM_ANSWER_TIME_MUST_NOT_GREATER);
         }
     }
 

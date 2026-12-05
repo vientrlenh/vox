@@ -1,5 +1,6 @@
 package com.sep.vox.application.port.input.usecase.question;
 
+import com.sep.vox.domain.message.QuestionMessages;
 import com.sep.vox.domain.model.question.Question;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
@@ -38,7 +39,7 @@ public class ViewQuestionDetailsUseCase implements IUseCase<ViewQuestionDetailsQ
             .anyMatch(role -> "SCHOOL_ADMIN".equals(role.roleCode()));
 
         if (!systemAdmin && currentSchoolId == null) {
-            throw new ForbiddenException("Access denied");
+            throw new ForbiddenException(QuestionMessages.ACCESS_DENIED);
         }
 
         Question question = questionRepository.findAccessibleById(
@@ -47,7 +48,7 @@ public class ViewQuestionDetailsUseCase implements IUseCase<ViewQuestionDetailsQ
             currentSchoolId,
             systemAdmin,
             schoolAdmin
-        ).orElseThrow(() -> new ResourceNotFoundException("Question not found"));
+        ).orElseThrow(() -> new ResourceNotFoundException(QuestionMessages.QUESTION_NOT_FOUND));
 
         return QuestionDtoMapper.toQuestionDto(question);
     }

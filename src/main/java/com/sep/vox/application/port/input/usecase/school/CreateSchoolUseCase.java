@@ -17,6 +17,8 @@ import com.sep.vox.application.port.input.service.ProvisionSchoolService;
 import com.sep.vox.application.port.input.usecase.IUseCase;
 import com.sep.vox.application.port.output.AvatarConfigPort;
 import com.sep.vox.domain.repository.SchoolDirectoryRepository;
+import com.sep.vox.domain.message.SchoolMessages;
+import com.sep.vox.domain.message.LocalizedIllegalArgumentException;
 
 /**
  * Creates a school DIRECTLY, without a register form -- the SYSTEM_ADMIN enters the school and administrator
@@ -87,7 +89,7 @@ public class CreateSchoolUseCase implements IUseCase<CreateSchoolCommand, UUID> 
 
     private void validateCommand(CreateSchoolCommand command) {
         if (command.schoolDirectoryId() == null && (command.schoolCode() == null || command.schoolCode().isBlank() || command.schoolName() == null || command.schoolName().isBlank() || command.schoolAddress() == null || command.schoolAddress().isBlank())) {
-            throw new IllegalArgumentException("A school directory entry is required, or else a school code, school name and school address");
+            throw new LocalizedIllegalArgumentException(SchoolMessages.SCHOOL_DIRECTORY_ENTRY_REQUIRED_OR_ELSE);
         }
     }
 
@@ -118,7 +120,7 @@ public class CreateSchoolUseCase implements IUseCase<CreateSchoolCommand, UUID> 
 
     private SchoolDirectory verifiedDirectory(UUID schoolDirectoryId) {
         SchoolDirectory directory = schoolDirectoryRepository.findById(schoolDirectoryId)
-            .orElseThrow(() -> new ResourceNotFoundException("The requested school directory entry was not found"));
+            .orElseThrow(() -> new ResourceNotFoundException(SchoolMessages.REQUESTED_SCHOOL_DIRECTORY_ENTRY_WAS_NOT));
 
         // Do NOT block when the directory entry is unverified -- this API deliberately skips the approval loop,
         // and a SYSTEM_ADMIN creating the school here is itself the act of verification. Mark it right away so

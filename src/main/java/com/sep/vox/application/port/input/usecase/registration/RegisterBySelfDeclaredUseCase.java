@@ -15,6 +15,8 @@ import com.sep.vox.domain.model.registerform.RegisterForm;
 import com.sep.vox.domain.model.registerform.RegisterFormDocument;
 import com.sep.vox.domain.repository.RegisterFormDocumentRepository;
 import com.sep.vox.domain.repository.RegisterFormRepository;
+import com.sep.vox.domain.message.LocalizedIllegalArgumentException;
+import com.sep.vox.domain.message.RegistrationMessages;
 
 @Service
 @RequiredArgsConstructor
@@ -69,7 +71,7 @@ public class RegisterBySelfDeclaredUseCase implements IUseCase<RegisterBySelfDec
         registrationContactDuplicateGuardService.requireContactNotInUse(command.contactEmail(), command.contactPhone());
 
         if (command.documentUrls() == null || command.documentUrls().isEmpty()) {
-            throw new IllegalArgumentException("A verification document is required");
+            throw new LocalizedIllegalArgumentException(RegistrationMessages.VERIFICATION_DOCUMENT_REQUIRED);
         }
     }
 

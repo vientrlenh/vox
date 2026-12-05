@@ -33,6 +33,8 @@ import com.sep.vox.domain.repository.RegisterFormDocumentRepository;
 import com.sep.vox.domain.repository.RegisterFormRepository;
 import com.sep.vox.domain.repository.SchoolDirectoryRepository;
 import com.sep.vox.domain.repository.SchoolRepository;
+import com.sep.vox.domain.message.LocalizedIllegalArgumentException;
+import com.sep.vox.domain.message.RegistrationMessages;
 
 
 @Service
@@ -63,7 +65,7 @@ public class RegisterFromSchoolDirectoryUseCase implements IUseCase<RegisterFrom
         RegisterFromSchoolDirectoryCommand command = normalize(input);
 
         SchoolDirectory schoolDirectory = schoolDirectoryRepository.findById(command.schoolDirectoryId())
-            .orElseThrow(() -> new ResourceNotFoundException("The requested school directory entry was not found"));
+            .orElseThrow(() -> new ResourceNotFoundException(RegistrationMessages.REQUESTED_SCHOOL_DIRECTORY_ENTRY_WAS_NOT_FOUND));
 
         rejectAlreadyRegisteredSchool(schoolDirectory, command);
         registrationContactDuplicateGuardService.requireContactNotInUse(command.contactEmail(), command.contactPhone());
@@ -75,7 +77,7 @@ public class RegisterFromSchoolDirectoryUseCase implements IUseCase<RegisterFrom
         }
 
         if (command.documentUrls() == null || command.documentUrls().isEmpty()) {
-            throw new IllegalArgumentException("A verification document is required");
+            throw new LocalizedIllegalArgumentException(RegistrationMessages.VERIFICATION_DOCUMENT_REQUIRED);
         }
         saveRegisterFormWithDocuments(command, method);
         return new RegisterFromSchoolDirectoryResponse("Please wait for an administrator to verify");
@@ -83,11 +85,11 @@ public class RegisterFromSchoolDirectoryUseCase implements IUseCase<RegisterFrom
     
     private void rejectAlreadyRegisteredSchool(SchoolDirectory schoolDirectory, RegisterFromSchoolDirectoryCommand command) {
         if (schoolRepository.existsByCode(schoolDirectory.getCode())) {
-            throw new ResourceDuplicatedException("This school has already been registered");
+            throw new ResourceDuplicatedException(RegistrationMessages.THIS_SCHOOL_ALREADY_REGISTERED);
         }
 
         if (registerFormRepository.existsBySchoolDirectoryIdAndStatusIn(command.schoolDirectoryId(), blockingFormStatuses)) {
-            throw new ResourceDuplicatedException("A register form is already awaiting approval for this school directory entry");
+            throw new ResourceDuplicatedException(RegistrationMessages.REGISTER_FORM_ALREADY_AWAITING_APPROVAL_FOR_THIS);
         }
     }
 

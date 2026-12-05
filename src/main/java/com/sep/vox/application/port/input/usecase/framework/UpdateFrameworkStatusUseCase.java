@@ -13,6 +13,8 @@ import com.sep.vox.domain.model.framework.Framework;
 import com.sep.vox.domain.model.framework.FrameworkVersionStatus;
 import com.sep.vox.domain.repository.FrameworkRepository;
 import com.sep.vox.domain.repository.FrameworkVersionRepository;
+import com.sep.vox.domain.message.FrameworkMessages;
+import com.sep.vox.domain.message.LocalizedIllegalArgumentException;
 
 @Service
 @RequiredArgsConstructor
@@ -32,13 +34,13 @@ public class UpdateFrameworkStatusUseCase implements IUseCase<UpdateFrameworkAct
 
     private Framework getFramework(UpdateFrameworkActiveStatusCommand input) {
         return frameworkRepository.findById(input.frameworkId())
-            .orElseThrow(() -> new ResourceNotFoundException("Framework not found"));
+            .orElseThrow(() -> new ResourceNotFoundException(FrameworkMessages.FRAMEWORK_NOT_FOUND));
     }
 
     private void validateRequest(UpdateFrameworkActiveStatusCommand input) {
         if (input.isActive()
                 && frameworkVersionRepository.findByFrameworkIdAndStatus(input.frameworkId(), FrameworkVersionStatus.PUBLISHED).isEmpty()) {
-            throw new IllegalArgumentException("A framework must have at least one published version before it is activated");
+            throw new LocalizedIllegalArgumentException(FrameworkMessages.FRAMEWORK_MUST_HAVE_LEAST_ONE_PUBLISHED);
         }
     }
 

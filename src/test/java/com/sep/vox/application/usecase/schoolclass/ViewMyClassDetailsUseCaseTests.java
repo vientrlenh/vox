@@ -7,6 +7,8 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import com.sep.vox.domain.message.SchoolClassMessages;
+import com.sep.vox.support.MessageTestSupport;
 import java.time.Instant;
 import java.util.Optional;
 import java.util.UUID;
@@ -93,7 +95,9 @@ class ViewMyClassDetailsUseCaseTests {
             () -> useCase.execute(new ViewMyClassDetailsQuery(classId))
         );
 
-        assertThat(exception.getMessage()).isEqualTo("Class not found");
+        assertThat(exception.getMessage()).isEqualTo(SchoolClassMessages.CLASS_NOT_FOUND.key());
+        assertThat(MessageTestSupport.text(SchoolClassMessages.CLASS_NOT_FOUND, MessageTestSupport.ENGLISH)).isEqualTo("Class not found");
+        assertThat(MessageTestSupport.text(SchoolClassMessages.CLASS_NOT_FOUND, MessageTestSupport.VIETNAMESE)).isEqualTo("Kh\u00f4ng t\u00ecm th\u1ea5y l\u1edbp");
         verify(schoolClassRepository, never()).findById(classId);
     }
 
@@ -107,7 +111,9 @@ class ViewMyClassDetailsUseCaseTests {
             () -> useCase.execute(new ViewMyClassDetailsQuery(classId))
         );
 
-        assertThat(exception.getMessage()).isEqualTo("Class not found");
+        assertThat(exception.getMessage()).isEqualTo(SchoolClassMessages.CLASS_NOT_FOUND.key());
+        assertThat(MessageTestSupport.text(SchoolClassMessages.CLASS_NOT_FOUND, MessageTestSupport.ENGLISH)).isEqualTo("Class not found");
+        assertThat(MessageTestSupport.text(SchoolClassMessages.CLASS_NOT_FOUND, MessageTestSupport.VIETNAMESE)).isEqualTo("Kh\u00f4ng t\u00ecm th\u1ea5y l\u1edbp");
     }
 
     @Test

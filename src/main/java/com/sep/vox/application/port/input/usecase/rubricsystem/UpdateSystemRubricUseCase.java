@@ -18,6 +18,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.UUID;
+import com.sep.vox.domain.message.RubricSystemMessages;
+import com.sep.vox.domain.message.LocalizedIllegalArgumentException;
 
 @Service
 @RequiredArgsConstructor
@@ -60,7 +62,7 @@ public class UpdateSystemRubricUseCase implements IUseCase<UpdateSystemRubricCom
         }
         String finalName = StringNormalization.trimAndCollapseSpaces(name);
         if (finalName.isBlank()) {
-            throw new IllegalArgumentException("The Rubric name is invalid or empty.");
+            throw new LocalizedIllegalArgumentException(RubricSystemMessages.RUBRIC_NAME_INVALID_EMPTY);
         }
         return finalName;
     }
@@ -68,19 +70,19 @@ public class UpdateSystemRubricUseCase implements IUseCase<UpdateSystemRubricCom
     private void requireActiveCurrentUser() {
         UUID currentUserId = userContextPort.getCurrentAuthenticatedUserId();
         User currentUser = userRepository.findById(currentUserId)
-                .orElseThrow(() -> new UnauthorizedException("The account does not exist."));
+                .orElseThrow(() -> new UnauthorizedException(RubricSystemMessages.ACCOUNT_DOES_NOT_EXIST));
 
         if (currentUser.getStatus() != UserStatus.ACTIVE) {
-            throw new UnauthorizedException("The account is locked.");
+            throw new UnauthorizedException(RubricSystemMessages.ACCOUNT_LOCKED);
         }
     }
 
     private void loadSystemOwnedRubric(UUID rubricId) {
         Rubric rubric = rubricRepository.findById(rubricId)
-                .orElseThrow(() -> new ResourceNotFoundException("This Rubric was not found."));
+                .orElseThrow(() -> new ResourceNotFoundException(RubricSystemMessages.RUBRIC_NOT_FOUND_2));
 
         if (rubric.getOwnerType() != RubricOwnerType.SYSTEM) {
-            throw new ForbiddenException("This Rubric belongs to a School. A System Admin is not allowed to interfere.");
+            throw new ForbiddenException(RubricSystemMessages.RUBRIC_BELONGS_SCHOOL_SYSTEM_ADMIN_NOT_3);
         }
     }
 }

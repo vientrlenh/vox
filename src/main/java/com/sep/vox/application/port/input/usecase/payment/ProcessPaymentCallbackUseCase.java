@@ -20,6 +20,7 @@ import com.sep.vox.application.response.input.payment.PaymentCallbackResponse.Ca
 import com.sep.vox.application.response.output.PaymentLinkRemoteStatus;
 import com.sep.vox.domain.model.payment.PaymentStatus;
 import com.sep.vox.domain.repository.PaymentRecordRepository;
+import com.sep.vox.domain.message.PaymentMessages;
 
 /**
  * Handles the authenticated callback of EVERY payment gateway, and settles the result for the
@@ -67,7 +68,7 @@ public class ProcessPaymentCallbackUseCase implements IUseCase<ProcessPaymentCal
                 .resolve(input.provider())
                 .verifyCallback(input.rawBody(), input.headers());
         if (!verification.valid()) {
-            throw new UnauthorizedException("Callback " + input.provider() + " is invalid");
+            throw new UnauthorizedException(PaymentMessages.CALLBACK_INVALID, input.provider());
         }
         return verification;
     }

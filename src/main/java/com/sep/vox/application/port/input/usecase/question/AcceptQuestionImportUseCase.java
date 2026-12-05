@@ -1,5 +1,7 @@
 package com.sep.vox.application.port.input.usecase.question;
 
+import com.sep.vox.domain.message.QuestionMessages;
+import com.sep.vox.domain.message.LocalizedIllegalArgumentException;
 import java.time.Instant;
 import java.util.Set;
 
@@ -52,17 +54,17 @@ public class AcceptQuestionImportUseCase implements IUseCase<AcceptQuestionImpor
             now
         );
         if (queued == 0) {
-            throw new IllegalArgumentException("The import session is not in a status that allows accepting, or it has expired");
+            throw new LocalizedIllegalArgumentException(QuestionMessages.IMPORT_SESSION_NOT_STATUS_ALLOWS_ACCEPTING);
         }
         return null;
     }
 
     private void validateCommand(AcceptQuestionImportCommand input) {
         if (input == null || input.importSessionId() == null) {
-            throw new IllegalArgumentException("Import session must not be empty");
+            throw new LocalizedIllegalArgumentException(QuestionMessages.IMPORT_SESSION_MUST_NOT_EMPTY);
         }
         if (input.confirmedMapping() == null || input.confirmedMapping().isEmpty()) {
-            throw new IllegalArgumentException("Import mapping must not be empty");
+            throw new LocalizedIllegalArgumentException(QuestionMessages.IMPORT_MAPPING_MUST_NOT_EMPTY);
         }
     }
 }

@@ -35,6 +35,8 @@ import com.sep.vox.domain.repository.SchoolRepository;
 import com.sep.vox.domain.repository.SchoolUserRepository;
 import com.sep.vox.domain.repository.UserRepository;
 import com.sep.vox.domain.repository.UserRoleRepository;
+import com.sep.vox.domain.message.SchoolUserMessages;
+import com.sep.vox.domain.message.LocalizedIllegalArgumentException;
 
 @Service
 @RequiredArgsConstructor
@@ -76,37 +78,37 @@ public class CreateSchoolUserUseCase implements IUseCase<CreateSchoolUserCommand
 
     private void requireCallerBelongsToSchool(UUID callerId, UUID schoolId) {
         User caller = userRepository.findByIdAndStatus(callerId, UserStatus.ACTIVE)
-            .orElseThrow(() -> new ResourceNotFoundException("User not found"));
+            .orElseThrow(() -> new ResourceNotFoundException(SchoolUserMessages.USER_NOT_FOUND));
         SchoolUser callerSchoolUser = schoolUserRepository.findByUserId(caller.getId())
-            .orElseThrow(() -> new IllegalArgumentException("You are not allowed to perform this action"));
+            .orElseThrow(() -> new LocalizedIllegalArgumentException(SchoolUserMessages.YOU_ARE_NOT_ALLOWED_PERFORM_ACTION));
         if (!schoolId.equals(callerSchoolUser.getSchoolId())) {
-            throw new IllegalArgumentException("You are not allowed to perform this action");
+            throw new LocalizedIllegalArgumentException(SchoolUserMessages.YOU_ARE_NOT_ALLOWED_PERFORM_ACTION);
         }
     }
 
     private School findActiveSchool(UUID schoolId) {
         School school = schoolRepository.findById(schoolId)
-            .orElseThrow(() -> new ResourceNotFoundException("School not found"));
+            .orElseThrow(() -> new ResourceNotFoundException(SchoolUserMessages.SCHOOL_NOT_FOUND));
         if (!school.isActive()) {
-            throw new IllegalArgumentException("The school is not active");
+            throw new LocalizedIllegalArgumentException(SchoolUserMessages.SCHOOL_NOT_ACTIVE);
         }
         return school;
     }
 
     private Role findAllowedRole(String roleCode) {
         if (!ALLOWED_ROLE_CODES.contains(roleCode)) {
-            throw new IllegalArgumentException("Invalid role, only STUDENT or TEACHER is accepted");
+            throw new LocalizedIllegalArgumentException(SchoolUserMessages.INVALID_ROLE_ONLY_STUDENT_OR_TEACHER);
         }
         return roleRepository.findByCode(roleCode)
-            .orElseThrow(() -> new ResourceNotFoundException("Role not found: " + roleCode));
+            .orElseThrow(() -> new ResourceNotFoundException(SchoolUserMessages.ROLE_NOT_FOUND_0, roleCode));
     }
 
     private void rejectDuplicateEmailOrPhone(CreateSchoolUserCommand command) {
         if (userRepository.findByEmail(command.email()).isPresent()) {
-            throw new ResourceDuplicatedException("Email already exists");
+            throw new ResourceDuplicatedException(SchoolUserMessages.EMAIL_ALREADY_EXISTS);
         }
         if (userRepository.findByPhone(command.phone()).isPresent()) {
-            throw new ResourceDuplicatedException("Phone number already exists");
+            throw new ResourceDuplicatedException(SchoolUserMessages.PHONE_NUMBER_ALREADY_EXISTS);
         }
     }
 
@@ -117,17 +119,17 @@ public class CreateSchoolUserUseCase implements IUseCase<CreateSchoolUserCommand
         try {
             return userRepository.save(user);
         } catch (DataConflictException e) {
-            throw new ResourceDuplicatedException("Email or phone number already exists");
+            throw new ResourceDuplicatedException(SchoolUserMessages.EMAIL_OR_PHONE_NUMBER_ALREADY_EXISTS);
         }
     }
 
     private void linkToSchool(User savedUser, CreateSchoolUserCommand command, Instant now) {
         if ("STUDENT".equals(command.roleCode())) {
             if (command.startDate() == null || command.endDate() == null) {
-                throw new IllegalArgumentException("Start date and end date are required for students");
+                throw new LocalizedIllegalArgumentException(SchoolUserMessages.START_DATE_AND_END_DATE_ARE);
             }
             if (!command.startDate().isBefore(command.endDate())) {
-                throw new IllegalArgumentException("The start date must be before the end date");
+                throw new LocalizedIllegalArgumentException(SchoolUserMessages.START_DATE_MUST_BEFORE_END_DATE);
             }
             Instant startDate = command.startDate().atStartOfDay(DateMapper.DEFAULT_INPUT_ZONE).toInstant();
             Instant endDate = command.endDate().atStartOfDay(DateMapper.DEFAULT_INPUT_ZONE).toInstant();
@@ -164,7 +166,7 @@ public class CreateSchoolUserUseCase implements IUseCase<CreateSchoolUserCommand
         try {
             schoolUserRepository.save(schoolUser);
         } catch (DataConflictException e) {
-            throw new IllegalArgumentException("Cannot assign the user to the school: invalid data");
+            throw new LocalizedIllegalArgumentException(SchoolUserMessages.CANNOT_ASSIGN_USER_SCHOOL_INVALID_DATA);
         }
     }
 

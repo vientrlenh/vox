@@ -1,5 +1,7 @@
 package com.sep.vox.application.port.input.usecase.assessmentgrading;
 
+import com.sep.vox.domain.message.AssessmentGradingMessages;
+import com.sep.vox.domain.message.LocalizedIllegalArgumentException;
 import com.sep.vox.domain.valueobject.GradingRiskInfo;
 import com.sep.vox.domain.model.assessment.AssessmentCandidateResult;
 import java.time.Instant;
@@ -82,7 +84,7 @@ public class AutoAssignGradingUseCase implements IUseCase<AutoAssignGradingComma
 
     private void requireAssignmentTarget(AutoAssignGradingCommand command) {
         if (command.assessmentId() == null && command.scheduleId() == null) {
-            throw new IllegalArgumentException("An assessment or an assessment schedule must be selected for automatic assignment.");
+            throw new LocalizedIllegalArgumentException(AssessmentGradingMessages.ASSESSMENT_ASSESSMENT_SCHEDULE_MUST_SELECTED_AUTOMATIC);
         }
         // Blocked right at assessmentId rather than waiting for the attempt list: a class test has already been assigned
         // entirely to its owner so the list would be EMPTY, and "empty" returns success silently --
@@ -95,15 +97,15 @@ public class AutoAssignGradingUseCase implements IUseCase<AutoAssignGradingComma
     private List<UUID> requireTeachersOfSchool(List<UUID> requestedTeacherIds, UUID schoolId) {
         List<UUID> teacherIds = requestedTeacherIds == null ? List.<UUID>of() : requestedTeacherIds;
         if (teacherIds.isEmpty()) {
-            throw new IllegalArgumentException("At least one teacher must be selected for assignment.");
+            throw new LocalizedIllegalArgumentException(AssessmentGradingMessages.AT_LEAST_ONE_TEACHER_MUST_SELECTED);
         }
         if (new HashSet<>(teacherIds).size() != teacherIds.size()) {
-            throw new ResourceDuplicatedException("The same teacher must not be selected twice.");
+            throw new ResourceDuplicatedException(AssessmentGradingMessages.SAME_TEACHER_MUST_NOT_SELECTED_TWICE);
         }
         // One query for the whole group instead of repeating isTeacherOfSchool per person (N+1).
         Set<UUID> validTeachers = assessmentGradingQueryRepository.findTeacherIdsInSchool(schoolId, teacherIds);
         if (!validTeachers.containsAll(teacherIds)) {
-            throw new IllegalArgumentException("The grader must be a teacher of the same school as the assessment.");
+            throw new LocalizedIllegalArgumentException(AssessmentGradingMessages.GRADER_MUST_TEACHER_SAME_SCHOOL_ASSESSMENT);
         }
         return teacherIds;
     }
@@ -173,15 +175,14 @@ public class AutoAssignGradingUseCase implements IUseCase<AutoAssignGradingComma
 
     private GradingRoundType requireNotAppealRound(GradingRoundType roundType) {
         if (roundType == GradingRoundType.APPEAL) {
-            throw new IllegalArgumentException(
-                "Appeal rounds are assigned from the appeal screen, not here.");
+            throw new LocalizedIllegalArgumentException(AssessmentGradingMessages.APPEAL_ROUNDS_ASSIGNED_FROM_APPEAL_SCREEN);
         }
         return roundType;
     }
 
     private Instant validateDeadline(Instant deadlineAt) {
         if (deadlineAt != null && deadlineAt.isBefore(Instant.now())) {
-            throw new IllegalArgumentException("The grading deadline must be in the future.");
+            throw new LocalizedIllegalArgumentException(AssessmentGradingMessages.GRADING_DEADLINE_MUST_FUTURE);
         }
         return deadlineAt;
     }

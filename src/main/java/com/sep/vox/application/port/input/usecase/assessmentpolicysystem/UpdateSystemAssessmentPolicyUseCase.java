@@ -1,5 +1,7 @@
 package com.sep.vox.application.port.input.usecase.assessmentpolicysystem;
 
+import com.sep.vox.domain.message.AssessmentPolicySystemMessages;
+import com.sep.vox.domain.message.LocalizedIllegalArgumentException;
 import com.sep.vox.application.exception.ForbiddenException;
 import com.sep.vox.application.exception.ResourceNotFoundException;
 import com.sep.vox.application.exception.UnauthorizedException;
@@ -38,7 +40,7 @@ public class UpdateSystemAssessmentPolicyUseCase implements IUseCase<UpdateAsses
         AssessmentPolicy policy = loadSystemPolicy(command);
 
         if (policy.getStatus() != AssessmentPolicyStatus.DRAFT) {
-            throw new IllegalArgumentException("An Assessment Policy can only be updated while it is DRAFT.");
+            throw new LocalizedIllegalArgumentException(AssessmentPolicySystemMessages.ASSESSMENT_POLICY_CAN_ONLY_UPDATED_WHILE);
         }
 
         requireTargetBandOfPolicyFramework(command, policy);
@@ -52,18 +54,18 @@ public class UpdateSystemAssessmentPolicyUseCase implements IUseCase<UpdateAsses
     private void requireActiveUser() {
         UUID currentUserId = userContextPort.getCurrentAuthenticatedUserId();
         User currentUser = userRepository.findById(currentUserId)
-                .orElseThrow(() -> new UnauthorizedException("Account not found."));
+                .orElseThrow(() -> new UnauthorizedException(AssessmentPolicySystemMessages.ACCOUNT_NOT_FOUND));
         if (currentUser.getStatus() != UserStatus.ACTIVE) {
-            throw new UnauthorizedException("The account has been locked.");
+            throw new UnauthorizedException(AssessmentPolicySystemMessages.ACCOUNT_HAS_BEEN_LOCKED);
         }
     }
 
     private AssessmentPolicy loadSystemPolicy(UpdateAssessmentPolicyCommand command) {
         AssessmentPolicy policy = assessmentPolicyRepository.findById(command.policyId())
-                .orElseThrow(() -> new ResourceNotFoundException("Assessment Policy not found."));
+                .orElseThrow(() -> new ResourceNotFoundException(AssessmentPolicySystemMessages.ASSESSMENT_POLICY_NOT_FOUND));
 
         if (policy.getSchoolId() != null) {
-            throw new ForbiddenException("Action denied: a school's Assessment Policy cannot be modified here.");
+            throw new ForbiddenException(AssessmentPolicySystemMessages.ACTION_DENIED_SCHOOLS_ASSESSMENT_POLICY_CANNOT);
         }
         return policy;
     }
@@ -71,20 +73,20 @@ public class UpdateSystemAssessmentPolicyUseCase implements IUseCase<UpdateAsses
     private void requireTargetBandOfPolicyFramework(UpdateAssessmentPolicyCommand command, AssessmentPolicy policy) {
         // frameworkVersionId stays the same and cannot be changed
         FrameworkResultBand targetBand = frameworkResultBandRepository.findById(command.targetFrameworkBandId())
-                .orElseThrow(() -> new ResourceNotFoundException("Target band (targetFrameworkBandId) not found."));
+                .orElseThrow(() -> new ResourceNotFoundException(AssessmentPolicySystemMessages.TARGET_BAND_TARGETFRAMEWORKBANDID_NOT_FOUND));
         if (!targetBand.getFrameworkVersionId().equals(policy.getFrameworkVersionId())) {
-            throw new IllegalArgumentException("The target band must belong to the Framework Version of this Policy.");
+            throw new LocalizedIllegalArgumentException(AssessmentPolicySystemMessages.TARGET_BAND_MUST_BELONG_FRAMEWORK_VERSION);
         }
     }
 
     /** Validates the effective period against the end date that will be stored (omitted keeps the stored one). */
     private Instant effectiveToAfterValidation(UpdateAssessmentPolicyCommand command, AssessmentPolicy policy) {
         if (command.effectiveFrom() == null) {
-            throw new IllegalArgumentException("The effective start date (effectiveFrom) must not be empty.");
+            throw new LocalizedIllegalArgumentException(AssessmentPolicySystemMessages.EFFECTIVE_START_DATE_EFFECTIVEFROM_MUST_NOT);
         }
         Instant effectiveTo = command.effectiveToProvided() ? command.effectiveTo() : policy.getEffectiveTo();
         if (effectiveTo != null && command.effectiveFrom().isAfter(effectiveTo)) {
-            throw new IllegalArgumentException("The effective start date must not be after the effective end date.");
+            throw new LocalizedIllegalArgumentException(AssessmentPolicySystemMessages.EFFECTIVE_START_DATE_MUST_NOT_AFTER);
         }
         return effectiveTo;
     }
